@@ -64,7 +64,7 @@ $projects = [
         'challenge' => 'Créer une expérience luxueuse qui inspire confiance pour l\'achat de véhicules',
         'status' => 'Template disponible',
         'demo_url' => '/demo/auto-revente',
-        'poster' => 'images/demo/auto-revente/hero.jpg',
+        'poster' => 'images/demo/auto-revente/hero-screenshot.jpg',
         'is_demo' => true
     ],
     [
@@ -75,7 +75,7 @@ $projects = [
         'challenge' => 'Transmettre l\'énergie et la motivation à travers le design',
         'status' => 'Template disponible',
         'demo_url' => '/demo/coach-sportif',
-        'poster' => 'images/demo/coach-sportif/hero.jpg',
+        'poster' => 'images/demo/coach-sportif/hero-screenshot.jpg',
         'is_demo' => true
     ],
     [
@@ -86,7 +86,7 @@ $projects = [
         'challenge' => 'Évoquer la fraîcheur et la propreté avec un design épuré',
         'status' => 'Template disponible',
         'demo_url' => '/demo/lavage-auto',
-        'poster' => 'images/demo/lavage-auto/hero.jpg',
+        'poster' => 'images/demo/lavage-auto/hero-screenshot.jpg',
         'is_demo' => true
     ],
     [
@@ -97,7 +97,7 @@ $projects = [
         'challenge' => 'Inspirer confiance et professionnalisme pour un artisan',
         'status' => 'Template disponible',
         'demo_url' => '/demo/artisan-batiment',
-        'poster' => 'images/demo/artisan-batiment/hero.jpg',
+        'poster' => 'images/demo/artisan-batiment/hero-screenshot.jpg',
         'is_demo' => true
     ],
     [
@@ -108,7 +108,7 @@ $projects = [
         'challenge' => 'Créer une atmosphère raffinée et sophistiquée digne d\'un établissement étoilé',
         'status' => 'Template disponible',
         'demo_url' => '/demo/restaurant-gastronomique',
-        'poster' => 'images/demo/restaurant/hero.jpg',
+        'poster' => 'images/demo/restaurant/hero-screenshot.jpg',
         'is_demo' => true
     ],
     [
@@ -119,7 +119,7 @@ $projects = [
         'challenge' => 'Transmettre sérénité et bien-être à travers le design organique',
         'status' => 'Template disponible',
         'demo_url' => '/demo/studio-yoga',
-        'poster' => 'images/demo/yoga/hero.jpg',
+        'poster' => 'images/demo/yoga/hero-screenshot.jpg',
         'is_demo' => true
     ],
     [
@@ -130,7 +130,7 @@ $projects = [
         'challenge' => 'Refléter le standing des biens d\'exception avec un design sobre et luxueux',
         'status' => 'Template disponible',
         'demo_url' => '/demo/agence-immobiliere',
-        'poster' => 'images/demo/immobilier/hero.jpg',
+        'poster' => 'images/demo/immobilier/hero-screenshot.jpg',
         'is_demo' => true
     ],
     [
@@ -141,7 +141,7 @@ $projects = [
         'challenge' => 'Créer une atmosphère glamour et sophistiquée pour un salon haut de gamme',
         'status' => 'Template disponible',
         'demo_url' => '/demo/salon-coiffure',
-        'poster' => 'images/demo/salon-coiffure/hero.jpg',
+        'poster' => 'images/demo/salon-coiffure/hero-screenshot.jpg',
         'is_demo' => true
     ],
     [
@@ -152,7 +152,7 @@ $projects = [
         'challenge' => 'Inspirer confiance et professionnalisme avec un design sobre et prestigieux',
         'status' => 'Template disponible',
         'demo_url' => '/demo/cabinet-avocats',
-        'poster' => 'images/demo/cabinet-avocats/hero.jpg',
+        'poster' => 'images/demo/cabinet-avocats/hero-screenshot.jpg',
         'is_demo' => true
     ]
 ];
