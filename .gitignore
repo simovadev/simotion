@@ -22,3 +22,16 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Python scripts (development only)
+*.py
+nul
+
+# Development documentation
+CONTACT_FORM_IMPROVEMENTS.md
+CREATE_CV_PDF.md
+CREATE_VIDEOS.md
+CV-Content.md
+
+# Claude settings
+.claude/

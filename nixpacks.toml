@@ -1,8 +1,11 @@
+# Nixpacks configuration for Railway deployment
+# Auto-configured for Laravel with SQLite
+
 [phases.setup]
-nixPkgs = ['php83', 'php83Packages.composer']
+nixPkgs = ['php83', 'php83Packages.composer', 'nodejs_20', 'npm-9_x']
 
 [phases.install]
-cmds = ['composer install --no-dev --optimize-autoloader']
+cmds = ['composer install --no-dev --optimize-autoloader --no-interaction']
 
 [phases.build]
 cmds = [
@@ -10,11 +13,21 @@ cmds = [
     'npm run build',
     'mkdir -p database',
     'touch database/database.sqlite',
-    'php artisan migrate --force',
+    'php artisan key:generate --force --no-interaction || true',
+    'php artisan migrate --force --no-interaction',
     'php artisan config:cache',
     'php artisan route:cache',
     'php artisan view:cache'
 ]
 
 [start]
-cmd = 'php artisan serve --host=0.0.0.0 --port=$PORT'
+cmd = 'php artisan serve --host=0.0.0.0 --port=${PORT:-8080}'
+
+[variables]
+APP_ENV = 'production'
+APP_DEBUG = 'false'
+DB_CONNECTION = 'sqlite'
+SESSION_DRIVER = 'file'
+CACHE_STORE = 'file'
+QUEUE_CONNECTION = 'sync'
+LOG_CHANNEL = 'stderr'

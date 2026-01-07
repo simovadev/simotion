@@ -259,7 +259,10 @@
 <div class="max-w-6xl mx-auto px-6">
     <div class="services-grid">
         <!-- Dev Web -->
-        <div class="service-card" data-service="1">
+        <div class="service-card" data-service="1" style="position: relative;">
+            <div style="position: absolute; top: 16px; right: 16px; background: linear-gradient(135deg, #ff4d00 0%, #ff7700 100%); color: white; padding: 6px 14px; border-radius: 16px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
+                ⭐ Le plus populaire
+            </div>
             <span class="card-number">01</span>
             <div class="card-icon-wrap">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -268,6 +271,7 @@
             </div>
             <h2 class="card-title">Développement Web</h2>
             <p class="card-desc">Applications web modernes et performantes avec les dernières technologies. Architecture solide, code maintenable.</p>
+           
             <div class="features-list">
                 <div class="feature-item">
                     <span class="feature-check"><svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg></span>
@@ -383,7 +387,27 @@
             </div>
         </div>
     </div>
+</div>
 
+<!-- Process Section -->
+<div style="margin-top: 120px; margin-bottom: 120px; background: linear-gradient(180deg, transparent 0%, rgba(255,77,0,0.02) 50%, transparent 100%); padding: 80px 0;">
+    <div class="max-w-6xl mx-auto px-6">
+        <div class="code-header">
+            <div class="code-header-line">
+                <span class="line-number">20</span>
+                <span class="code-comment">// Méthodologie</span>
+            </div>
+            <div class="code-header-line">
+                <span class="line-number">21</span>
+                <span class="code-tag">&lt;h2&gt;</span><span class="code-text">Comment je</span> <span class="code-accent">travaille</span><span class="code-tag">&lt;/h2&gt;</span>
+            </div>
+        </div>
+
+        @include('components.process')
+    </div>
+</div>
+
+<div class="max-w-6xl mx-auto px-6">
     <!-- CTA -->
     <div class="cta-section">
         <h3 class="cta-title">Un projet en tête ?</h3>

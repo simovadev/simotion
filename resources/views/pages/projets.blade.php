@@ -135,6 +135,57 @@
         border-color: #ff4d00;
     }
 
+    /* Demo Image Container */
+    .demo-image-container {
+        aspect-ratio: 16/10;
+        background: #0a0a0a;
+        position: relative;
+        overflow: hidden;
+    }
+    .demo-image-container img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.6s ease;
+    }
+    .project-card:hover .demo-image-container img {
+        transform: scale(1.08);
+    }
+
+    /* View Demo Button */
+    .view-demo-btn {
+        width: auto;
+        padding: 12px 24px;
+        background: rgba(255,77,0,0.9);
+        backdrop-filter: blur(10px);
+        border: 1px solid #ff4d00;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 14px;
+        color: #fff;
+        transition: all 0.3s ease;
+        transform: translateY(10px);
+        opacity: 0;
+    }
+    .project-card:hover .view-demo-btn {
+        transform: translateY(0);
+        opacity: 1;
+    }
+    .view-demo-btn svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    /* Demo Badge Style */
+    .demo-badge-style {
+        background: rgba(255,77,0,0.2) !important;
+        color: #ff4d00 !important;
+        border: 1px solid rgba(255,77,0,0.3) !important;
+    }
+
     /* Badge */
     .project-badge {
         position: absolute;
@@ -249,10 +300,29 @@
 <div class="max-w-6xl mx-auto px-6">
     <div class="projects-grid">
         @foreach($projects as $index => $project)
-        <a href="{{ route('projet.detail', $project['id']) }}" class="project-card" data-index="{{ $index }}">
+        @php
+            $isDemo = isset($project['is_demo']) && $project['is_demo'];
+            $href = $isDemo ? $project['demo_url'] : route('projet.detail', $project['id']);
+            $target = $isDemo ? '' : '';
+        @endphp
+        <a href="{{ $href }}" class="project-card" data-index="{{ $index }}" {{ $target }}>
+            @if($isDemo)
+            {{-- Demo Project: Image instead of video --}}
+            <div class="demo-image-container">
+                <img src="{{ asset($project['poster']) }}" alt="{{ $project['title'] }}" loading="lazy">
+                <div class="video-overlay">
+                    <div class="view-demo-btn">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        Voir le site
+                    </div>
+                </div>
+                <span class="project-badge demo-badge-style">Template</span>
+            </div>
+            @else
+            {{-- Regular Project: Video --}}
             <div class="video-container">
                 <video class="project-video" poster="{{ asset($project['poster']) }}" muted playsinline loop preload="metadata">
-                    <source src="{{ asset($project['video']) }}" type="video/mp4">
+                    <source src="{{ asset($project['video'] ?? '') }}" type="video/mp4">
                 </video>
                 <div class="video-overlay">
                     <div class="play-btn">
@@ -269,6 +339,7 @@
                 @endphp
                 <span class="project-badge {{ $badgeClass }}">{{ Str::limit($project['status'], 15) }}</span>
             </div>
+            @endif
             <div class="card-body">
                 <h3>{{ $project['title'] }}</h3>
                 <p>{{ Str::limit($project['description'], 100) }}</p>

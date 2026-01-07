@@ -17,8 +17,13 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
+    <!-- Animation Libraries for Cinematic Effects -->
+    <script src="https://cdn.jsdelivr.net/npm/tsparticles-slim@2.12.0/tsparticles.slim.bundle.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mojs/core@1.5.1/dist/mo.umd.min.js" defer></script>
+
     <style>
         * { font-family: 'JetBrains Mono', monospace; }
+        html { scroll-behavior: smooth; }
         body { background: #0a0a0a; color: #e5e5e5; }
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: #0a0a0a; }
@@ -46,20 +51,30 @@
             display: flex;
             background: rgba(255,255,255,0.03);
             border-radius: 10px;
-            padding: 4px;
+            padding: 3px;
             gap: 2px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .nav-tabs::-webkit-scrollbar {
+            display: none;
         }
         .nav-tab {
             display: flex;
             align-items: center;
-            gap: 6px;
-            padding: 8px 16px;
-            font-size: 13px;
-            color: #666;
-            border-radius: 8px;
-            transition: all 0.3s ease;
+            gap: 4px;
+            padding: 6px 8px;
+            font-size: 12px;
+            color: #999;
+            border-radius: 6px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             position: relative;
             overflow: hidden;
+            white-space: nowrap;
+        }
+        .nav-tab:focus-visible {
+            outline: 2px solid #ff4d00;
+            outline-offset: 2px;
         }
         .nav-tab .tab-icon {
             font-size: 8px;
@@ -84,16 +99,39 @@
             opacity: 1;
             transform: scale(1);
         }
-        .nav-tab.active::after {
+        .nav-tab::after {
             content: '';
             position: absolute;
             bottom: 0;
             left: 50%;
-            transform: translateX(-50%);
+            transform: translateX(-50%) scaleX(0);
             width: 20px;
             height: 2px;
             background: #ff4d00;
             border-radius: 2px;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .nav-tab.active::after {
+            transform: translateX(-50%) scaleX(1);
+        }
+
+        /* Padding progressif selon la taille d'écran */
+        @media (min-width: 1024px) {
+            .nav-tabs {
+                padding: 4px;
+                gap: 3px;
+            }
+            .nav-tab {
+                padding: 8px 10px;
+                font-size: 13px;
+                gap: 6px;
+                border-radius: 8px;
+            }
+        }
+        @media (min-width: 1280px) {
+            .nav-tab {
+                padding: 8px 12px;
+            }
         }
 
         /* Status badge */
@@ -128,8 +166,8 @@
         .nav-cta-btn {
             display: flex;
             align-items: center;
-            gap: 10px;
-            padding: 10px 20px;
+            gap: 8px;
+            padding: 8px 10px;
             font-size: 13px;
             font-weight: 500;
             color: #fff;
@@ -147,6 +185,53 @@
         }
         .nav-cta-btn:hover .cta-arrow {
             transform: translateX(4px);
+        }
+
+        /* Bouton CV Navbar */
+        .nav-cv-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 10px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #fff;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,77,0,0.3);
+            border-radius: 8px;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .nav-cv-btn:hover {
+            background: rgba(255,77,0,0.1);
+            border-color: #ff4d00;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255,77,0,0.2);
+        }
+        .nav-cv-btn svg {
+            transition: transform 0.3s ease;
+        }
+        .nav-cv-btn:hover svg {
+            transform: translateY(2px);
+        }
+
+        /* Lien CV Mobile */
+        .mobile-cv-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 20px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #fff;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,77,0,0.3);
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        .mobile-cv-link:hover {
+            background: rgba(255,77,0,0.1);
+            border-color: #ff4d00;
         }
 
         /* Hamburger */
@@ -185,22 +270,40 @@
         /* Mobile Menu */
         .mobile-menu {
             max-height: 0;
-            overflow: hidden;
-            transition: max-height 0.3s ease;
+            overflow-y: auto;
+            overflow-x: hidden;
+            transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             background: #0a0a0a;
+            scrollbar-width: thin;
+            scrollbar-color: #333 #0a0a0a;
         }
         .mobile-menu.active {
-            max-height: 300px;
+            max-height: 480px;
+        }
+        .mobile-menu::-webkit-scrollbar {
+            width: 4px;
+        }
+        .mobile-menu::-webkit-scrollbar-track {
+            background: #0a0a0a;
+        }
+        .mobile-menu::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 2px;
         }
         .mobile-nav-link {
             display: block;
-            padding: 12px 0;
-            color: #888;
+            padding: 14px 0;
+            color: #999;
             font-size: 14px;
-            transition: color 0.2s;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+        }
+        .mobile-nav-link:last-child {
+            border-bottom: none;
         }
         .mobile-nav-link:hover, .mobile-nav-link.active {
             color: #ff4d00;
+            padding-left: 8px;
         }
 
         .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; font-size: 14px; font-weight: 500; border-radius: 6px; transition: all 0.2s; }
@@ -294,6 +397,12 @@
 </head>
 <body class="antialiased">
 
+    <!-- PARTICLES BACKGROUND -->
+    <div id="tsparticles-home" style="position: fixed; inset: 0; z-index: 0; pointer-events: none;"></div>
+
+    <!-- BURST EFFECTS CONTAINER -->
+    <div id="burst-container" style="position: fixed; inset: 0; z-index: 999; pointer-events: none;"></div>
+
     <!-- CODE BACKGROUND - Global Animated (25 symbols, varied sizes) -->
     <div class="code-bg-global">
         <!-- Très gros -->
@@ -321,7 +430,6 @@
         <!-- Petit -->
         <span class="code-symbol blue float-4" style="top: 27%; left: 70%; font-size: 24px;">const</span>
         <span class="code-symbol red float-1" style="top: 40%; left: 92%; font-size: 28px;">&amp;&amp;</span>
-        <span class="code-symbol green float-3" style="top: 50%; left: 60%; font-size: 22px;">// TODO</span>
         <span class="code-symbol purple float-5" style="top: 68%; left: 15%; font-size: 26px;">null</span>
         <span class="code-symbol cyan float-2" style="top: 36%; left: 18%; font-size: 20px;">await</span>
 
@@ -335,51 +443,61 @@
 
     <!-- NAV -->
     <nav class="fixed top-0 left-0 right-0 z-50 bg-[#0a0a0a]/95 backdrop-blur-md border-b border-white/5" id="main-nav">
-        <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+        <div class="w-[90%] mx-auto px-2 md:px-4 lg:px-6 xl:px-8 h-16 flex items-center justify-between gap-2 md:gap-3 lg:gap-6 xl:gap-8">
             <!-- Logo -->
-            <a href="{{ route('home') }}" class="nav-logo group flex items-center gap-1">
-                <span class="text-white font-bold text-lg">soufiane</span>
+            <a href="{{ route('home') }}" class="nav-logo group flex items-center gap-2 flex-shrink-0">
+                <span class="text-white font-bold text-lg">Simova</span>
                 <span class="text-[#ff4d00] font-bold text-lg">.</span>
                 <span class="text-[#888] font-bold text-lg">dev</span>
                 <span class="cursor-blink text-[#ff4d00]">_</span>
             </a>
 
             <!-- Nav Tabs - Style onglets IDE -->
-            <div class="hidden md:flex items-center">
-                <div class="nav-tabs">
-                    <a href="{{ route('services') }}" class="nav-tab {{ request()->routeIs('services') ? 'active' : '' }}">
-                        <span class="tab-icon">◈</span>
+            <nav class="hidden md:flex items-center" aria-label="Navigation principale" role="navigation">
+                <div class="nav-tabs" role="tablist">
+                    <a href="{{ route('services') }}" class="nav-tab {{ request()->routeIs('services') ? 'active' : '' }}" role="tab" {{ request()->routeIs('services') ? 'aria-current="page"' : '' }}>
+                        <span class="tab-icon" aria-hidden="true">◈</span>
                         <span>Services</span>
                     </a>
-                    <a href="{{ route('projets') }}" class="nav-tab {{ request()->routeIs('projets', 'projet.detail') ? 'active' : '' }}">
-                        <span class="tab-icon">◈</span>
+                    <a href="{{ route('pricing') }}" class="nav-tab {{ request()->routeIs('pricing') ? 'active' : '' }}" role="tab" {{ request()->routeIs('pricing') ? 'aria-current="page"' : '' }}>
+                        <span class="tab-icon" aria-hidden="true">◈</span>
+                        <span>Tarifs</span>
+                    </a>
+                    <a href="{{ route('case-studies') }}" class="nav-tab {{ request()->routeIs('case-studies') ? 'active' : '' }}" role="tab" {{ request()->routeIs('case-studies') ? 'aria-current="page"' : '' }}>
+                        <span class="tab-icon" aria-hidden="true">◈</span>
+                        <span>Études de Cas</span>
+                    </a>
+                    <a href="{{ route('projets') }}" class="nav-tab {{ request()->routeIs('projets', 'projet.detail') ? 'active' : '' }}" role="tab" {{ request()->routeIs('projets', 'projet.detail') ? 'aria-current="page"' : '' }}>
+                        <span class="tab-icon" aria-hidden="true">◈</span>
                         <span>Projets</span>
                     </a>
-                    <a href="{{ route('parcours') }}" class="nav-tab {{ request()->routeIs('parcours') ? 'active' : '' }}">
-                        <span class="tab-icon">◈</span>
-                        <span>Parcours</span>
+                    <a href="{{ route('about') }}" class="nav-tab {{ request()->routeIs('about') ? 'active' : '' }}" role="tab" {{ request()->routeIs('about') ? 'aria-current="page"' : '' }}>
+                        <span class="tab-icon" aria-hidden="true">◈</span>
+                        <span>À Propos</span>
                     </a>
-                    <a href="{{ route('contact') }}" class="nav-tab {{ request()->routeIs('contact') ? 'active' : '' }}">
-                        <span class="tab-icon">◈</span>
+                    <a href="{{ route('contact') }}" class="nav-tab {{ request()->routeIs('contact') ? 'active' : '' }}" role="tab" {{ request()->routeIs('contact') ? 'aria-current="page"' : '' }}>
+                        <span class="tab-icon" aria-hidden="true">◈</span>
                         <span>Contact</span>
                     </a>
                 </div>
-            </div>
+            </nav>
 
             <!-- CTA -->
-            <div class="hidden md:flex items-center gap-4">
-                <div class="nav-status">
+            <div class="hidden md:flex items-center gap-2 lg:gap-4 flex-shrink-0">
+                <div class="nav-status hidden xl:flex">
                     <span class="status-dot-live"></span>
                     <span>Disponible</span>
                 </div>
+
                 <a href="{{ route('contact') }}" class="nav-cta-btn">
-                    <span>Démarrer un projet</span>
+                    <span class="hidden lg:inline">Démarrer un projet</span>
+                    <span class="lg:hidden">Projet</span>
                     <span class="cta-arrow">→</span>
                 </a>
             </div>
 
             <!-- Mobile Menu Button -->
-            <button class="md:hidden mobile-menu-btn p-2" aria-label="Menu">
+            <button class="md:hidden mobile-menu-btn p-2" aria-label="Menu" aria-expanded="false" aria-controls="mobile-navigation">
                 <div class="hamburger">
                     <span></span>
                     <span></span>
@@ -389,21 +507,27 @@
         </div>
 
         <!-- Mobile Menu -->
-        <div class="mobile-menu md:hidden">
-            <div class="px-6 py-4 space-y-2 border-t border-white/5">
+        <div class="mobile-menu md:hidden" id="mobile-navigation">
+            <div class="px-2 py-4 space-y-2 border-t border-white/5">
                 <a href="{{ route('services') }}" class="mobile-nav-link {{ request()->routeIs('services') ? 'active' : '' }}">
                     Services
+                </a>
+                <a href="{{ route('pricing') }}" class="mobile-nav-link {{ request()->routeIs('pricing') ? 'active' : '' }}">
+                    Tarifs
+                </a>
+                <a href="{{ route('case-studies') }}" class="mobile-nav-link {{ request()->routeIs('case-studies') ? 'active' : '' }}">
+                    Études de Cas
                 </a>
                 <a href="{{ route('projets') }}" class="mobile-nav-link {{ request()->routeIs('projets', 'projet.detail') ? 'active' : '' }}">
                     Projets
                 </a>
-                <a href="{{ route('parcours') }}" class="mobile-nav-link {{ request()->routeIs('parcours') ? 'active' : '' }}">
-                    Parcours
+                <a href="{{ route('about') }}" class="mobile-nav-link {{ request()->routeIs('about') ? 'active' : '' }}">
+                    À Propos
                 </a>
                 <a href="{{ route('contact') }}" class="mobile-nav-link {{ request()->routeIs('contact') ? 'active' : '' }}">
                     Contact
                 </a>
-                <div class="pt-4 mt-2 border-t border-white/5">
+                <div class="pt-4 mt-2 border-t border-white/5 space-y-3">
                     <a href="{{ route('contact') }}" class="nav-cta-btn w-full justify-center">
                         <span>Démarrer un projet</span>
                         <span class="cta-arrow">→</span>
@@ -420,17 +544,24 @@
 
     <!-- FOOTER -->
     <footer class="relative z-10 py-8 mt-12 border-t border-white/5 bg-[#0a0a0a]">
-        <div class="max-w-6xl mx-auto px-6">
+        <div class="w-4/5 mx-auto px-2">
             <div class="flex flex-col items-center gap-6 text-center md:flex-row md:justify-between md:text-left">
                 <!-- Logo -->
-                <a href="{{ route('home') }}" class="text-white font-bold text-xl order-1">SS</a>
+                <a href="{{ route('home') }}" class="text-white font-bold text-xl order-1">Simova.dev</a>
 
                 <!-- Links -->
                 <div class="flex flex-wrap justify-center items-center gap-4 md:gap-6 text-sm text-muted order-3 md:order-2">
                     <a href="{{ route('services') }}" class="hover:text-white transition">Services</a>
                     <a href="{{ route('projets') }}" class="hover:text-white transition">Projets</a>
                     <a href="{{ route('contact') }}" class="hover:text-white transition">Contact</a>
-                    <a href="{{ route('flyer') }}" class="hover:text-[#ff4d00] transition" title="Flyer imprimable">Flyer</a>
+
+                    <!-- Séparateur -->
+                    <span style="color: #333; font-weight: 300;">|</span>
+
+                    <!-- Flyer mis en avant -->
+                    <a href="{{ route('flyer') }}" class="hover:text-[#ff4d00] transition font-semibold" title="Voir le flyer professionnel">
+                        Flyer
+                    </a>
                 </div>
 
                 <!-- Copyright -->
@@ -448,8 +579,9 @@
 
         if (mobileMenuBtn && mobileMenu) {
             mobileMenuBtn.addEventListener('click', () => {
-                mobileMenuBtn.classList.toggle('active');
+                const isActive = mobileMenuBtn.classList.toggle('active');
                 mobileMenu.classList.toggle('active');
+                mobileMenuBtn.setAttribute('aria-expanded', isActive);
             });
 
             // Close menu on link click
@@ -457,7 +589,18 @@
                 link.addEventListener('click', () => {
                     mobileMenuBtn.classList.remove('active');
                     mobileMenu.classList.remove('active');
+                    mobileMenuBtn.setAttribute('aria-expanded', 'false');
                 });
+            });
+
+            // Close menu on Escape key
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && mobileMenu.classList.contains('active')) {
+                    mobileMenuBtn.classList.remove('active');
+                    mobileMenu.classList.remove('active');
+                    mobileMenuBtn.setAttribute('aria-expanded', 'false');
+                    mobileMenuBtn.focus();
+                }
             });
         }
 

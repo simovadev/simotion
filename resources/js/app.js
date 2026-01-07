@@ -7,6 +7,10 @@ import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
 // Register GSAP plugins
 gsap.registerPlugin(ScrollTrigger, TextPlugin, ScrollToPlugin);
 
+// Expose GSAP globally for inline scripts
+window.gsap = gsap;
+window.ScrollTrigger = ScrollTrigger;
+
 // Import animation modules
 import { initAnimations } from './animations';
 import { initVideoPlayers } from './components/video-player';
