@@ -1888,10 +1888,10 @@ document.addEventListener('DOMContentLoaded', () => {
         // Mark as shown for future visits
         sessionStorage.setItem('introShown', 'true');
 
-        // Wait for GSAP and play short animation
+        // Wait for GSAP and play short animation (10 sec max)
         waitForGSAP(() => {
             initShortIntroAnimation();
-        });
+        }, 200);
         return;
     }
 
@@ -1901,22 +1901,24 @@ document.addEventListener('DOMContentLoaded', () => {
     // Hide nav for intro animation
     if (nav) nav.classList.add('nav-hidden');
 
-    // Wait for GSAP to be available
+    // Wait for GSAP to be available (10 sec max)
     waitForGSAP(() => {
         initIntroAnimation();
-    });
+    }, 200);
 });
 
-// Wait for GSAP to be loaded
-function waitForGSAP(callback, maxAttempts = 100) {
+// Wait for GSAP to be loaded (10 seconds max)
+function waitForGSAP(callback, maxAttempts = 200) {
     let attempts = 0;
     const check = () => {
         attempts++;
         if (window.gsap) {
+            console.log('[Intro] GSAP loaded after', attempts, 'attempts');
             callback();
         } else if (attempts < maxAttempts) {
             setTimeout(check, 50);
         } else {
+            console.warn('[Intro] GSAP not loaded after', maxAttempts, 'attempts, skipping animation');
             skipIntroAnimation();
         }
     };
@@ -2234,21 +2236,29 @@ function skipIntroAnimation() {
     const introOverlay = document.getElementById('intro-overlay');
     const nav = document.getElementById('main-nav');
 
+    console.log('[Intro] Skipping intro animation');
+
     // FORCER la suppression de l'overlay avec style inline (plus fiable que CSS)
     if (introOverlay) {
         introOverlay.style.display = 'none';
     }
 
-    // Ajouter no-intro class comme backup CSS
+    // Ajouter no-intro class - le CSS s'occupe de rendre tout visible
     document.body.classList.add('no-intro');
 
     // S'assurer que la nav est visible
     if (nav) nav.classList.remove('nav-hidden');
 
-    // Init scroll animations only (skip hero animation)
-    waitForGSAP(() => {
+    // Essayer d'init les animations cinématiques si GSAP finit par charger
+    // Mais avec un nombre d'essais réduit pour ne pas bloquer indéfiniment
+    if (window.gsap) {
         initCinematicAnimations();
-    });
+    } else {
+        // Attendre un peu pour GSAP, sinon tant pis
+        setTimeout(() => {
+            if (window.gsap) initCinematicAnimations();
+        }, 2000);
+    }
 }
 
 // ==================== PHASE 3: HERO ANIMATION + NAV REVEAL ====================
