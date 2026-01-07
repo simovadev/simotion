@@ -1,18 +1,27 @@
 import { initHeroAnimations } from './hero';
 import { initScrollTriggers } from './scroll-triggers';
 import { initHoverEffects } from './hover-effects';
-import { initSvgBackground } from './svg-background';
+import { initSvgBackgroundAuto } from './svg-background';
+
+// Detect mobile/touch devices
+const isMobile = () => window.innerWidth <= 768 || 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 
 export function initAnimations() {
     // Check for reduced motion preference
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     if (!prefersReducedMotion.matches) {
-        // Initialize all animations
-        initSvgBackground();
+        // Use auto-detection for SVG background (lite version on mobile)
+        initSvgBackgroundAuto();
+
+        // Initialize other animations
         initHeroAnimations();
         initScrollTriggers();
-        initHoverEffects();
+
+        // Only enable hover effects on non-touch devices
+        if (!isMobile()) {
+            initHoverEffects();
+        }
     } else {
         // For users who prefer reduced motion, just show elements immediately
         import('gsap').then(({ gsap }) => {

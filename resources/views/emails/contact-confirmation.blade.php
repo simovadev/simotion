@@ -190,13 +190,13 @@
                                                     <a href="https://linkedin.com/in/soufiane-simmou" style="display: inline-block; width: 36px; height: 36px; background: rgba(255,77,0,0.1); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; text-align: center; line-height: 36px; text-decoration: none; color: #ff4d00; font-size: 12px; font-weight: bold;">in</a>
                                                 </td>
                                                 <td style="padding: 0 6px;">
-                                                    <a href="https://tiktok.com/@simovadev" style="display: inline-block; width: 36px; height: 36px; background: rgba(86,156,214,0.1); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; text-align: center; line-height: 36px; text-decoration: none; color: #569cd6; font-size: 11px; font-weight: bold;">TT</a>
+                                                    <a href="https://tiktok.com/@simova.dev" style="display: inline-block; width: 36px; height: 36px; background: rgba(86,156,214,0.1); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; text-align: center; line-height: 36px; text-decoration: none; color: #569cd6; font-size: 11px; font-weight: bold;">TT</a>
                                                 </td>
                                                 <td style="padding: 0 6px;">
-                                                    <a href="https://instagram.com/simovadev" style="display: inline-block; width: 36px; height: 36px; background: rgba(255,77,0,0.1); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; text-align: center; line-height: 36px; text-decoration: none; color: #ff4d00; font-size: 11px; font-weight: bold;">IG</a>
+                                                    <a href="https://instagram.com/simova.dev" style="display: inline-block; width: 36px; height: 36px; background: rgba(255,77,0,0.1); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; text-align: center; line-height: 36px; text-decoration: none; color: #ff4d00; font-size: 11px; font-weight: bold;">IG</a>
                                                 </td>
                                                 <td style="padding: 0 6px;">
-                                                    <a href="https://github.com/simovadev" style="display: inline-block; width: 36px; height: 36px; background: rgba(86,156,214,0.1); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; text-align: center; line-height: 36px; text-decoration: none; color: #569cd6; font-size: 11px; font-weight: bold;">GH</a>
+                                                    <a href="https://github.com/simova.dev" style="display: inline-block; width: 36px; height: 36px; background: rgba(86,156,214,0.1); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; text-align: center; line-height: 36px; text-decoration: none; color: #569cd6; font-size: 11px; font-weight: bold;">GH</a>
                                                 </td>
                                             </tr>
                                         </table>

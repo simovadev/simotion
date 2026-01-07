@@ -27,7 +27,7 @@
 
     @media (max-width: 768px) {
         .process-timeline::before {
-            left: 30px;
+            left: 20px;
         }
     }
 
@@ -44,8 +44,16 @@
     @media (max-width: 768px) {
         .process-step {
             grid-template-columns: 1fr;
-            padding-left: 80px;
+            padding-left: 60px;
             gap: 0;
+            margin-bottom: 50px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .process-step {
+            padding-left: 50px;
+            margin-bottom: 40px;
         }
     }
 
@@ -81,7 +89,19 @@
 
     @media (max-width: 768px) {
         .process-number {
-            left: 30px;
+            left: 20px;
+            width: 44px;
+            height: 44px;
+            font-size: 1.1rem;
+            border-width: 2px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .process-number {
+            width: 38px;
+            height: 38px;
+            font-size: 1rem;
         }
     }
 
@@ -92,6 +112,19 @@
         border-radius: 12px;
         padding: 32px;
         transition: all 0.3s ease;
+    }
+
+    @media (max-width: 768px) {
+        .process-content {
+            padding: 24px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .process-content {
+            padding: 18px;
+            border-radius: 10px;
+        }
     }
 
     .process-content:hover {
@@ -113,6 +146,18 @@
         font-size: 1.5rem;
         font-weight: 700;
         color: #fff;
+    }
+
+    @media (max-width: 768px) {
+        .process-title {
+            font-size: 1.25rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .process-title {
+            font-size: 1.1rem;
+        }
     }
 
     .process-duration {

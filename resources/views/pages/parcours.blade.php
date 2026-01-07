@@ -57,6 +57,18 @@
         padding-left: 60px;
         margin-bottom: 100px;
     }
+    @media (max-width: 768px) {
+        .timeline-section {
+            padding-left: 45px;
+            margin-bottom: 60px;
+        }
+    }
+    @media (max-width: 480px) {
+        .timeline-section {
+            padding-left: 35px;
+            margin-bottom: 50px;
+        }
+    }
 
     /* Vertical Line */
     .timeline-section::before {
@@ -67,6 +79,16 @@
         bottom: 0;
         width: 2px;
         background: linear-gradient(to bottom, #ff4d00, #ff4d00 30%, #222 100%);
+    }
+    @media (max-width: 768px) {
+        .timeline-section::before {
+            left: 16px;
+        }
+    }
+    @media (max-width: 480px) {
+        .timeline-section::before {
+            left: 10px;
+        }
     }
 
     /* Timeline Item */
@@ -96,6 +118,21 @@
         transform: scale(1.3);
         box-shadow: 0 0 20px rgba(255,77,0,0.5);
     }
+    @media (max-width: 768px) {
+        .timeline-dot {
+            left: -37px;
+            width: 14px;
+            height: 14px;
+            border-width: 2px;
+        }
+    }
+    @media (max-width: 480px) {
+        .timeline-dot {
+            left: -31px;
+            width: 12px;
+            height: 12px;
+        }
+    }
 
     /* Timeline Card */
     .timeline-card {
@@ -109,6 +146,21 @@
         border-color: #2a2a2a;
         transform: translateX(10px);
         box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    }
+    @media (max-width: 768px) {
+        .timeline-card {
+            padding: 20px;
+            border-radius: 12px;
+        }
+        .timeline-item:hover .timeline-card {
+            transform: translateX(5px);
+        }
+    }
+    @media (max-width: 480px) {
+        .timeline-card {
+            padding: 16px;
+            border-radius: 10px;
+        }
     }
 
     .timeline-date {
@@ -192,6 +244,13 @@
     @media (max-width: 900px) {
         .stats-grid { grid-template-columns: repeat(2, 1fr); }
     }
+    @media (max-width: 480px) {
+        .stats-grid {
+            grid-template-columns: 1fr;
+            gap: 16px;
+            margin-bottom: 60px;
+        }
+    }
 
     .stat-card {
         background: linear-gradient(135deg, #111 0%, #0d0d0d 100%);
@@ -206,6 +265,12 @@
         border-color: #2a2a2a;
         box-shadow: 0 20px 40px rgba(0,0,0,0.3);
     }
+    @media (max-width: 480px) {
+        .stat-card {
+            padding: 24px 20px;
+            border-radius: 12px;
+        }
+    }
 
     .stat-value {
         font-size: 3.5rem;
@@ -216,6 +281,11 @@
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         background-clip: text;
+    }
+    @media (max-width: 480px) {
+        .stat-value {
+            font-size: 2.5rem;
+        }
     }
     .stat-value.accent {
         background: linear-gradient(135deg, #ff4d00 0%, #ff6a2a 100%);
@@ -249,7 +319,10 @@
         gap: 24px;
     }
     @media (max-width: 900px) {
-        .skills-grid { grid-template-columns: 1fr; }
+        .skills-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+        .skills-grid { grid-template-columns: 1fr; gap: 16px; }
     }
 
     .skill-card {

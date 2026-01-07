@@ -3,6 +3,44 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
+// Detect mobile/touch devices
+const isMobile = () => window.innerWidth <= 768 || 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+function createSvgBackgroundLite() {
+    if (document.getElementById('svg-bg')) {
+        return document.getElementById('svg-bg');
+    }
+
+    const container = document.createElement('div');
+    container.id = 'svg-bg';
+    container.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;pointer-events:none;overflow:hidden;';
+
+    container.innerHTML = `
+        <svg width="100%" height="100%" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+            <defs>
+                <radialGradient id="orbOrangeLite" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="rgba(255,77,0,0.04)"/>
+                    <stop offset="100%" stop-color="rgba(255,77,0,0)"/>
+                </radialGradient>
+                <radialGradient id="orbBlueLite" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="rgba(86,156,214,0.03)"/>
+                    <stop offset="100%" stop-color="rgba(86,156,214,0)"/>
+                </radialGradient>
+            </defs>
+
+            <!-- Only 3 subtle orbs for mobile -->
+            <g id="orbs-lite">
+                <circle id="orb-lite-1" cx="200" cy="300" r="200" fill="url(#orbOrangeLite)"/>
+                <circle id="orb-lite-2" cx="85%" cy="200" r="180" fill="url(#orbBlueLite)"/>
+                <circle id="orb-lite-3" cx="50%" cy="80%" r="220" fill="url(#orbOrangeLite)"/>
+            </g>
+        </svg>
+    `;
+
+    document.body.insertBefore(container, document.body.firstChild);
+    return container;
+}
+
 function createSvgBackground() {
     if (document.getElementById('svg-bg')) {
         return document.getElementById('svg-bg');
@@ -336,4 +374,27 @@ export function initSvgBackground() {
     tl.to('#chev6', { y: '-=60', ease: 'none' }, 0);
 
     tl.to('#gutter', { y: '+=150', ease: 'none' }, 0);
+}
+
+// Lightweight version for mobile - only 3 orbs with simple animations
+export function initSvgBackgroundLite() {
+    if (isInitialized) return;
+    isInitialized = true;
+
+    const container = createSvgBackgroundLite();
+    if (!container) return;
+
+    // Only 3 simple, slow animations for mobile performance
+    gsap.to('#orb-lite-1', { x: 30, y: 20, duration: 15, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+    gsap.to('#orb-lite-2', { x: -25, y: 15, duration: 18, repeat: -1, yoyo: true, ease: 'sine.inOut', delay: 2 });
+    gsap.to('#orb-lite-3', { x: 20, y: -15, duration: 20, repeat: -1, yoyo: true, ease: 'sine.inOut', delay: 4 });
+}
+
+// Auto-detect and use appropriate version
+export function initSvgBackgroundAuto() {
+    if (isMobile()) {
+        initSvgBackgroundLite();
+    } else {
+        initSvgBackground();
+    }
 }

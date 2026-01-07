@@ -3,18 +3,18 @@
     <!-- Background gradient effect -->
     <div class="absolute inset-0 bg-gradient-to-br from-black via-black to-[#1a0a00] opacity-50"></div>
 
-    <div class="container mx-auto px-6 max-w-7xl relative z-10">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+    <div class="container mx-auto px-4 sm:px-6 max-w-7xl relative z-10">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center">
 
             <!-- Left: Text Content -->
-            <div class="text-left">
+            <div class="text-left order-2 md:order-1">
                 <!-- Logo/Brand -->
-                <div class="hero-logo mb-8 opacity-0">
-                    <span class="text-2xl font-bold tracking-wider text-white">NOIR</span>
+                <div class="hero-logo mb-6 md:mb-8 opacity-0">
+                    <span class="text-xl sm:text-2xl font-bold tracking-wider text-white">NOIR</span>
                 </div>
 
                 <!-- Main Headline -->
-                <h1 class="hero-title text-5xl md:text-7xl lg:text-8xl font-bold leading-tight mb-6">
+                <h1 class="hero-title text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-tight mb-4 md:mb-6">
                     <span class="block word opacity-0">FREELANCE</span>
                     <span class="block word opacity-0">WEB DEVELOPER</span>
                     <span class="block word opacity-0 text-gradient">&</span>
@@ -22,30 +22,30 @@
                 </h1>
 
                 <!-- Subtitle -->
-                <p class="hero-subtitle text-lg md:text-xl text-gray-400 mb-8 max-w-xl opacity-0">
+                <p class="hero-subtitle text-base sm:text-lg md:text-xl text-gray-400 mb-6 md:mb-8 max-w-xl opacity-0">
                     Salut, je m'appelle <span class="text-white font-semibold">Soufiane Simmou</span>,
                     j'ai 23 ans et je suis passionné par la création de solutions digitales qui ont du sens.
                 </p>
 
                 <!-- CTA Button -->
                 <a href="#projects"
-                   class="hero-cta inline-flex items-center gap-2 bg-[#FF5722] hover:bg-[#FF6E40] text-white font-semibold px-8 py-4 rounded-lg transition-all duration-300 hover:glow-orange opacity-0">
+                   class="hero-cta inline-flex items-center gap-2 bg-[#FF5722] hover:bg-[#FF6E40] text-white font-semibold px-6 py-3 sm:px-8 sm:py-4 text-sm sm:text-base rounded-lg transition-all duration-300 hover:glow-orange opacity-0">
                     Voir mes projets
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
                     </svg>
                 </a>
             </div>
 
             <!-- Right: Profile Photo -->
-            <div class="flex justify-center lg:justify-end">
+            <div class="flex justify-center md:justify-end order-1 md:order-2 mb-8 md:mb-0">
                 <div class="hero-photo relative opacity-0">
                     <!-- Decorative circle backgrounds -->
-                    <div class="absolute -top-4 -left-4 w-64 h-64 md:w-80 md:h-80 bg-[#FF5722] rounded-full opacity-20 blur-3xl"></div>
-                    <div class="absolute -bottom-4 -right-4 w-64 h-64 md:w-80 md:h-80 bg-[#FF6E40] rounded-full opacity-10 blur-3xl"></div>
+                    <div class="absolute -top-4 -left-4 w-48 h-48 sm:w-56 sm:h-56 md:w-64 md:h-64 lg:w-80 lg:h-80 bg-[#FF5722] rounded-full opacity-20 blur-3xl"></div>
+                    <div class="absolute -bottom-4 -right-4 w-48 h-48 sm:w-56 sm:h-56 md:w-64 md:h-64 lg:w-80 lg:h-80 bg-[#FF6E40] rounded-full opacity-10 blur-3xl"></div>
 
                     <!-- Profile image -->
-                    <div class="relative w-64 h-64 md:w-80 md:h-80 rounded-full overflow-hidden border-4 border-[#FF5722] shadow-2xl">
+                    <div class="relative w-48 h-48 sm:w-56 sm:h-56 md:w-64 md:h-64 lg:w-80 lg:h-80 rounded-full overflow-hidden border-4 border-[#FF5722] shadow-2xl">
                         <img
                             src="{{ asset('images/profile/soufiane-profile.jpg') }}"
                             alt="Soufiane Simmou"

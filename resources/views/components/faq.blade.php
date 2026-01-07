@@ -299,12 +299,35 @@
         color: #ff4d00;
     }
 
+    @media (max-width: 768px) {
+        .faq-question {
+            padding: 16px 18px;
+            font-size: 1rem;
+            gap: 12px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .faq-question {
+            padding: 14px 14px;
+            font-size: 0.95rem;
+            gap: 10px;
+        }
+    }
+
     .faq-icon {
         width: 24px;
         height: 24px;
         color: #ff4d00;
         flex-shrink: 0;
         transition: transform 0.3s ease;
+    }
+
+    @media (max-width: 480px) {
+        .faq-icon {
+            width: 20px;
+            height: 20px;
+        }
     }
     .faq-item.active .faq-icon {
         transform: rotate(180deg);
@@ -324,6 +347,20 @@
         color: #d4d4d4;
         font-size: 15px;
         line-height: 1.7;
+    }
+
+    @media (max-width: 768px) {
+        .faq-answer-content {
+            padding: 0 18px 18px 18px;
+            font-size: 14px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .faq-answer-content {
+            padding: 0 14px 14px 14px;
+            font-size: 13px;
+        }
     }
     .faq-answer-content p {
         margin-bottom: 12px;
