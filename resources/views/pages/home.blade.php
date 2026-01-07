@@ -458,6 +458,12 @@
         vertical-align: middle;
     }
 
+    @media (max-width: 768px) {
+        .hero-line .c-tag {
+            font-size: 0.2em;
+        }
+    }
+
     .hero-name {
         color: #fff;
     }
