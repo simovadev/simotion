@@ -460,7 +460,7 @@
 
     @media (max-width: 768px) {
         .hero-line .c-tag {
-            font-size: 0.35em;
+            font-size: 1em;
         }
     }
 
