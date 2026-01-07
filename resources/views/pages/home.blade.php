@@ -447,6 +447,12 @@
         line-height: 1.2;
     }
 
+    @media (max-width: 768px) {
+        .hero-line .line-content {
+            font-size: clamp(0.625rem, 3vw, 2rem);
+        }
+    }
+
     .hero-line .c-tag {
         font-size: 0.4em;
         vertical-align: middle;
@@ -463,6 +469,12 @@
     .hero-desc {
         color: #888;
         font-size: 1.1rem;
+    }
+
+    @media (max-width: 768px) {
+        .hero-desc {
+            font-size: 0.625rem;
+        }
     }
 
     .status-dot {
