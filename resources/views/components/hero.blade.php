@@ -10,11 +10,11 @@
             <div class="text-left order-2 md:order-1">
                 <!-- Logo/Brand -->
                 <div class="hero-logo mb-6 md:mb-8 opacity-0">
-                    <span class="text-sm sm:text-2xl font-bold tracking-wider text-white">NOIR</span>
+                    <span class="text-[0.625rem] md:text-2xl font-bold tracking-wider text-white">NOIR</span>
                 </div>
 
                 <!-- Main Headline -->
-                <h1 class="hero-title text-sm sm:text-2xl md:text-4xl lg:text-5xl xl:text-6xl font-bold leading-tight mb-4 md:mb-6">
+                <h1 class="hero-title text-[0.625rem] md:text-4xl lg:text-5xl xl:text-6xl font-bold leading-tight mb-4 md:mb-6">
                     <span class="block word opacity-0">FREELANCE</span>
                     <span class="block word opacity-0">WEB DEVELOPER</span>
                     <span class="block word opacity-0 text-gradient">&</span>
@@ -22,16 +22,16 @@
                 </h1>
 
                 <!-- Subtitle -->
-                <p class="hero-subtitle text-sm sm:text-base md:text-lg lg:text-xl text-gray-400 mb-6 md:mb-8 max-w-xl opacity-0">
+                <p class="hero-subtitle text-[0.625rem] md:text-lg lg:text-xl text-gray-400 mb-6 md:mb-8 max-w-xl opacity-0">
                     Salut, je m'appelle <span class="text-white font-semibold">Soufiane Simmou</span>,
                     j'ai 23 ans et je suis passionné par la création de solutions digitales qui ont du sens.
                 </p>
 
                 <!-- CTA Button -->
                 <a href="#projects"
-                   class="hero-cta inline-flex items-center gap-2 bg-[#FF5722] hover:bg-[#FF6E40] text-white font-semibold px-6 py-3 sm:px-8 sm:py-4 text-sm sm:text-base rounded-lg transition-all duration-300 hover:glow-orange opacity-0">
+                   class="hero-cta inline-flex items-center gap-1 bg-[#FF5722] hover:bg-[#FF6E40] text-white font-semibold px-3 py-1.5 md:px-8 md:py-4 text-[0.625rem] md:text-base rounded-lg transition-all duration-300 hover:glow-orange opacity-0">
                     Voir mes projets
-                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-2.5 h-2.5 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
                     </svg>
                 </a>
