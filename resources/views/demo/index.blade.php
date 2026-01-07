@@ -29,7 +29,7 @@
                 {{-- AutoPrestige 77 --}}
                 <a href="{{ route('demo.auto-revente') }}" class="demo-site-card" data-theme="dark" data-accent="#dc2626">
                     <div class="site-card-image">
-                        <img src="{{ asset('images/demo/auto-revente/hero.jpg') }}" alt="AutoPrestige 77" loading="lazy">
+                        <img src="{{ asset('images/demo/auto-revente/hero-screenshot.jpg') }}" alt="AutoPrestige 77" loading="lazy">
                         <div class="site-card-overlay">
                             <span class="view-demo">
                                 Voir le site
@@ -61,7 +61,7 @@
                 {{-- FitCoach Pro --}}
                 <a href="{{ route('demo.coach-sportif') }}" class="demo-site-card" data-theme="dark" data-accent="#10b981">
                     <div class="site-card-image">
-                        <img src="{{ asset('images/demo/coach-sportif/hero.jpg') }}" alt="FitCoach Pro" loading="lazy">
+                        <img src="{{ asset('images/demo/coach-sportif/hero-screenshot.jpg') }}" alt="FitCoach Pro" loading="lazy">
                         <div class="site-card-overlay">
                             <span class="view-demo">
                                 Voir le site
@@ -93,7 +93,7 @@
                 {{-- CleanCar Express --}}
                 <a href="{{ route('demo.lavage-auto') }}" class="demo-site-card" data-theme="light" data-accent="#0ea5e9">
                     <div class="site-card-image">
-                        <img src="{{ asset('images/demo/lavage-auto/hero.jpg') }}" alt="CleanCar Express" loading="lazy">
+                        <img src="{{ asset('images/demo/lavage-auto/hero-screenshot.jpg') }}" alt="CleanCar Express" loading="lazy">
                         <div class="site-card-overlay">
                             <span class="view-demo">
                                 Voir le site
@@ -125,7 +125,7 @@
                 {{-- BatiPro Services --}}
                 <a href="{{ route('demo.artisan-batiment') }}" class="demo-site-card" data-theme="light" data-accent="#d97706">
                     <div class="site-card-image">
-                        <img src="{{ asset('images/demo/artisan-batiment/hero.jpg') }}" alt="BatiPro Services" loading="lazy">
+                        <img src="{{ asset('images/demo/artisan-batiment/hero-screenshot.jpg') }}" alt="BatiPro Services" loading="lazy">
                         <div class="site-card-overlay">
                             <span class="view-demo">
                                 Voir le site
@@ -157,7 +157,7 @@
                 {{-- Le Gourmet Parisien --}}
                 <a href="{{ route('demo.restaurant-gastronomique') }}" class="demo-site-card" data-theme="dark" data-accent="#c9a227">
                     <div class="site-card-image">
-                        <img src="/images/demo/restaurant-gastronomique/hero.jpg?v=4" alt="Le Gourmet Parisien" loading="lazy">
+                        <img src="{{ asset('images/demo/restaurant/hero-screenshot.jpg') }}" alt="Le Gourmet Parisien" loading="lazy">
                         <div class="site-card-overlay">
                             <span class="view-demo">
                                 Voir le site
@@ -189,7 +189,7 @@
                 {{-- ImmoPrestige --}}
                 <a href="{{ route('demo.agence-immobiliere') }}" class="demo-site-card" data-theme="light" data-accent="#1e40af">
                     <div class="site-card-image">
-                        <img src="/images/demo/agence-immobiliere/hero.jpg?v=4" alt="ImmoPrestige" loading="lazy">
+                        <img src="{{ asset('images/demo/immobilier/hero-screenshot.jpg') }}" alt="ImmoPrestige" loading="lazy">
                         <div class="site-card-overlay">
                             <span class="view-demo">
                                 Voir le site
@@ -221,7 +221,7 @@
                 {{-- Zen Flow Studio --}}
                 <a href="{{ route('demo.studio-yoga') }}" class="demo-site-card" data-theme="light" data-accent="#8fbc8f">
                     <div class="site-card-image">
-                        <img src="/images/demo/studio-yoga/hero.jpg?v=4" alt="Zen Flow Studio" loading="lazy">
+                        <img src="{{ asset('images/demo/yoga/hero-screenshot.jpg') }}" alt="Zen Flow Studio" loading="lazy">
                         <div class="site-card-overlay">
                             <span class="view-demo">
                                 Voir le site
@@ -253,7 +253,7 @@
                 {{-- L'Atelier Beauté --}}
                 <a href="{{ route('demo.salon-coiffure') }}" class="demo-site-card" data-theme="dark" data-accent="#e91e8c">
                     <div class="site-card-image">
-                        <img src="/images/demo/salon-coiffure/hero.jpg" alt="L'Atelier Beauté" loading="lazy">
+                        <img src="{{ asset('images/demo/salon-coiffure/hero-screenshot.jpg') }}" alt="L'Atelier Beauté" loading="lazy">
                         <div class="site-card-overlay">
                             <span class="view-demo">
                                 Voir le site
@@ -285,7 +285,7 @@
                 {{-- Duval & Associés --}}
                 <a href="{{ route('demo.cabinet-avocats') }}" class="demo-site-card" data-theme="light" data-accent="#1e3a5f">
                     <div class="site-card-image">
-                        <img src="/images/demo/cabinet-avocats/hero.jpg" alt="Duval & Associés" loading="lazy">
+                        <img src="{{ asset('images/demo/cabinet-avocats/hero-screenshot.jpg') }}" alt="Duval & Associés" loading="lazy">
                         <div class="site-card-overlay">
                             <span class="view-demo">
                                 Voir le site
@@ -675,12 +675,112 @@
     }
 
     @media (max-width: 768px) {
+        .demo-index-hero {
+            padding-top: 100px;
+            padding-bottom: 60px;
+        }
+
+        .demo-index-hero .max-w-6xl {
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+        }
+
+        .demo-badge-label {
+            font-size: 0.75rem;
+            padding: 0.4rem 1.2rem;
+            letter-spacing: 1.5px;
+        }
+
+        .demo-index-title {
+            font-size: clamp(2rem, 8vw, 3rem);
+        }
+
+        .demo-index-subtitle {
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+
+        .demo-sites-section {
+            padding: 60px 0;
+        }
+
         .demo-sites-grid {
             grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        .demo-site-card {
+            border-radius: 16px;
+        }
+
+        .site-card-content {
+            padding: 1.25rem;
+        }
+
+        .site-logo {
+            width: 40px;
+            height: 40px;
+            font-size: 1.1rem;
+        }
+
+        .site-card-header h3 {
+            font-size: 1.1rem;
+        }
+
+        .site-category {
+            font-size: 0.85rem;
+        }
+
+        .site-description {
+            font-size: 0.9rem;
+        }
+
+        .demo-features-section {
+            padding: 60px 0;
+        }
+
+        .features-title {
+            font-size: 1.75rem;
+            margin-bottom: 2rem;
         }
 
         .features-grid {
             grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .feature-item {
+            padding: 1.5rem;
+        }
+
+        .feature-icon {
+            width: 50px;
+            height: 50px;
+        }
+
+        .feature-item h4 {
+            font-size: 1rem;
+        }
+
+        .feature-item p {
+            font-size: 0.85rem;
+        }
+
+        .demo-cta-section {
+            padding: 80px 0;
+        }
+
+        .demo-cta-section h2 {
+            font-size: clamp(1.5rem, 6vw, 2rem);
+        }
+
+        .demo-cta-section p {
+            font-size: 1rem;
+        }
+
+        .cta-button {
+            padding: 0.875rem 1.75rem;
+            font-size: 1rem;
         }
     }
 
@@ -690,7 +790,46 @@
         }
 
         .demo-index-hero {
-            padding-top: 120px;
+            padding-top: 80px;
+        }
+
+        .demo-badge-label {
+            font-size: 0.7rem;
+            padding: 0.35rem 1rem;
+        }
+
+        .demo-index-title {
+            font-size: clamp(1.75rem, 10vw, 2.5rem);
+            line-height: 1.1;
+        }
+
+        .demo-index-subtitle {
+            font-size: 0.95rem;
+        }
+
+        .cta-button {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .site-card-header {
+            gap: 0.75rem;
+        }
+
+        .site-logo {
+            width: 35px;
+            height: 35px;
+            font-size: 1rem;
+        }
+
+        .feature-item {
+            padding: 1.25rem;
+        }
+
+        .demo-cta-section {
+            padding: 60px 0;
         }
     }
 </style>
