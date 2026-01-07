@@ -449,7 +449,7 @@
 
     @media (max-width: 768px) {
         .hero-line .line-content {
-            font-size: clamp(0.625rem, 3vw, 2rem);
+            font-size: clamp(1.25rem, 5vw, 2rem);
         }
     }
 
