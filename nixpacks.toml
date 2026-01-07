@@ -5,19 +5,18 @@
 nixPkgs = ['php83', 'php83Packages.composer', 'nodejs_20', 'npm-9_x']
 
 [phases.install]
-cmds = ['composer install --no-dev --optimize-autoloader --no-interaction']
+cmds = [
+    'composer install --no-dev --optimize-autoloader --no-interaction',
+    'npm ci'
+]
 
 [phases.build]
 cmds = [
-    'npm ci',
-    'npm run build',
     'mkdir -p database storage/framework/sessions storage/framework/views storage/framework/cache storage/logs',
     'touch database/database.sqlite',
     'chmod -R 775 storage bootstrap/cache database',
-    'php artisan migrate --force --no-interaction',
-    'php artisan config:clear',
-    'php artisan route:clear',
-    'php artisan view:clear'
+    'npm run build',
+    'php artisan migrate --force --no-interaction'
 ]
 
 [start]
@@ -25,7 +24,7 @@ cmd = 'php artisan serve --host=0.0.0.0 --port=${PORT:-8080}'
 
 [variables]
 APP_ENV = 'production'
-APP_DEBUG = 'true'
+APP_DEBUG = 'false'
 APP_KEY = 'base64:9Llb/Ck1m/U2fpVmGJEtBar3JlIKkrSYl1G5FCphcBg='
 DB_CONNECTION = 'sqlite'
 SESSION_DRIVER = 'file'
