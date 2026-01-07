@@ -416,6 +416,13 @@
         transform: translateX(-20px);
     }
 
+    @media (max-width: 768px) {
+        .code-line {
+            line-height: 1.5;
+            font-size: 0.625rem;
+        }
+    }
+
     .line-num {
         width: var(--code-gutter);
         text-align: right;
@@ -423,6 +430,13 @@
         color: #4a4a4a;
         user-select: none;
         flex-shrink: 0;
+    }
+
+    @media (max-width: 768px) {
+        .line-num {
+            padding-right: 12px;
+            font-size: 0.625rem;
+        }
     }
 
     .line-content {
