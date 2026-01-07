@@ -11,13 +11,13 @@ cmds = ['composer install --no-dev --optimize-autoloader --no-interaction']
 cmds = [
     'npm ci',
     'npm run build',
-    'mkdir -p database',
+    'mkdir -p database storage/framework/sessions storage/framework/views storage/framework/cache storage/logs',
     'touch database/database.sqlite',
-    'php artisan key:generate --force --no-interaction || true',
+    'chmod -R 775 storage bootstrap/cache database',
     'php artisan migrate --force --no-interaction',
-    'php artisan config:cache',
-    'php artisan route:cache',
-    'php artisan view:cache'
+    'php artisan config:clear',
+    'php artisan route:clear',
+    'php artisan view:clear'
 ]
 
 [start]
@@ -25,7 +25,8 @@ cmd = 'php artisan serve --host=0.0.0.0 --port=${PORT:-8080}'
 
 [variables]
 APP_ENV = 'production'
-APP_DEBUG = 'false'
+APP_DEBUG = 'true'
+APP_KEY = 'base64:9Llb/Ck1m/U2fpVmGJEtBar3JlIKkrSYl1G5FCphcBg='
 DB_CONNECTION = 'sqlite'
 SESSION_DRIVER = 'file'
 CACHE_STORE = 'file'
