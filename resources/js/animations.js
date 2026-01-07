@@ -2,25 +2,30 @@ import gsap from 'gsap';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 
 export function initAnimations() {
-    // Hero animations
-    const heroLines = document.querySelectorAll('.hero .code-line');
-    gsap.to(heroLines, {
-        opacity: 1,
-        x: 0,
-        duration: 0.8,
-        stagger: 0.1,
-        ease: 'power2.out'
-    });
+    // Check if we're on home page - home page handles its own hero animation
+    const isHomePage = document.getElementById('intro-overlay') !== null;
 
-    const heroActions = document.querySelector('.hero-actions');
-    if (heroActions) {
-        gsap.to(heroActions, {
+    // Hero animations - SKIP on home page (has its own intro animation)
+    if (!isHomePage) {
+        const heroLines = document.querySelectorAll('.hero .code-line');
+        gsap.to(heroLines, {
             opacity: 1,
-            y: 0,
+            x: 0,
             duration: 0.8,
-            delay: heroLines.length * 0.1,
+            stagger: 0.1,
             ease: 'power2.out'
         });
+
+        const heroActions = document.querySelector('.hero-actions');
+        if (heroActions) {
+            gsap.to(heroActions, {
+                opacity: 1,
+                y: 0,
+                duration: 0.8,
+                delay: heroLines.length * 0.1,
+                ease: 'power2.out'
+            });
+        }
     }
 
     // Section headers

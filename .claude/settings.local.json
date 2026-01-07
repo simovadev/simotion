@@ -5,7 +5,11 @@
       "Bash(php artisan config:clear:*)",
       "Bash(php artisan cache:clear:*)",
       "Bash(mysql:*)",
-      "Bash(php artisan:*)"
+      "Bash(php artisan:*)",
+      "Bash(rm:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)"
     ]
   }
 }
