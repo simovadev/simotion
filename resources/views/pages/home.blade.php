@@ -355,7 +355,7 @@
 
     @media (max-width: 768px) {
         .hero {
-            padding: 0px 0 80px;
+            padding: 30px 0 80px;
         }
     }
 
