@@ -1393,12 +1393,65 @@
             .schedule-grid {
                 grid-template-columns: repeat(2, 1fr);
             }
+
+            .classes-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
         }
 
+        /* Tablettes */
+        @media (max-width: 1024px) {
+            .nav {
+                padding: 1.25rem 2rem;
+            }
+
+            .nav.scrolled {
+                padding: 1rem 2rem;
+            }
+
+            .nav-links {
+                gap: 1.5rem;
+            }
+
+            .hero {
+                padding: 7rem 2rem 3rem;
+            }
+
+            .hero-container {
+                gap: 3rem;
+            }
+
+            .hero-title {
+                font-size: clamp(2rem, 4vw, 3rem);
+            }
+
+            .hero-subtitle {
+                font-size: 1.05rem;
+            }
+
+            .section {
+                padding: 5rem 2rem;
+            }
+
+            .section-title {
+                font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+            }
+
+            .classes-grid {
+                gap: 1.5rem;
+            }
+
+            .benefits-grid {
+                gap: 1.5rem;
+            }
+        }
+
+        /* Tablettes et grands mobiles */
         @media (max-width: 992px) {
             .hero-container {
                 grid-template-columns: 1fr;
                 text-align: center;
+                gap: 2.5rem;
             }
 
             .hero-content {
@@ -1446,7 +1499,17 @@
             }
         }
 
+        /* Mobile */
         @media (max-width: 768px) {
+            /* Navigation mobile */
+            .nav {
+                padding: 1rem 1.5rem;
+            }
+
+            .nav.scrolled {
+                padding: 0.75rem 1.5rem;
+            }
+
             .nav-links {
                 display: none;
             }
@@ -1455,20 +1518,191 @@
                 display: flex;
             }
 
-            .nav {
-                padding: 1rem 1.5rem;
+            .logo-icon {
+                width: 38px;
+                height: 38px;
             }
 
+            .logo-icon svg {
+                width: 20px;
+                height: 20px;
+            }
+
+            .logo-text {
+                font-size: 1.25rem;
+            }
+
+            .nav-cta {
+                padding: 0.65rem 1.5rem;
+                font-size: 0.85rem;
+            }
+
+            /* Hero mobile */
+            .hero {
+                padding: 6rem 1.5rem 3rem;
+                min-height: auto;
+            }
+
+            .hero-container {
+                gap: 2rem;
+            }
+
+            .hero-tag {
+                font-size: 0.8rem;
+                padding: 0.4rem 1rem;
+                margin-bottom: 1.5rem;
+            }
+
+            .hero-title {
+                font-size: clamp(1.75rem, 6vw, 2.5rem);
+                margin-bottom: 1.25rem;
+            }
+
+            .hero-subtitle {
+                font-size: 0.95rem;
+                margin-bottom: 2rem;
+            }
+
+            .hero-buttons {
+                flex-direction: column;
+                gap: 0.75rem;
+                margin-bottom: 2rem;
+                width: 100%;
+            }
+
+            .btn-primary,
+            .btn-secondary {
+                width: 100%;
+                padding: 0.9rem 2rem;
+                font-size: 0.9rem;
+                justify-content: center;
+            }
+
+            .hero-features {
+                flex-direction: column;
+                gap: 1.25rem;
+                align-items: center;
+            }
+
+            .hero-feature-icon {
+                width: 36px;
+                height: 36px;
+            }
+
+            .hero-feature-text {
+                font-size: 0.85rem;
+            }
+
+            .hero-floating-badge {
+                padding: 1rem 1.25rem;
+                display: none;
+            }
+
+            /* Sections mobile */
+            .section {
+                padding: 4rem 1.5rem;
+            }
+
+            .section-header {
+                margin-bottom: 3rem;
+            }
+
+            .section-tag {
+                font-size: 0.8rem;
+                padding: 0.4rem 1rem;
+                margin-bottom: 1.25rem;
+            }
+
+            .section-title {
+                font-size: clamp(1.5rem, 5vw, 2rem);
+                margin-bottom: 0.75rem;
+            }
+
+            .section-subtitle {
+                font-size: 0.95rem;
+            }
+
+            /* Classes mobile */
+            .classes-grid {
+                gap: 1.25rem;
+            }
+
+            .class-content {
+                padding: 1.5rem;
+            }
+
+            .class-title {
+                font-size: 1.25rem;
+            }
+
+            .class-description {
+                font-size: 0.9rem;
+            }
+
+            .class-info {
+                flex-direction: column;
+                gap: 0.75rem;
+                align-items: flex-start;
+            }
+
+            .class-meta {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+
+            /* Benefits mobile */
             .benefits-grid {
                 grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+
+            .benefit-card {
+                padding: 2rem 1.5rem;
+            }
+
+            .benefit-icon {
+                width: 70px;
+                height: 70px;
+            }
+
+            .benefit-title {
+                font-size: 1.15rem;
+            }
+
+            .benefit-text {
+                font-size: 0.9rem;
+            }
+
+            /* Schedule mobile */
+            .schedule-wrapper {
+                padding: 2rem 1.5rem;
+                border-radius: 20px;
+            }
+
+            .schedule-days {
+                gap: 0.5rem;
+                margin-bottom: 2rem;
+            }
+
+            .schedule-day {
+                padding: 0.6rem 1.25rem;
+                font-size: 0.85rem;
             }
 
             .schedule-grid {
                 grid-template-columns: 1fr;
+                gap: 1rem;
             }
 
+            .schedule-item {
+                padding: 1.25rem;
+            }
+
+            /* Form mobile */
             .form-grid {
                 grid-template-columns: 1fr;
+                gap: 1rem;
             }
 
             .form-group.full,
@@ -1476,6 +1710,18 @@
                 grid-column: span 1;
             }
 
+            .form-input,
+            .form-textarea {
+                padding: 0.9rem 1.25rem;
+                font-size: 0.9rem;
+            }
+
+            .form-btn {
+                padding: 0.9rem 2rem;
+                font-size: 0.9rem;
+            }
+
+            /* Footer mobile */
             .footer-grid {
                 grid-template-columns: 1fr;
                 gap: 2rem;
@@ -1484,18 +1730,330 @@
             .footer-bottom {
                 flex-direction: column;
                 text-align: center;
+                gap: 1rem;
             }
 
-            .hero-features {
-                flex-direction: column;
-                align-items: center;
-            }
-
+            /* Demo badge mobile */
             .demo-badge {
                 bottom: 1rem;
                 right: 1rem;
                 left: 1rem;
                 justify-content: center;
+                padding: 0.75rem 1rem;
+                font-size: 0.85rem;
+            }
+        }
+
+        /* Petit mobile */
+        @media (max-width: 480px) {
+            /* Navigation petit mobile */
+            .nav {
+                padding: 0.75rem 1rem;
+            }
+
+            .nav.scrolled {
+                padding: 0.6rem 1rem;
+            }
+
+            .logo-icon {
+                width: 34px;
+                height: 34px;
+            }
+
+            .logo-icon svg {
+                width: 18px;
+                height: 18px;
+            }
+
+            .logo-text {
+                font-size: 1.1rem;
+            }
+
+            .nav-cta {
+                padding: 0.6rem 1.25rem;
+                font-size: 0.8rem;
+            }
+
+            .mobile-menu-btn span {
+                width: 22px;
+            }
+
+            /* Hero petit mobile */
+            .hero {
+                padding: 5rem 1rem 2.5rem;
+            }
+
+            .hero-container {
+                gap: 1.5rem;
+            }
+
+            .hero-tag {
+                font-size: 0.75rem;
+                padding: 0.35rem 0.9rem;
+                margin-bottom: 1.25rem;
+            }
+
+            .hero-tag-dot {
+                width: 5px;
+                height: 5px;
+            }
+
+            .hero-title {
+                font-size: clamp(1.5rem, 7vw, 2rem);
+                margin-bottom: 1rem;
+                line-height: 1.25;
+            }
+
+            .hero-subtitle {
+                font-size: 0.9rem;
+                margin-bottom: 1.75rem;
+            }
+
+            .hero-buttons {
+                gap: 0.65rem;
+                margin-bottom: 1.75rem;
+            }
+
+            .btn-primary,
+            .btn-secondary {
+                padding: 0.85rem 1.75rem;
+                font-size: 0.85rem;
+            }
+
+            .hero-features {
+                gap: 1rem;
+            }
+
+            .hero-feature-icon {
+                width: 32px;
+                height: 32px;
+            }
+
+            .hero-feature-icon svg {
+                width: 16px;
+                height: 16px;
+            }
+
+            .hero-feature-text {
+                font-size: 0.8rem;
+            }
+
+            /* Sections petit mobile */
+            .section {
+                padding: 3rem 1rem;
+            }
+
+            .section-header {
+                margin-bottom: 2.5rem;
+            }
+
+            .section-tag {
+                font-size: 0.75rem;
+                padding: 0.35rem 0.9rem;
+                margin-bottom: 1rem;
+            }
+
+            .section-title {
+                font-size: clamp(1.35rem, 6vw, 1.75rem);
+                margin-bottom: 0.65rem;
+            }
+
+            .section-subtitle {
+                font-size: 0.9rem;
+            }
+
+            /* Classes petit mobile */
+            .classes-grid {
+                gap: 1rem;
+            }
+
+            .class-content {
+                padding: 1.25rem;
+            }
+
+            .class-category {
+                font-size: 0.7rem;
+                padding: 0.3rem 0.85rem;
+            }
+
+            .class-title {
+                font-size: 1.15rem;
+                margin-bottom: 0.65rem;
+            }
+
+            .class-description {
+                font-size: 0.85rem;
+                margin-bottom: 1.25rem;
+            }
+
+            .class-info-item {
+                font-size: 0.8rem;
+            }
+
+            .class-price {
+                font-size: 1.15rem;
+            }
+
+            /* Benefits petit mobile */
+            .benefit-card {
+                padding: 1.75rem 1.25rem;
+            }
+
+            .benefit-icon {
+                width: 65px;
+                height: 65px;
+                margin-bottom: 1.25rem;
+            }
+
+            .benefit-icon svg {
+                width: 32px;
+                height: 32px;
+            }
+
+            .benefit-title {
+                font-size: 1.05rem;
+                margin-bottom: 0.65rem;
+            }
+
+            .benefit-text {
+                font-size: 0.85rem;
+            }
+
+            /* Schedule petit mobile */
+            .schedule-wrapper {
+                padding: 1.5rem 1rem;
+                border-radius: 16px;
+            }
+
+            .schedule-days {
+                gap: 0.4rem;
+                margin-bottom: 1.5rem;
+            }
+
+            .schedule-day {
+                padding: 0.55rem 1rem;
+                font-size: 0.8rem;
+            }
+
+            .schedule-item {
+                padding: 1rem;
+            }
+
+            .schedule-time {
+                font-size: 0.8rem;
+            }
+
+            .schedule-class {
+                font-size: 1rem;
+            }
+
+            .schedule-teacher {
+                font-size: 0.8rem;
+            }
+
+            /* Pricing petit mobile */
+            .pricing-card {
+                padding: 2rem 1.5rem;
+            }
+
+            .pricing-name {
+                font-size: 1.25rem;
+            }
+
+            .pricing-price {
+                font-size: 2.5rem;
+            }
+
+            .pricing-price span {
+                font-size: 1rem;
+            }
+
+            .pricing-features li {
+                font-size: 0.85rem;
+            }
+
+            /* Teachers petit mobile */
+            .teacher-content {
+                padding: 1.25rem;
+            }
+
+            .teacher-name {
+                font-size: 1.15rem;
+            }
+
+            .teacher-speciality {
+                font-size: 0.8rem;
+            }
+
+            .teacher-bio {
+                font-size: 0.85rem;
+            }
+
+            /* Testimonials petit mobile */
+            .testimonial-card {
+                padding: 1.5rem;
+            }
+
+            .testimonial-text {
+                font-size: 0.9rem;
+                margin-bottom: 1.25rem;
+            }
+
+            .testimonial-author {
+                font-size: 0.9rem;
+            }
+
+            .testimonial-role {
+                font-size: 0.75rem;
+            }
+
+            /* Contact petit mobile */
+            .contact-info-item {
+                padding: 1.25rem;
+            }
+
+            .contact-info-title {
+                font-size: 1rem;
+            }
+
+            .contact-info-value {
+                font-size: 0.85rem;
+            }
+
+            /* Footer petit mobile */
+            .footer-section h4 {
+                font-size: 1rem;
+                margin-bottom: 1rem;
+            }
+
+            .footer-links li a,
+            .footer-section p {
+                font-size: 0.85rem;
+            }
+
+            .footer-social {
+                gap: 0.75rem;
+            }
+
+            .social-link {
+                width: 38px;
+                height: 38px;
+            }
+
+            .footer-bottom-text {
+                font-size: 0.8rem;
+            }
+
+            /* Demo badge petit mobile */
+            .demo-badge {
+                padding: 0.65rem 0.85rem;
+                font-size: 0.8rem;
+                gap: 0.5rem;
+            }
+
+            .demo-badge-icon {
+                width: 18px;
+                height: 18px;
             }
         }
     </style>

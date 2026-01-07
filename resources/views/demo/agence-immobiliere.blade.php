@@ -1316,14 +1316,52 @@
             .search-box {
                 grid-template-columns: repeat(2, 1fr);
             }
+
+            .featured-specs {
+                gap: 1.5rem;
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .nav {
+                padding: 1.25rem 2rem;
+            }
+
+            .nav.scrolled {
+                padding: 1rem 2rem;
+            }
+
+            .section {
+                padding: 5rem 2rem;
+            }
+
+            .properties-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1.5rem;
+            }
+
+            .testimonials-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1.5rem;
+            }
+
+            .featured-grid,
+            .contact-grid {
+                gap: 3rem;
+            }
+
+            .featured-image-secondary {
+                bottom: -2rem;
+                right: -2rem;
+            }
+
+            .footer-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 3rem;
+            }
         }
 
         @media (max-width: 992px) {
-            .properties-grid,
-            .testimonials-grid {
-                grid-template-columns: 1fr;
-            }
-
             .featured-grid,
             .contact-grid {
                 grid-template-columns: 1fr;
@@ -1338,8 +1376,12 @@
                 border: none;
             }
 
-            .footer-grid {
-                grid-template-columns: 1fr 1fr;
+            .featured-content {
+                padding-left: 0;
+            }
+
+            .section-header {
+                margin-bottom: 3rem;
             }
         }
 
@@ -1356,26 +1398,190 @@
                 padding: 1rem 1.5rem;
             }
 
+            .nav.scrolled {
+                padding: 0.75rem 1.5rem;
+            }
+
+            .logo-icon {
+                width: 40px;
+                height: 40px;
+            }
+
+            .logo-icon svg {
+                width: 20px;
+                height: 20px;
+            }
+
+            .logo-text {
+                font-size: 1.2rem;
+            }
+
+            .nav-cta {
+                display: none;
+            }
+
+            .hero {
+                min-height: 80vh;
+            }
+
+            .hero-container {
+                padding: 0 1.5rem;
+            }
+
+            .hero-title {
+                font-size: clamp(2rem, 8vw, 3rem);
+                margin-bottom: 1rem;
+            }
+
+            .hero-subtitle {
+                font-size: 1rem;
+                margin-bottom: 2rem;
+            }
+
+            .hero-label {
+                margin-bottom: 1.5rem;
+            }
+
+            .hero-label-line {
+                width: 40px;
+            }
+
+            .hero-label-text {
+                font-size: 0.75rem;
+                letter-spacing: 2px;
+            }
+
             .hero-buttons {
                 flex-direction: column;
+                gap: 1rem;
+            }
+
+            .btn-primary,
+            .btn-secondary {
+                padding: 1rem 2rem;
+                font-size: 0.85rem;
+                width: 100%;
+                justify-content: center;
+            }
+
+            .hero-slider-controls {
+                bottom: 2rem;
+            }
+
+            .search-section {
+                margin-top: -40px;
             }
 
             .search-box {
                 grid-template-columns: 1fr;
-                padding: 2rem;
+                padding: 2rem 1.5rem;
+                gap: 1.25rem;
             }
 
             .search-btn {
                 width: 100%;
                 justify-content: center;
+                padding: 1.1rem 2rem;
+            }
+
+            .section {
+                padding: 4rem 1.5rem;
+            }
+
+            .section-header {
+                margin-bottom: 2.5rem;
+            }
+
+            .section-title {
+                font-size: clamp(1.75rem, 6vw, 2.5rem);
+            }
+
+            .properties-grid {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+
+            .property-content {
+                padding: 1.5rem;
+            }
+
+            .property-title {
+                font-size: 1.3rem;
+            }
+
+            .property-features {
+                gap: 1rem;
+            }
+
+            .property-price {
+                font-size: 1.3rem;
+            }
+
+            .featured-title {
+                font-size: 2rem;
+            }
+
+            .featured-price {
+                font-size: 2rem;
+            }
+
+            .featured-specs {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 1rem;
+                padding: 1.5rem 0;
+            }
+
+            .featured-spec-value {
+                font-size: 1.5rem;
             }
 
             .services-grid {
                 grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+
+            .service-card {
+                padding: 2rem;
+            }
+
+            .testimonials-grid {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+
+            .testimonial-card {
+                padding: 2rem;
+            }
+
+            .cta-section {
+                padding: 4rem 1.5rem;
+            }
+
+            .cta-title {
+                font-size: clamp(1.75rem, 6vw, 2.5rem);
+            }
+
+            .cta-buttons {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .cta-buttons .btn-primary,
+            .cta-buttons .btn-secondary {
+                width: 100%;
+            }
+
+            .contact-title {
+                font-size: 2rem;
+            }
+
+            .contact-form {
+                padding: 2rem 1.5rem;
             }
 
             .form-grid {
                 grid-template-columns: 1fr;
+                gap: 1.25rem;
             }
 
             .form-group.full,
@@ -1383,9 +1589,13 @@
                 grid-column: span 1;
             }
 
+            .footer {
+                padding: 4rem 1.5rem 2rem;
+            }
+
             .footer-grid {
                 grid-template-columns: 1fr;
-                gap: 2rem;
+                gap: 2.5rem;
             }
 
             .footer-bottom {
@@ -1393,16 +1603,381 @@
                 text-align: center;
             }
 
-            .cta-buttons {
-                flex-direction: column;
-                align-items: center;
-            }
-
             .demo-badge {
                 bottom: 1rem;
                 right: 1rem;
                 left: 1rem;
                 justify-content: center;
+                padding: 0.65rem 1rem;
+                font-size: 0.8rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .nav {
+                padding: 0.85rem 1rem;
+            }
+
+            .nav.scrolled {
+                padding: 0.65rem 1rem;
+            }
+
+            .logo-icon {
+                width: 35px;
+                height: 35px;
+            }
+
+            .logo-icon svg {
+                width: 18px;
+                height: 18px;
+            }
+
+            .logo-text {
+                font-size: 1.1rem;
+            }
+
+            .hero {
+                min-height: 70vh;
+            }
+
+            .hero-container {
+                padding: 0 1rem;
+            }
+
+            .hero-title {
+                font-size: clamp(1.75rem, 9vw, 2.5rem);
+                line-height: 1.2;
+            }
+
+            .hero-subtitle {
+                font-size: 0.95rem;
+                line-height: 1.5;
+            }
+
+            .hero-label-line {
+                width: 30px;
+            }
+
+            .hero-label-text {
+                font-size: 0.7rem;
+            }
+
+            .btn-primary,
+            .btn-secondary {
+                padding: 0.9rem 1.5rem;
+                font-size: 0.8rem;
+            }
+
+            .hero-slider-controls {
+                bottom: 1.5rem;
+            }
+
+            .slider-dot {
+                width: 10px;
+                height: 10px;
+            }
+
+            .search-section {
+                margin-top: -30px;
+            }
+
+            .search-container {
+                padding: 0 1rem;
+            }
+
+            .search-box {
+                padding: 1.5rem 1rem;
+                gap: 1rem;
+            }
+
+            .search-label {
+                font-size: 0.7rem;
+            }
+
+            .search-select {
+                font-size: 0.9rem;
+                padding: 0.85rem 0;
+            }
+
+            .search-btn {
+                padding: 1rem 1.5rem;
+                font-size: 0.85rem;
+            }
+
+            .section {
+                padding: 3rem 1rem;
+            }
+
+            .section-header {
+                margin-bottom: 2rem;
+            }
+
+            .section-title {
+                font-size: clamp(1.5rem, 7vw, 2rem);
+            }
+
+            .section-label-text {
+                font-size: 0.7rem;
+            }
+
+            .properties-grid {
+                gap: 1.5rem;
+            }
+
+            .property-content {
+                padding: 1.25rem;
+            }
+
+            .property-title {
+                font-size: 1.15rem;
+                margin-bottom: 0.85rem;
+            }
+
+            .property-location {
+                font-size: 0.8rem;
+            }
+
+            .property-features {
+                gap: 0.85rem;
+                flex-wrap: wrap;
+            }
+
+            .property-feature {
+                font-size: 0.85rem;
+            }
+
+            .property-footer {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+
+            .property-price {
+                font-size: 1.2rem;
+            }
+
+            .property-details-btn {
+                width: 100%;
+                padding: 0.85rem 1.25rem;
+            }
+
+            .featured-badge {
+                padding: 0.4rem 1rem;
+                font-size: 0.7rem;
+                margin-bottom: 1rem;
+            }
+
+            .featured-title {
+                font-size: 1.75rem;
+                margin-bottom: 0.85rem;
+            }
+
+            .featured-location {
+                font-size: 0.9rem;
+                margin-bottom: 1.25rem;
+            }
+
+            .featured-description {
+                font-size: 0.95rem;
+                line-height: 1.7;
+                margin-bottom: 1.5rem;
+            }
+
+            .featured-specs {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+                padding: 1.25rem 0;
+            }
+
+            .featured-spec-value {
+                font-size: 1.75rem;
+            }
+
+            .featured-spec-label {
+                font-size: 0.75rem;
+            }
+
+            .featured-price {
+                font-size: 1.75rem;
+                margin-bottom: 1.5rem;
+            }
+
+            .service-card {
+                padding: 1.75rem 1.25rem;
+            }
+
+            .service-icon {
+                width: 70px;
+                height: 70px;
+                margin-bottom: 1.25rem;
+            }
+
+            .service-icon svg {
+                width: 32px;
+                height: 32px;
+            }
+
+            .service-title {
+                font-size: 1.15rem;
+                margin-bottom: 0.85rem;
+            }
+
+            .service-text {
+                font-size: 0.9rem;
+            }
+
+            .testimonial-card {
+                padding: 1.75rem 1.25rem;
+            }
+
+            .testimonial-text {
+                font-size: 0.95rem;
+                margin-bottom: 1.5rem;
+            }
+
+            .testimonial-avatar {
+                width: 50px;
+                height: 50px;
+            }
+
+            .testimonial-name {
+                font-size: 1rem;
+            }
+
+            .testimonial-role {
+                font-size: 0.8rem;
+            }
+
+            .cta-section {
+                padding: 3rem 1rem;
+            }
+
+            .cta-title {
+                font-size: clamp(1.5rem, 7vw, 2rem);
+                margin-bottom: 1rem;
+            }
+
+            .cta-text {
+                font-size: 1rem;
+                margin-bottom: 2rem;
+            }
+
+            .contact-title {
+                font-size: 1.75rem;
+                margin-bottom: 1.25rem;
+            }
+
+            .contact-text {
+                font-size: 0.95rem;
+                margin-bottom: 2rem;
+            }
+
+            .contact-detail {
+                gap: 0.85rem;
+            }
+
+            .contact-detail-icon {
+                width: 45px;
+                height: 45px;
+            }
+
+            .contact-detail-icon svg {
+                width: 20px;
+                height: 20px;
+            }
+
+            .contact-detail-label {
+                font-size: 0.7rem;
+            }
+
+            .contact-detail-value {
+                font-size: 0.95rem;
+            }
+
+            .contact-form {
+                padding: 1.75rem 1.25rem;
+            }
+
+            .form-label {
+                font-size: 0.75rem;
+            }
+
+            .form-input,
+            .form-select,
+            .form-textarea {
+                padding: 0.85rem;
+                font-size: 0.95rem;
+            }
+
+            .form-submit {
+                padding: 1rem 2rem;
+                font-size: 0.9rem;
+            }
+
+            .footer {
+                padding: 3rem 1rem 1.5rem;
+            }
+
+            .footer-grid {
+                gap: 2rem;
+            }
+
+            .footer-logo-icon {
+                width: 40px;
+                height: 40px;
+            }
+
+            .footer-logo-icon svg {
+                width: 22px;
+                height: 22px;
+            }
+
+            .footer-logo-text {
+                font-size: 1.25rem;
+            }
+
+            .footer-description {
+                font-size: 0.9rem;
+            }
+
+            .footer-title {
+                font-size: 1.1rem;
+                margin-bottom: 1.25rem;
+            }
+
+            .footer-links {
+                gap: 0.6rem;
+            }
+
+            .footer-links a {
+                font-size: 0.9rem;
+            }
+
+            .footer-social a {
+                width: 40px;
+                height: 40px;
+            }
+
+            .footer-social svg {
+                width: 16px;
+                height: 16px;
+            }
+
+            .footer-copyright {
+                font-size: 0.85rem;
+            }
+
+            .demo-badge {
+                padding: 0.6rem 0.85rem;
+            }
+
+            .demo-badge-text {
+                font-size: 0.75rem;
+            }
+
+            .demo-badge-dot {
+                width: 7px;
+                height: 7px;
             }
         }
     </style>

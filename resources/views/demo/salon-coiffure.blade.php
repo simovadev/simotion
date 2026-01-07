@@ -956,6 +956,7 @@
         @media (max-width: 1200px) {
             .services-grid {
                 grid-template-columns: repeat(2, 1fr);
+                gap: 25px;
             }
             .gallery-grid {
                 grid-template-columns: repeat(2, 1fr);
@@ -967,63 +968,626 @@
         }
 
         @media (max-width: 1024px) {
-            .team-grid,
-            .testimonials-grid {
-                grid-template-columns: repeat(2, 1fr);
+            /* Navbar tablette */
+            .navbar {
+                padding: 18px 40px;
             }
-            .booking-wrapper {
-                grid-template-columns: 1fr;
+            .navbar.scrolled {
+                padding: 14px 40px;
             }
-            .footer-content {
-                grid-template-columns: 1fr 1fr;
+            .logo-icon {
+                width: 45px;
+                height: 45px;
+            }
+            .logo-text {
+                font-size: 1.3rem;
+            }
+            .nav-menu {
+                gap: 25px;
+            }
+            .nav-menu a {
+                font-size: 0.85rem;
+            }
+            .nav-cta {
+                padding: 12px 24px;
+                font-size: 0.85rem;
+            }
+
+            /* Hero tablette */
+            .hero {
+                min-height: 90vh;
+            }
+            .hero-content {
+                padding: 0 30px;
+            }
+            .hero-badge {
+                padding: 10px 20px;
+                font-size: 0.8rem;
+            }
+            .hero-text {
+                font-size: 1.05rem;
+            }
+            .btn-primary,
+            .btn-secondary {
+                padding: 16px 32px;
+                font-size: 0.9rem;
             }
             .hero-stats {
                 flex-wrap: wrap;
                 gap: 40px;
             }
+            .stat-value {
+                font-size: 2.5rem;
+            }
+            .stat-label {
+                font-size: 0.8rem;
+            }
+
+            /* Sections tablette */
+            .services-section,
+            .team-section,
+            .testimonials-section,
+            .booking-section {
+                padding: 100px 40px;
+            }
+            .gallery-section {
+                padding: 80px 40px 100px;
+            }
+            .section-tag {
+                font-size: 0.8rem;
+                padding: 8px 20px;
+                letter-spacing: 2px;
+            }
+            .section-desc {
+                font-size: 1.05rem;
+            }
+
+            /* Grilles tablette */
+            .team-grid,
+            .testimonials-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 35px;
+            }
+            .booking-wrapper {
+                grid-template-columns: 1fr;
+                gap: 60px;
+            }
+            .booking-form {
+                padding: 40px;
+            }
+
+            /* Footer tablette */
+            .footer-content {
+                grid-template-columns: 1fr 1fr;
+                gap: 50px;
+            }
+            footer {
+                padding: 60px 40px 30px;
+            }
         }
 
         @media (max-width: 768px) {
+            /* Navbar mobile */
             .navbar {
-                padding: 15px 25px;
+                padding: 12px 20px;
+            }
+            .navbar.scrolled {
+                padding: 10px 20px;
+            }
+            .logo-icon {
+                width: 38px;
+                height: 38px;
+            }
+            .logo-icon::before {
+                width: 16px;
+                height: 2.5px;
+            }
+            .logo-icon::after {
+                width: 10px;
+                height: 10px;
+                border-width: 2.5px;
+                margin-left: 6px;
+                margin-top: -6px;
+            }
+            .logo-text {
+                font-size: 1.1rem;
             }
             .nav-menu {
                 display: none;
             }
+            .nav-cta {
+                padding: 10px 18px;
+                font-size: 0.75rem;
+            }
+
+            /* Hero mobile */
+            .hero {
+                min-height: 100vh;
+                padding: 80px 0 40px;
+            }
             .hero-content {
                 padding: 0 20px;
             }
+            .hero-badge {
+                padding: 8px 16px;
+                font-size: 0.75rem;
+                gap: 8px;
+                margin-bottom: 20px;
+            }
+            .hero-badge .sparkle {
+                font-size: 1rem;
+            }
             .hero h1 {
-                font-size: 2.5rem;
+                font-size: clamp(2rem, 8vw, 2.5rem);
+                margin-bottom: 20px;
+            }
+            .hero-text {
+                font-size: 0.95rem;
+                line-height: 1.6;
+                margin-bottom: 30px;
+            }
+            .hero-buttons {
+                gap: 12px;
+                margin-bottom: 50px;
+            }
+            .btn-primary,
+            .btn-secondary {
+                padding: 14px 24px;
+                font-size: 0.85rem;
+                width: 100%;
+                justify-content: center;
             }
             .hero-stats {
                 flex-direction: column;
-                gap: 25px;
+                gap: 30px;
             }
             .stat-value {
-                font-size: 2.5rem;
+                font-size: 2.2rem;
             }
-            .services-grid,
-            .team-grid,
-            .testimonials-grid {
+            .stat-label {
+                font-size: 0.8rem;
+            }
+
+            /* Background glow mobile */
+            .bg-glow {
+                width: 400px;
+                height: 400px;
+            }
+            .bg-glow-1 { top: -150px; left: -150px; }
+            .bg-glow-2 { bottom: -150px; right: -150px; }
+
+            /* Sections mobile */
+            .services-section {
+                padding: 80px 20px;
+            }
+            .gallery-section {
+                padding: 60px 20px 80px;
+            }
+            .team-section,
+            .testimonials-section {
+                padding: 80px 20px;
+            }
+            .booking-section {
+                padding: 80px 20px;
+            }
+            .section-header {
+                margin-bottom: 50px;
+            }
+            .section-tag {
+                font-size: 0.7rem;
+                padding: 8px 18px;
+                letter-spacing: 2px;
+                margin-bottom: 15px;
+            }
+            .section-title {
+                font-size: clamp(1.8rem, 7vw, 2.5rem);
+                margin-bottom: 15px;
+            }
+            .section-desc {
+                font-size: 0.95rem;
+                line-height: 1.6;
+            }
+
+            /* Services mobile */
+            .services-grid {
                 grid-template-columns: 1fr;
+                gap: 20px;
             }
+            .service-card {
+                padding: 30px 25px;
+            }
+            .service-icon {
+                width: 70px;
+                height: 70px;
+                margin-bottom: 20px;
+            }
+            .service-icon svg {
+                width: 32px;
+                height: 32px;
+            }
+            .service-title {
+                font-size: 1.3rem;
+                margin-bottom: 12px;
+            }
+            .service-desc {
+                font-size: 0.9rem;
+                margin-bottom: 15px;
+            }
+            .service-price {
+                font-size: 1.6rem;
+            }
+            .service-price span {
+                font-size: 0.8rem;
+            }
+
+            /* Gallery mobile */
             .gallery-grid {
                 grid-template-columns: 1fr;
+                grid-template-rows: auto;
+                gap: 15px;
             }
             .gallery-item:nth-child(1) {
                 grid-column: span 1;
+                grid-row: span 1;
+            }
+            .gallery-grid {
+                grid-template-rows: repeat(5, 250px);
+            }
+            .gallery-overlay {
+                padding: 20px;
+            }
+            .gallery-overlay span {
+                font-size: 1.1rem;
+            }
+
+            /* Team mobile */
+            .team-grid {
+                grid-template-columns: 1fr;
+                gap: 40px;
+            }
+            .team-photo {
+                width: 240px;
+                height: 300px;
+                margin-bottom: 25px;
+            }
+            .team-name {
+                font-size: 1.4rem;
+                margin-bottom: 6px;
+            }
+            .team-role {
+                font-size: 0.9rem;
+                margin-bottom: 12px;
+            }
+            .team-bio {
+                font-size: 0.85rem;
+                max-width: 100%;
+            }
+
+            /* Testimonials mobile */
+            .testimonials-section::before {
+                font-size: 20rem;
+                top: 50px;
+                left: 20px;
+            }
+            .testimonials-grid {
+                grid-template-columns: 1fr;
+                gap: 25px;
+            }
+            .testimonial-card {
+                padding: 30px 25px;
+            }
+            .testimonial-stars {
+                gap: 4px;
+                margin-bottom: 20px;
+            }
+            .testimonial-stars svg {
+                width: 18px;
+                height: 18px;
+            }
+            .testimonial-text {
+                font-size: 0.95rem;
+                line-height: 1.7;
+                margin-bottom: 25px;
+            }
+            .testimonial-avatar {
+                width: 50px;
+                height: 50px;
+            }
+            .author-name {
+                font-size: 1rem;
+            }
+            .author-service {
+                font-size: 0.8rem;
+            }
+
+            /* Booking mobile */
+            .booking-wrapper {
+                gap: 50px;
+            }
+            .booking-info h2 {
+                font-size: clamp(1.8rem, 7vw, 2.5rem);
+                margin-bottom: 20px;
+            }
+            .booking-info > p {
+                font-size: 1rem;
+                margin-bottom: 30px;
+            }
+            .booking-features {
+                gap: 18px;
+            }
+            .booking-feature {
+                gap: 15px;
+            }
+            .booking-feature-icon {
+                width: 50px;
+                height: 50px;
+            }
+            .booking-feature-icon svg {
+                width: 24px;
+                height: 24px;
+            }
+            .booking-feature h4 {
+                font-size: 1rem;
+                margin-bottom: 4px;
+            }
+            .booking-feature p {
+                font-size: 0.85rem;
+            }
+            .booking-form {
+                padding: 30px 20px;
+                border-radius: 25px;
+            }
+            .form-group {
+                margin-bottom: 20px;
+            }
+            .form-group label {
+                font-size: 0.85rem;
+                margin-bottom: 8px;
+            }
+            .form-group input,
+            .form-group select,
+            .form-group textarea {
+                padding: 14px 16px;
+                font-size: 0.95rem;
+                border-radius: 12px;
             }
             .form-row {
                 grid-template-columns: 1fr;
+                gap: 20px;
             }
+            .form-submit {
+                padding: 16px;
+                font-size: 0.95rem;
+                border-radius: 12px;
+            }
+
+            /* Footer mobile */
             .footer-content {
                 grid-template-columns: 1fr;
+                gap: 40px;
+                margin-bottom: 50px;
+            }
+            footer {
+                padding: 60px 20px 30px;
+            }
+            .footer-brand p {
+                font-size: 0.9rem;
+                margin: 15px 0 20px;
+            }
+            .footer-social a {
+                width: 42px;
+                height: 42px;
+            }
+            .footer-social a svg {
+                width: 18px;
+                height: 18px;
+            }
+            .footer-column h4 {
+                font-size: 1.1rem;
+                margin-bottom: 20px;
+            }
+            .footer-column ul li {
+                margin-bottom: 12px;
+            }
+            .footer-column ul a {
+                font-size: 0.9rem;
             }
             .footer-bottom {
                 flex-direction: column;
-                gap: 15px;
+                gap: 12px;
                 text-align: center;
+                padding-top: 30px;
+            }
+            .footer-bottom p {
+                font-size: 0.85rem;
+            }
+
+            /* Portfolio badge mobile */
+            .portfolio-badge {
+                bottom: 20px;
+                right: 20px;
+                padding: 12px 20px;
+                font-size: 0.8rem;
+                gap: 8px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            /* Navbar petit mobile */
+            .navbar {
+                padding: 10px 15px;
+            }
+            .navbar.scrolled {
+                padding: 8px 15px;
+            }
+            .logo-icon {
+                width: 35px;
+                height: 35px;
+            }
+            .logo-text {
+                font-size: 1rem;
+            }
+            .nav-cta {
+                padding: 8px 14px;
+                font-size: 0.7rem;
+            }
+
+            /* Hero petit mobile */
+            .hero-badge {
+                padding: 6px 14px;
+                font-size: 0.7rem;
+            }
+            .hero h1 {
+                font-size: clamp(1.75rem, 9vw, 2rem);
+                margin-bottom: 15px;
+            }
+            .hero-text {
+                font-size: 0.9rem;
+                margin-bottom: 25px;
+            }
+            .hero-buttons {
+                gap: 10px;
+                margin-bottom: 40px;
+            }
+            .btn-primary,
+            .btn-secondary {
+                padding: 12px 20px;
+                font-size: 0.8rem;
+            }
+            .stat-value {
+                font-size: 2rem;
+            }
+            .stat-label {
+                font-size: 0.75rem;
+            }
+
+            /* Background glow petit mobile */
+            .bg-glow {
+                width: 300px;
+                height: 300px;
+            }
+
+            /* Sections petit mobile */
+            .services-section,
+            .gallery-section,
+            .team-section,
+            .testimonials-section,
+            .booking-section {
+                padding: 60px 15px;
+            }
+            .section-header {
+                margin-bottom: 40px;
+            }
+            .section-tag {
+                font-size: 0.65rem;
+                padding: 6px 15px;
+            }
+            .section-title {
+                font-size: clamp(1.6rem, 8vw, 2rem);
+            }
+            .section-desc {
+                font-size: 0.9rem;
+            }
+
+            /* Services petit mobile */
+            .service-card {
+                padding: 25px 20px;
+            }
+            .service-icon {
+                width: 60px;
+                height: 60px;
+            }
+            .service-icon svg {
+                width: 28px;
+                height: 28px;
+            }
+            .service-title {
+                font-size: 1.2rem;
+            }
+            .service-desc {
+                font-size: 0.85rem;
+            }
+            .service-price {
+                font-size: 1.4rem;
+            }
+
+            /* Gallery petit mobile */
+            .gallery-grid {
+                grid-template-rows: repeat(5, 220px);
+                gap: 12px;
+            }
+            .gallery-overlay {
+                padding: 15px;
+            }
+            .gallery-overlay span {
+                font-size: 1rem;
+            }
+
+            /* Team petit mobile */
+            .team-photo {
+                width: 200px;
+                height: 260px;
+            }
+            .team-name {
+                font-size: 1.3rem;
+            }
+            .team-role {
+                font-size: 0.85rem;
+            }
+            .team-bio {
+                font-size: 0.8rem;
+            }
+
+            /* Testimonials petit mobile */
+            .testimonials-section::before {
+                font-size: 15rem;
+                top: 30px;
+                left: 10px;
+            }
+            .testimonial-card {
+                padding: 25px 20px;
+            }
+            .testimonial-text {
+                font-size: 0.9rem;
+            }
+            .testimonial-avatar {
+                width: 45px;
+                height: 45px;
+            }
+            .author-name {
+                font-size: 0.95rem;
+            }
+
+            /* Booking petit mobile */
+            .booking-form {
+                padding: 25px 18px;
+            }
+            .form-group input,
+            .form-group select,
+            .form-group textarea {
+                padding: 12px 14px;
+                font-size: 0.9rem;
+            }
+
+            /* Footer petit mobile */
+            footer {
+                padding: 50px 15px 25px;
+            }
+            .footer-content {
+                gap: 35px;
+                margin-bottom: 40px;
+            }
+            .footer-social a {
+                width: 40px;
+                height: 40px;
+            }
+
+            /* Portfolio badge petit mobile */
+            .portfolio-badge {
+                bottom: 15px;
+                right: 15px;
+                padding: 10px 16px;
+                font-size: 0.75rem;
             }
         }
     </style>

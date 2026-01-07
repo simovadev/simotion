@@ -49,6 +49,7 @@
         align-items: center;
         justify-content: center;
         overflow: hidden;
+        padding-top: 80px;
     }
 
     .hero-bg {
@@ -76,10 +77,11 @@
         text-align: center;
         padding: 2rem;
         max-width: 900px;
+        width: 100%;
     }
 
     .hero-title {
-        font-size: clamp(2.5rem, 6vw, 4.5rem);
+        font-size: clamp(2rem, 6vw, 4.5rem);
         font-weight: 800;
         line-height: 1.1;
         margin-bottom: 1.5rem;
@@ -91,7 +93,7 @@
     }
 
     .hero-subtitle {
-        font-size: clamp(1.1rem, 2vw, 1.4rem);
+        font-size: clamp(1rem, 2vw, 1.4rem);
         color: rgba(255,255,255,0.9);
         margin-bottom: 2.5rem;
         max-width: 600px;
@@ -105,6 +107,7 @@
         gap: 1rem;
         justify-content: center;
         flex-wrap: wrap;
+        align-items: center;
     }
 
     .hero-cta {
@@ -140,17 +143,62 @@
     }
 
     @media (max-width: 768px) {
+        .demo-hero {
+            min-height: 100svh;
+            padding-top: 70px;
+        }
+
         .hero-content {
-            padding: 1rem;
+            padding: 1.5rem 1rem;
+        }
+
+        .hero-title {
+            font-size: clamp(1.75rem, 8vw, 2.5rem);
+            margin-bottom: 1rem;
+        }
+
+        .hero-subtitle {
+            font-size: clamp(0.95rem, 4vw, 1.1rem);
+            margin-bottom: 2rem;
         }
 
         .hero-buttons {
             flex-direction: column;
-            align-items: center;
+            gap: 0.75rem;
+            width: 100%;
+            max-width: 300px;
+            margin: 0 auto;
+        }
+
+        .hero-buttons a {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .hero-cta {
+            font-size: 1rem;
+            padding: 1rem 2rem;
         }
 
         .hero-scroll-indicator {
             display: none;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .hero-title {
+            font-size: clamp(1.5rem, 10vw, 2rem);
+            line-height: 1.2;
+        }
+
+        .hero-subtitle {
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .hero-cta {
+            padding: 0.875rem 1.5rem;
+            font-size: 0.95rem;
         }
     }
 </style>

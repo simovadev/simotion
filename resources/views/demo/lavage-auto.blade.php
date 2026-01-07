@@ -1313,132 +1313,949 @@
             color: var(--white);
         }
 
-        /* Responsive */
-        @media (max-width: 1200px) {
+        /* Responsive - Tablettes */
+        @media (max-width: 1024px) {
+            .nav {
+                padding: 1rem 1.5rem;
+            }
+
+            .nav-container {
+                max-width: 100%;
+            }
+
+            .logo-icon {
+                width: 45px;
+                height: 45px;
+            }
+
+            .logo-icon svg {
+                width: 24px;
+                height: 24px;
+            }
+
+            .logo-text {
+                font-size: 1.35rem;
+            }
+
+            .nav-links {
+                gap: 2rem;
+            }
+
+            .nav-links a {
+                font-size: 0.9rem;
+            }
+
+            .nav-cta {
+                padding: 0.65rem 1.5rem;
+                font-size: 0.9rem;
+            }
+
+            .hero {
+                padding: 7rem 1.5rem 3rem;
+            }
+
+            .hero-container {
+                gap: 3rem;
+            }
+
+            .hero-title {
+                font-size: clamp(2.25rem, 4.5vw, 3.5rem);
+            }
+
+            .hero-subtitle {
+                font-size: 1.15rem;
+            }
+
+            .hero-buttons {
+                gap: 0.875rem;
+            }
+
+            .btn-primary, .btn-secondary {
+                padding: 0.875rem 2rem;
+                font-size: 0.95rem;
+            }
+
+            .hero-stats {
+                gap: 2.5rem;
+                margin-top: 2.5rem;
+            }
+
+            .hero-stat-value {
+                font-size: 2.25rem;
+            }
+
+            .section {
+                padding: 4rem 1.5rem;
+            }
+
+            .section-title {
+                font-size: clamp(2rem, 4vw, 2.75rem);
+            }
+
+            .section-subtitle {
+                font-size: 1.05rem;
+            }
+
             .services-grid {
                 grid-template-columns: repeat(2, 1fr);
+                gap: 1.75rem;
             }
 
             .process-steps {
                 grid-template-columns: repeat(2, 1fr);
+                gap: 2rem;
             }
 
             .process-steps::before {
                 display: none;
             }
-        }
 
-        @media (max-width: 992px) {
-            .hero-container {
-                grid-template-columns: 1fr;
-                text-align: center;
-            }
-
-            .hero-subtitle {
-                margin-left: auto;
-                margin-right: auto;
-            }
-
-            .hero-buttons {
-                justify-content: center;
-            }
-
-            .hero-stats {
-                justify-content: center;
-            }
-
-            .hero-visual {
-                max-width: 500px;
-                margin: 0 auto;
-            }
-
-            .hero-floating-card.card-1 {
-                right: 0;
-            }
-
-            .hero-floating-card.card-2 {
-                left: 0;
+            .gallery-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1rem;
             }
 
             .testimonials-grid {
-                grid-template-columns: 1fr;
+                gap: 1.75rem;
             }
 
             .stats-grid {
                 grid-template-columns: repeat(2, 1fr);
+                gap: 2rem;
             }
 
             .contact-grid {
-                grid-template-columns: 1fr;
+                gap: 2.5rem;
             }
 
             .footer-grid {
                 grid-template-columns: 1fr 1fr;
-            }
-
-            .gallery-grid {
-                grid-template-columns: repeat(2, 1fr);
-                grid-template-rows: auto;
-            }
-
-            .gallery-item:nth-child(1) {
-                grid-row: span 1;
+                gap: 2.5rem;
             }
         }
 
+        /* Responsive - Mobile Large */
         @media (max-width: 768px) {
+            .nav {
+                padding: 0.875rem 1.25rem;
+            }
+
+            .logo-icon {
+                width: 40px;
+                height: 40px;
+            }
+
+            .logo-icon svg {
+                width: 22px;
+                height: 22px;
+            }
+
+            .logo-text {
+                font-size: 1.2rem;
+            }
+
             .nav-links {
                 display: none;
+            }
+
+            .nav-cta {
+                padding: 0.625rem 1.25rem;
+                font-size: 0.875rem;
             }
 
             .mobile-menu-btn {
                 display: flex;
             }
 
+            .mobile-menu-btn span {
+                width: 24px;
+            }
+
+            .hero {
+                min-height: auto;
+                padding: 6rem 1.25rem 2.5rem;
+            }
+
+            .hero-container {
+                grid-template-columns: 1fr;
+                gap: 2.5rem;
+                text-align: center;
+            }
+
+            .hero-badge {
+                justify-content: center;
+                font-size: 0.8rem;
+                padding: 0.45rem 0.875rem;
+            }
+
+            .hero-title {
+                font-size: clamp(1.875rem, 6vw, 2.5rem);
+                margin-bottom: 1.25rem;
+            }
+
+            .hero-subtitle {
+                font-size: 1rem;
+                margin: 0 auto 2rem;
+                max-width: 100%;
+            }
+
+            .hero-buttons {
+                flex-direction: column;
+                gap: 0.75rem;
+                justify-content: center;
+            }
+
+            .btn-primary, .btn-secondary {
+                padding: 0.875rem 2rem;
+                font-size: 0.95rem;
+                width: 100%;
+                max-width: 300px;
+                justify-content: center;
+            }
+
+            .hero-stats {
+                flex-direction: row;
+                gap: 1.5rem;
+                margin-top: 2rem;
+                padding-top: 1.5rem;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+            .hero-stat {
+                text-align: center;
+                flex: 1;
+                min-width: 100px;
+            }
+
+            .hero-stat-value {
+                font-size: 2rem;
+            }
+
+            .hero-stat-label {
+                font-size: 0.8rem;
+            }
+
+            .hero-visual {
+                max-width: 450px;
+                margin: 0 auto;
+            }
+
+            .hero-floating-card {
+                padding: 0.875rem 1rem;
+            }
+
+            .hero-floating-card.card-1 {
+                top: 5%;
+                right: 0;
+            }
+
+            .hero-floating-card.card-2 {
+                bottom: 15%;
+                left: 0;
+            }
+
+            .floating-card-title {
+                font-size: 0.875rem;
+            }
+
+            .floating-card-text {
+                font-size: 0.75rem;
+            }
+
+            .section {
+                padding: 3.5rem 1.25rem;
+            }
+
+            .section-header {
+                margin-bottom: 2.5rem;
+            }
+
+            .section-label {
+                font-size: 0.8rem;
+                padding: 0.4rem 0.875rem;
+                margin-bottom: 1rem;
+            }
+
+            .section-title {
+                font-size: clamp(1.75rem, 5vw, 2.25rem);
+                margin-bottom: 1rem;
+            }
+
+            .section-subtitle {
+                font-size: 0.95rem;
+                max-width: 100%;
+            }
+
             .services-grid {
                 grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+
+            .service-card {
+                padding: 2rem 1.5rem;
+            }
+
+            .service-icon {
+                width: 50px;
+                height: 50px;
+                margin-bottom: 1.25rem;
+            }
+
+            .service-icon svg {
+                width: 24px;
+                height: 24px;
+            }
+
+            .service-title {
+                font-size: 1.35rem;
+                margin-bottom: 0.75rem;
+            }
+
+            .service-description {
+                font-size: 0.9rem;
+                margin-bottom: 1.25rem;
+            }
+
+            .service-price {
+                font-size: 2rem;
+                margin-bottom: 1.25rem;
+            }
+
+            .service-features {
+                gap: 0.625rem;
+            }
+
+            .service-features li {
+                font-size: 0.875rem;
             }
 
             .process-steps {
                 grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+
+            .process-step {
+                padding: 2rem 1.5rem;
+            }
+
+            .process-number {
+                width: 45px;
+                height: 45px;
+                font-size: 1.25rem;
+                margin-bottom: 1.25rem;
+            }
+
+            .process-step h3 {
+                font-size: 1.35rem;
+                margin-bottom: 0.75rem;
+            }
+
+            .process-step p {
+                font-size: 0.9rem;
+            }
+
+            .gallery-grid {
+                grid-template-columns: 1fr;
+                gap: 0.875rem;
+            }
+
+            .gallery-item:nth-child(1) {
+                grid-row: span 1;
+            }
+
+            .gallery-overlay-title {
+                font-size: 1.15rem;
+            }
+
+            .gallery-overlay-category {
+                font-size: 0.8rem;
+            }
+
+            .testimonials-grid {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+
+            .testimonial-card {
+                padding: 2rem 1.5rem;
+            }
+
+            .testimonial-rating {
+                margin-bottom: 1.25rem;
+            }
+
+            .testimonial-rating svg {
+                width: 18px;
+                height: 18px;
+            }
+
+            .testimonial-text {
+                font-size: 0.95rem;
+                margin-bottom: 1.5rem;
+            }
+
+            .testimonial-author-name {
+                font-size: 1rem;
+            }
+
+            .testimonial-author-role {
+                font-size: 0.8rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+
+            .stat-card {
+                padding: 2rem 1.5rem;
+            }
+
+            .stat-number {
+                font-size: 2.5rem;
+            }
+
+            .stat-label {
+                font-size: 0.9rem;
+            }
+
+            .contact-grid {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+
+            .contact-info-item {
+                padding: 1.5rem;
+            }
+
+            .contact-info-icon {
+                width: 45px;
+                height: 45px;
+                margin-bottom: 1.25rem;
+            }
+
+            .contact-info-icon svg {
+                width: 22px;
+                height: 22px;
+            }
+
+            .contact-info-item h3 {
+                font-size: 1.15rem;
+                margin-bottom: 0.5rem;
+            }
+
+            .contact-info-item p {
+                font-size: 0.9rem;
             }
 
             .form-row {
                 grid-template-columns: 1fr;
+                gap: 1.25rem;
             }
 
             .form-group.full {
                 grid-column: span 1;
             }
 
+            .form-label {
+                font-size: 0.875rem;
+            }
+
+            .form-input, .form-textarea {
+                padding: 0.875rem 1rem;
+                font-size: 0.95rem;
+            }
+
+            .form-submit {
+                padding: 0.875rem 2rem;
+                font-size: 0.95rem;
+            }
+
             .footer-grid {
                 grid-template-columns: 1fr;
-                gap: 2rem;
+                gap: 2.5rem;
+            }
+
+            .footer-logo {
+                font-size: 1.35rem;
+            }
+
+            .footer-description {
+                font-size: 0.9rem;
+            }
+
+            .footer-links-title {
+                font-size: 1.15rem;
+            }
+
+            .footer-links a {
+                font-size: 0.9rem;
             }
 
             .footer-bottom {
                 flex-direction: column;
+                gap: 1rem;
                 text-align: center;
+                padding-top: 2rem;
             }
 
-            .gallery-grid {
-                grid-template-columns: 1fr;
+            .footer-copyright {
+                font-size: 0.85rem;
             }
 
-            .stats-grid {
-                grid-template-columns: 1fr;
+            .footer-social {
+                gap: 0.75rem;
+                justify-content: center;
             }
 
-            .hero-stats {
-                flex-direction: column;
-                gap: 1.5rem;
+            .footer-social a {
+                width: 36px;
+                height: 36px;
+            }
+
+            .footer-social svg {
+                width: 18px;
+                height: 18px;
             }
 
             .demo-badge {
                 bottom: 1rem;
                 right: 1rem;
                 left: 1rem;
+                padding: 0.75rem 1rem;
                 justify-content: center;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+            }
+
+            .demo-badge-dot {
+                width: 8px;
+                height: 8px;
+            }
+
+            .demo-badge-text {
+                font-size: 0.8rem;
+                text-align: center;
+                width: 100%;
+            }
+        }
+
+        /* Responsive - Mobile Small */
+        @media (max-width: 480px) {
+            .nav {
+                padding: 0.75rem 1rem;
+            }
+
+            .logo-icon {
+                width: 36px;
+                height: 36px;
+            }
+
+            .logo-icon svg {
+                width: 20px;
+                height: 20px;
+            }
+
+            .logo-text {
+                font-size: 1.1rem;
+            }
+
+            .nav-cta {
+                padding: 0.5rem 1rem;
+                font-size: 0.8rem;
+            }
+
+            .mobile-menu-btn span {
+                width: 22px;
+            }
+
+            .hero {
+                padding: 5.5rem 1rem 2rem;
+            }
+
+            .hero-badge {
+                font-size: 0.75rem;
+                padding: 0.4rem 0.75rem;
+                gap: 0.375rem;
+            }
+
+            .hero-badge-dot {
+                width: 6px;
+                height: 6px;
+            }
+
+            .hero-title {
+                font-size: clamp(1.5rem, 7vw, 2rem);
+                margin-bottom: 1rem;
+            }
+
+            .hero-subtitle {
+                font-size: 0.9rem;
+                margin-bottom: 1.75rem;
+            }
+
+            .btn-primary, .btn-secondary {
+                padding: 0.75rem 1.75rem;
+                font-size: 0.875rem;
+            }
+
+            .hero-stats {
+                gap: 1rem;
+                margin-top: 1.75rem;
+                padding-top: 1.25rem;
+            }
+
+            .hero-stat {
+                min-width: 80px;
+            }
+
+            .hero-stat-value {
+                font-size: 1.75rem;
+            }
+
+            .hero-stat-label {
+                font-size: 0.7rem;
+            }
+
+            .hero-floating-card {
+                padding: 0.75rem 0.875rem;
+            }
+
+            .floating-card-icon {
+                width: 32px;
+                height: 32px;
+                margin-bottom: 0.5rem;
+            }
+
+            .floating-card-icon svg {
+                width: 16px;
+                height: 16px;
+            }
+
+            .floating-card-title {
+                font-size: 0.8rem;
+                margin-bottom: 0.125rem;
+            }
+
+            .floating-card-text {
+                font-size: 0.7rem;
+            }
+
+            .section {
+                padding: 3rem 1rem;
+            }
+
+            .section-header {
+                margin-bottom: 2rem;
+            }
+
+            .section-label {
+                font-size: 0.75rem;
+                padding: 0.35rem 0.75rem;
+            }
+
+            .section-title {
+                font-size: clamp(1.5rem, 6vw, 2rem);
+                margin-bottom: 0.875rem;
+            }
+
+            .section-subtitle {
+                font-size: 0.875rem;
+            }
+
+            .services-grid {
+                gap: 1.25rem;
+            }
+
+            .service-card {
+                padding: 1.75rem 1.25rem;
+            }
+
+            .service-icon {
+                width: 45px;
+                height: 45px;
+                margin-bottom: 1rem;
+            }
+
+            .service-icon svg {
+                width: 22px;
+                height: 22px;
+            }
+
+            .service-title {
+                font-size: 1.2rem;
+                margin-bottom: 0.625rem;
+            }
+
+            .service-description {
+                font-size: 0.85rem;
+                margin-bottom: 1rem;
+            }
+
+            .service-price {
+                font-size: 1.75rem;
+                margin-bottom: 1rem;
+            }
+
+            .service-features {
+                gap: 0.5rem;
+            }
+
+            .service-features li {
+                font-size: 0.8rem;
+            }
+
+            .service-features svg {
+                width: 16px;
+                height: 16px;
+            }
+
+            .process-steps {
+                gap: 1.25rem;
+            }
+
+            .process-step {
+                padding: 1.75rem 1.25rem;
+            }
+
+            .process-number {
+                width: 40px;
+                height: 40px;
+                font-size: 1.15rem;
+                margin-bottom: 1rem;
+            }
+
+            .process-step h3 {
+                font-size: 1.2rem;
+                margin-bottom: 0.625rem;
+            }
+
+            .process-step p {
+                font-size: 0.85rem;
+            }
+
+            .gallery-grid {
+                gap: 0.75rem;
+            }
+
+            .gallery-overlay-title {
+                font-size: 1rem;
+                margin-bottom: 0.25rem;
+            }
+
+            .gallery-overlay-category {
+                font-size: 0.75rem;
+            }
+
+            .testimonials-grid {
+                gap: 1.25rem;
+            }
+
+            .testimonial-card {
+                padding: 1.75rem 1.25rem;
+            }
+
+            .testimonial-rating {
+                margin-bottom: 1rem;
+            }
+
+            .testimonial-rating svg {
+                width: 16px;
+                height: 16px;
+            }
+
+            .testimonial-text {
+                font-size: 0.875rem;
+                margin-bottom: 1.25rem;
+            }
+
+            .testimonial-author-avatar {
+                width: 45px;
+                height: 45px;
+            }
+
+            .testimonial-author-name {
+                font-size: 0.95rem;
+            }
+
+            .testimonial-author-role {
+                font-size: 0.75rem;
+            }
+
+            .stats-grid {
+                gap: 1.25rem;
+            }
+
+            .stat-card {
+                padding: 1.75rem 1.25rem;
+            }
+
+            .stat-icon {
+                width: 45px;
+                height: 45px;
+                margin-bottom: 1rem;
+            }
+
+            .stat-icon svg {
+                width: 22px;
+                height: 22px;
+            }
+
+            .stat-number {
+                font-size: 2.25rem;
+                margin-bottom: 0.375rem;
+            }
+
+            .stat-label {
+                font-size: 0.85rem;
+            }
+
+            .contact-grid {
+                gap: 1.75rem;
+            }
+
+            .contact-info-item {
+                padding: 1.25rem 1rem;
+            }
+
+            .contact-info-icon {
+                width: 40px;
+                height: 40px;
+                margin-bottom: 1rem;
+            }
+
+            .contact-info-icon svg {
+                width: 20px;
+                height: 20px;
+            }
+
+            .contact-info-item h3 {
+                font-size: 1.05rem;
+                margin-bottom: 0.375rem;
+            }
+
+            .contact-info-item p {
+                font-size: 0.85rem;
+            }
+
+            .form-row {
+                gap: 1rem;
+            }
+
+            .form-label {
+                font-size: 0.8rem;
+                margin-bottom: 0.375rem;
+            }
+
+            .form-input, .form-textarea {
+                padding: 0.75rem 0.875rem;
+                font-size: 0.875rem;
+            }
+
+            .form-textarea {
+                min-height: 120px;
+            }
+
+            .form-submit {
+                padding: 0.75rem 1.75rem;
+                font-size: 0.875rem;
+                width: 100%;
+            }
+
+            .footer {
+                padding: 3rem 1rem 1.5rem;
+            }
+
+            .footer-grid {
+                gap: 2rem;
+            }
+
+            .footer-logo-icon {
+                width: 36px;
+                height: 36px;
+            }
+
+            .footer-logo-icon svg {
+                width: 20px;
+                height: 20px;
+            }
+
+            .footer-logo {
+                font-size: 1.2rem;
+            }
+
+            .footer-description {
+                font-size: 0.85rem;
+                margin-top: 0.75rem;
+            }
+
+            .footer-links-title {
+                font-size: 1.05rem;
+                margin-bottom: 1rem;
+            }
+
+            .footer-links {
+                gap: 0.625rem;
+            }
+
+            .footer-links a {
+                font-size: 0.85rem;
+            }
+
+            .footer-bottom {
+                padding-top: 1.75rem;
+                margin-top: 2.5rem;
+            }
+
+            .footer-copyright {
+                font-size: 0.8rem;
+            }
+
+            .footer-social {
+                gap: 0.625rem;
+            }
+
+            .footer-social a {
+                width: 34px;
+                height: 34px;
+            }
+
+            .footer-social svg {
+                width: 16px;
+                height: 16px;
+            }
+
+            .demo-badge {
+                bottom: 0.75rem;
+                right: 0.75rem;
+                left: 0.75rem;
+                padding: 0.625rem 0.875rem;
+            }
+
+            .demo-badge-dot {
+                width: 7px;
+                height: 7px;
+            }
+
+            .demo-badge-text {
+                font-size: 0.75rem;
+            }
+
+            /* Orbs plus petits sur mobile */
+            .orb-1 {
+                width: 350px;
+                height: 350px;
+            }
+
+            .orb-2 {
+                width: 300px;
+                height: 300px;
+            }
+
+            .orb-3 {
+                width: 250px;
+                height: 250px;
             }
         }
     </style>

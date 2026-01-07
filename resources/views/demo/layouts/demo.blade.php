@@ -84,6 +84,7 @@
             display: flex;
             align-items: center;
             gap: 0.5rem;
+            z-index: 1001;
         }
 
         .demo-logo-icon {
@@ -157,6 +158,7 @@
             border: none;
             cursor: pointer;
             padding: 5px;
+            z-index: 1001;
         }
 
         .demo-menu-toggle span {
@@ -166,6 +168,18 @@
             transition: all 0.3s ease;
         }
 
+        .demo-menu-toggle.active span:nth-child(1) {
+            transform: rotate(45deg) translate(5px, 5px);
+        }
+
+        .demo-menu-toggle.active span:nth-child(2) {
+            opacity: 0;
+        }
+
+        .demo-menu-toggle.active span:nth-child(3) {
+            transform: rotate(-45deg) translate(7px, -6px);
+        }
+
         .demo-mobile-menu {
             display: none;
             position: fixed;
@@ -173,11 +187,14 @@
             left: 0;
             right: 0;
             bottom: 0;
-            background: var(--demo-bg);
+            background: rgba(10, 10, 10, 0.98);
+            backdrop-filter: blur(20px);
             z-index: 999;
             padding: 100px 2rem;
             flex-direction: column;
             gap: 2rem;
+            align-items: center;
+            justify-content: center;
         }
 
         .demo-mobile-menu.active {
@@ -189,6 +206,13 @@
             text-decoration: none;
             font-size: 1.5rem;
             font-weight: 600;
+            transition: all 0.3s ease;
+            padding: 0.5rem;
+        }
+
+        .demo-mobile-menu a:hover {
+            color: var(--demo-accent);
+            transform: translateX(10px);
         }
 
         /* Buttons */
@@ -415,9 +439,17 @@
             .demo-footer-grid {
                 grid-template-columns: 1fr 1fr;
             }
+
+            .demo-nav {
+                padding: 1rem 1.5rem;
+            }
         }
 
         @media (max-width: 768px) {
+            .demo-nav {
+                padding: 0.75rem 1rem;
+            }
+
             .demo-nav-links,
             .demo-nav-cta {
                 display: none;
@@ -425,6 +457,16 @@
 
             .demo-menu-toggle {
                 display: flex;
+            }
+
+            .demo-logo {
+                font-size: 1.25rem;
+            }
+
+            .demo-logo-icon {
+                width: 35px;
+                height: 35px;
+                font-size: 1rem;
             }
 
             .demo-footer-grid {
@@ -446,6 +488,45 @@
                 bottom: 10px;
                 right: 10px;
                 left: 10px;
+                justify-content: center;
+                padding: 10px 15px;
+            }
+
+            .demo-badge-text {
+                font-size: 0.7rem;
+            }
+
+            .demo-badge-text strong {
+                font-size: 0.8rem;
+            }
+
+            .btn-primary,
+            .btn-secondary {
+                padding: 0.875rem 1.5rem;
+                font-size: 0.95rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .demo-logo {
+                font-size: 1.1rem;
+            }
+
+            .demo-logo-icon {
+                width: 32px;
+                height: 32px;
+                font-size: 0.9rem;
+            }
+
+            .demo-mobile-menu a {
+                font-size: 1.25rem;
+            }
+
+            .btn-primary,
+            .btn-secondary {
+                padding: 0.75rem 1.25rem;
+                font-size: 0.9rem;
+                width: 100%;
                 justify-content: center;
             }
         }
@@ -587,10 +668,14 @@
 
         menuToggle.addEventListener('click', () => {
             mobileMenu.classList.toggle('active');
+            menuToggle.classList.toggle('active');
+            document.body.style.overflow = mobileMenu.classList.contains('active') ? 'hidden' : '';
         });
 
         function closeMobileMenu() {
             mobileMenu.classList.remove('active');
+            menuToggle.classList.remove('active');
+            document.body.style.overflow = '';
         }
 
         // Smooth scroll

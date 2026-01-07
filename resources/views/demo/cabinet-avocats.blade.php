@@ -1095,62 +1095,910 @@
         }
 
         @media (max-width: 1024px) {
+            .navbar {
+                padding: 15px 40px;
+            }
+
+            .navbar.scrolled {
+                padding: 12px 40px;
+            }
+
+            .logo-icon {
+                width: 45px;
+                height: 45px;
+            }
+
+            .logo-text {
+                font-size: 1.4rem;
+            }
+
+            .nav-menu {
+                gap: 30px;
+            }
+
+            .nav-menu a {
+                font-size: 0.9rem;
+            }
+
+            .nav-cta {
+                padding: 12px 24px;
+                font-size: 0.85rem;
+            }
+
             .hero {
                 grid-template-columns: 1fr;
             }
+
             .hero-right {
                 display: none;
             }
+
             .hero-left {
                 padding: 120px 60px 80px;
             }
+
+            .hero h1 {
+                font-size: clamp(2.2rem, 5vw, 3.5rem);
+            }
+
+            .hero-text {
+                font-size: 1rem;
+            }
+
+            .about-section,
+            .expertise-section,
+            .team-section,
+            .values-section,
+            .testimonials-section,
+            .contact-section {
+                padding: 100px 40px;
+            }
+
             .about-wrapper,
             .contact-wrapper {
                 grid-template-columns: 1fr;
+                gap: 60px;
             }
+
             .about-image::before {
                 display: none;
             }
+
+            .about-content {
+                padding-left: 0;
+            }
+
+            .section-title {
+                font-size: clamp(2rem, 4vw, 3rem);
+            }
+
+            .about-features {
+                grid-template-columns: 1fr 1fr;
+                gap: 20px;
+            }
+
             .values-grid {
                 grid-template-columns: repeat(2, 1fr);
             }
+
+            .testimonials-grid {
+                gap: 30px;
+            }
+
             .footer-content {
                 grid-template-columns: 1fr 1fr;
+                gap: 40px;
+            }
+
+            footer {
+                padding: 60px 40px 30px;
             }
         }
 
         @media (max-width: 768px) {
             .navbar {
-                padding: 15px 25px;
+                padding: 15px 20px;
             }
+
+            .navbar.scrolled {
+                padding: 12px 20px;
+            }
+
+            .logo-icon {
+                width: 40px;
+                height: 40px;
+            }
+
+            .logo-icon::before {
+                width: 20px;
+                height: 24px;
+                border-width: 2px;
+            }
+
+            .logo-icon::after {
+                width: 14px;
+                height: 2px;
+                bottom: 8px;
+            }
+
+            .logo-text {
+                font-size: 1.2rem;
+            }
+
             .nav-menu {
                 display: none;
             }
+
+            .nav-cta {
+                padding: 10px 18px;
+                font-size: 0.8rem;
+            }
+
             .hero-left {
-                padding: 100px 25px 60px;
+                padding: 100px 20px 60px;
+                min-height: 100vh;
             }
+
+            .hero-badge {
+                font-size: 0.75rem;
+                padding: 10px 18px;
+                margin-bottom: 20px;
+            }
+
             .hero h1 {
-                font-size: 2.2rem;
+                font-size: clamp(1.8rem, 6vw, 2.5rem);
+                margin-bottom: 20px;
+                line-height: 1.2;
             }
+
+            .hero-text {
+                font-size: 0.95rem;
+                line-height: 1.7;
+                margin-bottom: 30px;
+            }
+
+            .hero-buttons {
+                flex-direction: column;
+                gap: 15px;
+                width: 100%;
+            }
+
+            .btn-primary,
+            .btn-secondary {
+                width: 100%;
+                justify-content: center;
+                padding: 15px 30px;
+                font-size: 0.9rem;
+                text-align: center;
+            }
+
+            .about-section,
+            .expertise-section,
+            .team-section,
+            .values-section,
+            .testimonials-section,
+            .contact-section {
+                padding: 60px 20px;
+            }
+
+            .section-header {
+                margin-bottom: 50px;
+            }
+
+            .section-tag {
+                font-size: 0.75rem;
+                letter-spacing: 2px;
+                margin-bottom: 15px;
+            }
+
+            .section-tag::before {
+                width: 30px;
+            }
+
+            .section-title {
+                font-size: clamp(1.8rem, 5vw, 2.5rem);
+                margin-bottom: 20px;
+            }
+
+            .section-desc {
+                font-size: 0.95rem;
+            }
+
+            .about-wrapper {
+                gap: 40px;
+            }
+
+            .about-image {
+                margin: 0 -20px;
+            }
+
+            .about-image img {
+                height: 350px;
+            }
+
+            .about-text {
+                font-size: 0.95rem;
+                line-height: 1.8;
+            }
+
+            .about-features {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .about-feature {
+                gap: 12px;
+            }
+
+            .about-feature-icon {
+                width: 40px;
+                height: 40px;
+            }
+
+            .about-feature-icon svg {
+                width: 20px;
+                height: 20px;
+            }
+
+            .about-feature h4 {
+                font-size: 0.95rem;
+            }
+
+            .about-feature p {
+                font-size: 0.85rem;
+            }
+
             .expertise-grid,
             .team-grid,
             .values-grid,
             .testimonials-grid {
                 grid-template-columns: 1fr;
+                gap: 20px;
             }
+
+            .expertise-card {
+                padding: 35px 25px;
+            }
+
+            .expertise-icon {
+                width: 60px;
+                height: 60px;
+                margin-bottom: 20px;
+            }
+
+            .expertise-icon svg {
+                width: 28px;
+                height: 28px;
+            }
+
+            .expertise-title {
+                font-size: 1.4rem;
+                margin-bottom: 12px;
+            }
+
+            .expertise-desc {
+                font-size: 0.9rem;
+                line-height: 1.7;
+                margin-bottom: 20px;
+            }
+
+            .expertise-list li {
+                font-size: 0.85rem;
+                padding: 6px 0;
+            }
+
+            .team-photo {
+                height: 350px;
+            }
+
+            .team-info {
+                padding: 20px 0;
+            }
+
+            .team-name {
+                font-size: 1.2rem;
+            }
+
+            .team-role {
+                font-size: 0.85rem;
+            }
+
+            .team-social {
+                bottom: 80px;
+            }
+
+            .team-social a {
+                width: 36px;
+                height: 36px;
+            }
+
+            .team-social a svg {
+                width: 16px;
+                height: 16px;
+            }
+
+            .value-card {
+                padding: 35px 25px;
+            }
+
+            .value-icon {
+                width: 70px;
+                height: 70px;
+                margin-bottom: 20px;
+            }
+
+            .value-icon svg {
+                width: 32px;
+                height: 32px;
+            }
+
+            .value-title {
+                font-size: 1.3rem;
+                margin-bottom: 12px;
+            }
+
+            .value-desc {
+                font-size: 0.9rem;
+                line-height: 1.7;
+            }
+
+            .testimonial-card {
+                padding: 35px 25px;
+            }
+
+            .testimonial-card::before {
+                font-size: 6rem;
+                top: 20px;
+                right: 25px;
+            }
+
+            .testimonial-text {
+                font-size: 0.95rem;
+                line-height: 1.8;
+                margin-bottom: 25px;
+            }
+
+            .testimonial-avatar {
+                width: 50px;
+                height: 50px;
+            }
+
+            .author-name {
+                font-size: 1.1rem;
+            }
+
+            .author-info {
+                font-size: 0.85rem;
+            }
+
+            .contact-wrapper {
+                gap: 40px;
+            }
+
+            .contact-info h2 {
+                font-size: clamp(1.8rem, 5vw, 2.5rem);
+            }
+
+            .contact-info > p {
+                font-size: 0.95rem;
+            }
+
+            .contact-details {
+                gap: 20px;
+            }
+
+            .contact-icon {
+                width: 50px;
+                height: 50px;
+            }
+
+            .contact-icon svg {
+                width: 22px;
+                height: 22px;
+            }
+
+            .contact-text h4 {
+                font-size: 0.75rem;
+            }
+
+            .contact-text p {
+                font-size: 1rem;
+            }
+
+            .contact-form {
+                padding: 35px 25px;
+            }
+
+            .form-group {
+                margin-bottom: 20px;
+            }
+
+            .form-group label {
+                font-size: 0.85rem;
+                margin-bottom: 8px;
+            }
+
+            .form-group input,
+            .form-group select,
+            .form-group textarea {
+                padding: 14px 16px;
+                font-size: 0.95rem;
+            }
+
+            .form-group textarea {
+                min-height: 120px;
+            }
+
             .form-row {
                 grid-template-columns: 1fr;
+                gap: 20px;
             }
+
+            .form-submit {
+                padding: 16px;
+                font-size: 0.95rem;
+            }
+
             .footer-content {
                 grid-template-columns: 1fr;
+                gap: 30px;
+                margin-bottom: 40px;
             }
+
+            .footer-brand p {
+                font-size: 0.9rem;
+                margin: 20px 0;
+            }
+
+            .footer-social a {
+                width: 38px;
+                height: 38px;
+            }
+
+            .footer-social a svg {
+                width: 16px;
+                height: 16px;
+            }
+
+            .footer-column h4 {
+                font-size: 1.1rem;
+                margin-bottom: 20px;
+            }
+
+            .footer-column ul li {
+                margin-bottom: 12px;
+            }
+
+            .footer-column ul a {
+                font-size: 0.9rem;
+            }
+
             .footer-bottom {
                 flex-direction: column;
-                gap: 15px;
+                gap: 12px;
                 text-align: center;
+                padding-top: 30px;
             }
-            section {
-                padding: 80px 25px !important;
+
+            .footer-bottom p {
+                font-size: 0.85rem;
+            }
+
+            footer {
+                padding: 50px 20px 30px;
+            }
+
+            .portfolio-badge {
+                bottom: 20px;
+                right: 20px;
+                padding: 12px 20px;
+                font-size: 0.8rem;
+            }
+
+            .portfolio-badge svg {
+                width: 14px;
+                height: 14px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .navbar {
+                padding: 12px 15px;
+            }
+
+            .navbar.scrolled {
+                padding: 10px 15px;
+            }
+
+            .logo-icon {
+                width: 35px;
+                height: 35px;
+            }
+
+            .logo-icon::before {
+                width: 18px;
+                height: 22px;
+            }
+
+            .logo-icon::after {
+                width: 12px;
+                bottom: 7px;
+            }
+
+            .logo-text {
+                font-size: 1.1rem;
+                letter-spacing: 0.5px;
+            }
+
+            .nav-cta {
+                padding: 8px 14px;
+                font-size: 0.75rem;
+            }
+
+            .hero-left {
+                padding: 90px 15px 50px;
+            }
+
+            .hero-badge {
+                font-size: 0.7rem;
+                padding: 8px 14px;
+                gap: 8px;
+                margin-bottom: 15px;
+            }
+
+            .hero-badge::before {
+                width: 6px;
+                height: 6px;
+            }
+
+            .hero h1 {
+                font-size: clamp(1.6rem, 7vw, 2.2rem);
+                margin-bottom: 15px;
+            }
+
+            .hero-text {
+                font-size: 0.9rem;
+                line-height: 1.6;
+                margin-bottom: 25px;
+            }
+
+            .hero-buttons {
+                gap: 12px;
+            }
+
+            .btn-primary,
+            .btn-secondary {
+                padding: 14px 25px;
+                font-size: 0.85rem;
+            }
+
+            .btn-primary svg {
+                width: 18px;
+                height: 18px;
+            }
+
+            .about-section,
+            .expertise-section,
+            .team-section,
+            .values-section,
+            .testimonials-section,
+            .contact-section {
+                padding: 50px 15px;
+            }
+
+            .section-header {
+                margin-bottom: 40px;
+            }
+
+            .section-tag {
+                font-size: 0.7rem;
+                letter-spacing: 1.5px;
+            }
+
+            .section-tag::before {
+                width: 25px;
+            }
+
+            .section-title {
+                font-size: clamp(1.6rem, 6vw, 2.2rem);
+                margin-bottom: 15px;
+            }
+
+            .section-desc {
+                font-size: 0.9rem;
+                line-height: 1.7;
+            }
+
+            .about-image {
+                margin: 0 -15px;
+            }
+
+            .about-image img {
+                height: 300px;
+            }
+
+            .about-text {
+                font-size: 0.9rem;
+                line-height: 1.7;
+                margin-bottom: 20px;
+            }
+
+            .about-features {
+                gap: 15px;
+            }
+
+            .about-feature-icon {
+                width: 38px;
+                height: 38px;
+            }
+
+            .about-feature-icon svg {
+                width: 18px;
+                height: 18px;
+            }
+
+            .about-feature h4 {
+                font-size: 0.9rem;
+            }
+
+            .about-feature p {
+                font-size: 0.8rem;
+            }
+
+            .expertise-grid,
+            .values-grid,
+            .testimonials-grid {
+                gap: 15px;
+            }
+
+            .expertise-card,
+            .value-card,
+            .testimonial-card {
+                padding: 30px 20px;
+            }
+
+            .expertise-icon,
+            .value-icon {
+                width: 55px;
+                height: 55px;
+                margin-bottom: 15px;
+            }
+
+            .expertise-icon svg {
+                width: 26px;
+                height: 26px;
+            }
+
+            .value-icon {
+                width: 65px;
+                height: 65px;
+            }
+
+            .value-icon svg {
+                width: 30px;
+                height: 30px;
+            }
+
+            .expertise-title {
+                font-size: 1.3rem;
+                margin-bottom: 10px;
+            }
+
+            .expertise-desc {
+                font-size: 0.85rem;
+                line-height: 1.6;
+                margin-bottom: 15px;
+            }
+
+            .expertise-list li {
+                font-size: 0.8rem;
+                padding: 5px 0;
+                gap: 8px;
+            }
+
+            .expertise-list li::before {
+                width: 5px;
+                height: 5px;
+            }
+
+            .team-photo {
+                height: 300px;
+            }
+
+            .team-info {
+                padding: 15px 0;
+            }
+
+            .team-name {
+                font-size: 1.1rem;
+                margin-bottom: 3px;
+            }
+
+            .team-role {
+                font-size: 0.8rem;
+            }
+
+            .team-social {
+                bottom: 70px;
+                gap: 12px;
+            }
+
+            .team-social a {
+                width: 34px;
+                height: 34px;
+            }
+
+            .value-title {
+                font-size: 1.2rem;
+                margin-bottom: 10px;
+            }
+
+            .value-desc {
+                font-size: 0.85rem;
+                line-height: 1.6;
+            }
+
+            .testimonial-card::before {
+                font-size: 5rem;
+                top: 15px;
+                right: 20px;
+            }
+
+            .testimonial-text {
+                font-size: 0.9rem;
+                line-height: 1.7;
+                margin-bottom: 20px;
+            }
+
+            .testimonial-author {
+                gap: 15px;
+            }
+
+            .testimonial-avatar {
+                width: 45px;
+                height: 45px;
+            }
+
+            .author-name {
+                font-size: 1rem;
+            }
+
+            .author-info {
+                font-size: 0.8rem;
+            }
+
+            .contact-wrapper {
+                gap: 35px;
+            }
+
+            .contact-info h2 {
+                font-size: clamp(1.6rem, 6vw, 2.2rem);
+                margin-bottom: 15px;
+            }
+
+            .contact-info > p {
+                font-size: 0.9rem;
+                line-height: 1.7;
+                margin-bottom: 30px;
+            }
+
+            .contact-details {
+                gap: 18px;
+            }
+
+            .contact-item {
+                gap: 15px;
+            }
+
+            .contact-icon {
+                width: 45px;
+                height: 45px;
+            }
+
+            .contact-icon svg {
+                width: 20px;
+                height: 20px;
+            }
+
+            .contact-text h4 {
+                font-size: 0.7rem;
+                letter-spacing: 1.5px;
+                margin-bottom: 6px;
+            }
+
+            .contact-text p {
+                font-size: 0.95rem;
+            }
+
+            .contact-form {
+                padding: 30px 20px;
+            }
+
+            .form-group {
+                margin-bottom: 18px;
+            }
+
+            .form-group label {
+                font-size: 0.8rem;
+            }
+
+            .form-group input,
+            .form-group select,
+            .form-group textarea {
+                padding: 12px 14px;
+                font-size: 0.9rem;
+            }
+
+            .form-group textarea {
+                min-height: 110px;
+            }
+
+            .form-submit {
+                padding: 14px;
+                font-size: 0.9rem;
+            }
+
+            .footer-content {
+                gap: 25px;
+                margin-bottom: 35px;
+            }
+
+            .footer-brand .logo {
+                gap: 12px;
+            }
+
+            .footer-brand p {
+                font-size: 0.85rem;
+                line-height: 1.7;
+                margin: 18px 0;
+            }
+
+            .footer-social {
+                gap: 10px;
+            }
+
+            .footer-social a {
+                width: 36px;
+                height: 36px;
+            }
+
+            .footer-column h4 {
+                font-size: 1rem;
+                margin-bottom: 18px;
+            }
+
+            .footer-column ul li {
+                margin-bottom: 10px;
+            }
+
+            .footer-column ul a {
+                font-size: 0.85rem;
+            }
+
+            .footer-bottom {
+                padding-top: 25px;
+                gap: 10px;
+            }
+
+            .footer-bottom p {
+                font-size: 0.8rem;
+            }
+
+            footer {
+                padding: 40px 15px 25px;
+            }
+
+            .portfolio-badge {
+                bottom: 15px;
+                right: 15px;
+                padding: 10px 16px;
+                font-size: 0.75rem;
+                gap: 8px;
+            }
+
+            .portfolio-badge svg {
+                width: 12px;
+                height: 12px;
             }
         }
     </style>
