@@ -29,7 +29,7 @@
                 {{-- AutoPrestige 77 --}}
                 <a href="{{ route('demo.auto-revente') }}" class="demo-site-card" data-theme="dark" data-accent="#dc2626">
                     <div class="site-card-image">
-                        <img src="{{ asset('images/demo/auto-revente/hero-screenshot.jpg') }}" alt="AutoPrestige 77" loading="lazy">
+                        <img src="{{ asset('images/demo/auto-revente/hero-screenshot.jpg') }}?v={{ time() }}" alt="AutoPrestige 77" loading="lazy">
                         <div class="site-card-overlay">
                             <span class="view-demo">
                                 Voir le site
@@ -61,7 +61,7 @@
                 {{-- FitCoach Pro --}}
                 <a href="{{ route('demo.coach-sportif') }}" class="demo-site-card" data-theme="dark" data-accent="#10b981">
                     <div class="site-card-image">
-                        <img src="{{ asset('images/demo/coach-sportif/hero-screenshot.jpg') }}" alt="FitCoach Pro" loading="lazy">
+                        <img src="{{ asset('images/demo/coach-sportif/hero-screenshot.jpg') }}?v={{ time() }}" alt="FitCoach Pro" loading="lazy">
                         <div class="site-card-overlay">
                             <span class="view-demo">
                                 Voir le site
@@ -93,7 +93,7 @@
                 {{-- CleanCar Express --}}
                 <a href="{{ route('demo.lavage-auto') }}" class="demo-site-card" data-theme="light" data-accent="#0ea5e9">
                     <div class="site-card-image">
-                        <img src="{{ asset('images/demo/lavage-auto/hero-screenshot.jpg') }}" alt="CleanCar Express" loading="lazy">
+                        <img src="{{ asset('images/demo/lavage-auto/hero-screenshot.jpg') }}?v={{ time() }}" alt="CleanCar Express" loading="lazy">
                         <div class="site-card-overlay">
                             <span class="view-demo">
                                 Voir le site
@@ -125,7 +125,7 @@
                 {{-- BatiPro Services --}}
                 <a href="{{ route('demo.artisan-batiment') }}" class="demo-site-card" data-theme="light" data-accent="#d97706">
                     <div class="site-card-image">
-                        <img src="{{ asset('images/demo/artisan-batiment/hero-screenshot.jpg') }}" alt="BatiPro Services" loading="lazy">
+                        <img src="{{ asset('images/demo/artisan-batiment/hero-screenshot.jpg') }}?v={{ time() }}" alt="BatiPro Services" loading="lazy">
                         <div class="site-card-overlay">
                             <span class="view-demo">
                                 Voir le site
@@ -157,7 +157,7 @@
                 {{-- Le Gourmet Parisien --}}
                 <a href="{{ route('demo.restaurant-gastronomique') }}" class="demo-site-card" data-theme="dark" data-accent="#c9a227">
                     <div class="site-card-image">
-                        <img src="{{ asset('images/demo/restaurant/hero-screenshot.jpg') }}" alt="Le Gourmet Parisien" loading="lazy">
+                        <img src="{{ asset('images/demo/restaurant/hero-screenshot.jpg') }}?v={{ time() }}" alt="Le Gourmet Parisien" loading="lazy">
                         <div class="site-card-overlay">
                             <span class="view-demo">
                                 Voir le site
@@ -189,7 +189,7 @@
                 {{-- ImmoPrestige --}}
                 <a href="{{ route('demo.agence-immobiliere') }}" class="demo-site-card" data-theme="light" data-accent="#1e40af">
                     <div class="site-card-image">
-                        <img src="{{ asset('images/demo/immobilier/hero-screenshot.jpg') }}" alt="ImmoPrestige" loading="lazy">
+                        <img src="{{ asset('images/demo/immobilier/hero-screenshot.jpg') }}?v={{ time() }}" alt="ImmoPrestige" loading="lazy">
                         <div class="site-card-overlay">
                             <span class="view-demo">
                                 Voir le site
@@ -221,7 +221,7 @@
                 {{-- Zen Flow Studio --}}
                 <a href="{{ route('demo.studio-yoga') }}" class="demo-site-card" data-theme="light" data-accent="#8fbc8f">
                     <div class="site-card-image">
-                        <img src="{{ asset('images/demo/yoga/hero-screenshot.jpg') }}" alt="Zen Flow Studio" loading="lazy">
+                        <img src="{{ asset('images/demo/yoga/hero-screenshot.jpg') }}?v={{ time() }}" alt="Zen Flow Studio" loading="lazy">
                         <div class="site-card-overlay">
                             <span class="view-demo">
                                 Voir le site
@@ -253,7 +253,7 @@
                 {{-- L'Atelier Beauté --}}
                 <a href="{{ route('demo.salon-coiffure') }}" class="demo-site-card" data-theme="dark" data-accent="#e91e8c">
                     <div class="site-card-image">
-                        <img src="{{ asset('images/demo/salon-coiffure/hero-screenshot.jpg') }}" alt="L'Atelier Beauté" loading="lazy">
+                        <img src="{{ asset('images/demo/salon-coiffure/hero-screenshot.jpg') }}?v={{ time() }}" alt="L'Atelier Beauté" loading="lazy">
                         <div class="site-card-overlay">
                             <span class="view-demo">
                                 Voir le site
@@ -285,7 +285,7 @@
                 {{-- Duval & Associés --}}
                 <a href="{{ route('demo.cabinet-avocats') }}" class="demo-site-card" data-theme="light" data-accent="#1e3a5f">
                     <div class="site-card-image">
-                        <img src="{{ asset('images/demo/cabinet-avocats/hero-screenshot.jpg') }}" alt="Duval & Associés" loading="lazy">
+                        <img src="{{ asset('images/demo/cabinet-avocats/hero-screenshot.jpg') }}?v={{ time() }}" alt="Duval & Associés" loading="lazy">
                         <div class="site-card-overlay">
                             <span class="view-demo">
                                 Voir le site
