@@ -1866,6 +1866,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const nav = document.getElementById('main-nav');
     const introOverlay = document.getElementById('intro-overlay');
 
+    // Detect mobile/touch devices
+    const isMobile = window.innerWidth <= 768 || 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
     // Check for reduced motion - skip all animations
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         skipIntroAnimation();
@@ -1873,14 +1876,17 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
-    // Check if intro was already shown this session - play short animation
-    if (sessionStorage.getItem('introShown')) {
+    // On mobile OR if intro was already shown - play short animation (no "Bienvenue")
+    if (isMobile || sessionStorage.getItem('introShown')) {
         // Hide nav for short animation
         if (nav) nav.classList.add('nav-hidden');
 
-        // Hide the message (only logo for return visits)
+        // Hide the message (only logo for return visits or mobile)
         const introMessage = document.getElementById('intro-message');
         if (introMessage) introMessage.style.display = 'none';
+
+        // Mark as shown for future visits
+        sessionStorage.setItem('introShown', 'true');
 
         // Wait for GSAP and play short animation
         waitForGSAP(() => {
@@ -1889,7 +1895,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
-    // ===== FIRST VISIT: PLAY FULL INTRO ANIMATION =====
+    // ===== FIRST VISIT ON DESKTOP: PLAY FULL INTRO ANIMATION =====
     sessionStorage.setItem('introShown', 'true');
 
     // Hide nav for intro animation

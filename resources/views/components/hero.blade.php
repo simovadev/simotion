@@ -14,7 +14,7 @@
                 </div>
 
                 <!-- Main Headline -->
-                <h1 class="hero-title text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-tight mb-4 md:mb-6">
+                <h1 class="hero-title text-xl sm:text-2xl md:text-4xl lg:text-5xl xl:text-6xl font-bold leading-tight mb-4 md:mb-6">
                     <span class="block word opacity-0">FREELANCE</span>
                     <span class="block word opacity-0">WEB DEVELOPER</span>
                     <span class="block word opacity-0 text-gradient">&</span>
@@ -22,7 +22,7 @@
                 </h1>
 
                 <!-- Subtitle -->
-                <p class="hero-subtitle text-base sm:text-lg md:text-xl text-gray-400 mb-6 md:mb-8 max-w-xl opacity-0">
+                <p class="hero-subtitle text-sm sm:text-base md:text-lg lg:text-xl text-gray-400 mb-6 md:mb-8 max-w-xl opacity-0">
                     Salut, je m'appelle <span class="text-white font-semibold">Soufiane Simmou</span>,
                     j'ai 23 ans et je suis passionné par la création de solutions digitales qui ont du sens.
                 </p>
