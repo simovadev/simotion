@@ -353,6 +353,12 @@
         overflow: hidden;
     }
 
+    @media (max-width: 768px) {
+        .hero {
+            padding: 0px 0 80px;
+        }
+    }
+
     /* Hero background effects */
     .hero::before {
         content: '';

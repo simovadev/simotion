@@ -1,4 +1,4 @@
-<section id="hero" class="relative min-h-screen flex items-center justify-center bg-black overflow-hidden">
+<section id="hero" class="relative min-h-screen flex items-start md:items-center justify-center bg-black overflow-hidden pt-8 md:pt-0">
 
     <!-- Background gradient effect -->
     <div class="absolute inset-0 bg-gradient-to-br from-black via-black to-[#1a0a00] opacity-50"></div>
@@ -10,11 +10,11 @@
             <div class="text-left order-2 md:order-1">
                 <!-- Logo/Brand -->
                 <div class="hero-logo mb-6 md:mb-8 opacity-0">
-                    <span class="text-xl sm:text-2xl font-bold tracking-wider text-white">NOIR</span>
+                    <span class="text-sm sm:text-2xl font-bold tracking-wider text-white">NOIR</span>
                 </div>
 
                 <!-- Main Headline -->
-                <h1 class="hero-title text-xl sm:text-2xl md:text-4xl lg:text-5xl xl:text-6xl font-bold leading-tight mb-4 md:mb-6">
+                <h1 class="hero-title text-sm sm:text-2xl md:text-4xl lg:text-5xl xl:text-6xl font-bold leading-tight mb-4 md:mb-6">
                     <span class="block word opacity-0">FREELANCE</span>
                     <span class="block word opacity-0">WEB DEVELOPER</span>
                     <span class="block word opacity-0 text-gradient">&</span>
