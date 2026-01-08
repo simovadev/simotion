@@ -128,15 +128,23 @@ async function takeScreenshots() {
                 timeout: 30000
             });
 
-            // Attendre un peu pour que les animations se chargent
-            await new Promise(resolve => setTimeout(resolve, 2000));
+            // Attendre 5 secondes pour que les animations se jouent complètement
+            await new Promise(resolve => setTimeout(resolve, 5000));
 
             const fullPath = join(__dirname, demo.path);
+
+            // Capturer uniquement la section hero (viewport actuel sans scroll)
             await page.screenshot({
                 path: fullPath,
                 type: 'jpeg',
                 quality: 90,
-                fullPage: true
+                fullPage: false,
+                clip: {
+                    x: 0,
+                    y: 0,
+                    width: 1920,
+                    height: 1080
+                }
             });
 
             console.log(`✓ Screenshot sauvegardé: ${demo.path}`);

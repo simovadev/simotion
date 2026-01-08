@@ -539,7 +539,7 @@
         border-radius: 10px;
         padding: 20px 0;
         display: inline-block;
-        min-width: 400px;
+        min-width: 350px;
     }
 
     .section-line {
