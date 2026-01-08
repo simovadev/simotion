@@ -1,0 +1,26 @@
+# Railway ignore - Speed up builds
+node_modules/
+tests/
+.git/
+.github/
+*.md
+README.md
+CHANGELOG.md
+.env.example
+.editorconfig
+.gitattributes
+.phpunit.result.cache
+phpunit.xml
+storage/app/public/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/logs/*
+public/hot
+public/storage
+vendor/bin/
+vendor/*/tests/
+vendor/*/test/
+vendor/*/*/tests/
+vendor/*/*/test/
+*.log

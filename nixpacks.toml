@@ -6,7 +6,10 @@
 nixPkgs = ['php83', 'php83Packages.composer']
 
 [phases.install]
-cmds = ['composer install --no-dev --optimize-autoloader --no-interaction']
+cmds = [
+    'composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --no-scripts',
+    'composer dump-autoload --optimize'
+]
 
 [phases.build]
 cmds = [

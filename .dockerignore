@@ -1,0 +1,62 @@
+# Version control
+.git
+.gitignore
+.gitattributes
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Documentation
+*.md
+README.md
+CHANGELOG.md
+
+# Tests
+tests/
+.phpunit.result.cache
+phpunit.xml
+
+# Development dependencies
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Environment & config
+.env
+.env.backup
+.env.example
+.editorconfig
+
+# Storage (keep structure, ignore content)
+storage/app/public/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/testing/*
+storage/framework/views/*
+storage/logs/*
+!storage/app/.gitignore
+!storage/app/public/.gitignore
+!storage/framework/.gitignore
+!storage/framework/cache/.gitignore
+!storage/logs/.gitignore
+
+# Public files
+public/hot
+public/storage
+public/mix-manifest.json
+
+# Build artifacts
+bootstrap/cache/*
+!bootstrap/cache/.gitignore
+
+# Development tools
+.php-cs-fixer.cache
+.phpunit.result.cache
