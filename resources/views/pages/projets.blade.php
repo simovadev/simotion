@@ -186,6 +186,29 @@
         border: 1px solid rgba(255,77,0,0.3) !important;
     }
 
+    /* Advanced Demo Badge Style */
+    .advanced-badge-style {
+        background: linear-gradient(135deg, rgba(139,92,246,0.3), rgba(6,182,212,0.3)) !important;
+        color: #a78bfa !important;
+        border: 1px solid rgba(139,92,246,0.5) !important;
+    }
+
+    /* Advanced Demo Card Glow */
+    .project-card.advanced-demo {
+        border-color: rgba(139,92,246,0.2);
+    }
+    .project-card.advanced-demo:hover {
+        border-color: rgba(139,92,246,0.4);
+        box-shadow: 0 30px 60px rgba(139,92,246,0.15), 0 0 40px rgba(6,182,212,0.1);
+    }
+    .project-card.advanced-demo:hover .card-body h3 {
+        color: #a78bfa;
+    }
+    .project-card.advanced-demo:hover .tech-item {
+        background: rgba(139,92,246,0.15);
+        color: #a78bfa;
+    }
+
     /* Badge */
     .project-badge {
         position: absolute;
@@ -302,10 +325,12 @@
         @foreach($projects as $index => $project)
         @php
             $isDemo = isset($project['is_demo']) && $project['is_demo'];
+            $isAdvanced = isset($project['is_advanced']) && $project['is_advanced'];
             $href = $isDemo ? $project['demo_url'] : route('projet.detail', $project['id']);
             $target = $isDemo ? '' : '';
+            $cardClass = $isAdvanced ? 'project-card advanced-demo' : 'project-card';
         @endphp
-        <a href="{{ $href }}" class="project-card" data-index="{{ $index }}" {{ $target }}>
+        <a href="{{ $href }}" class="{{ $cardClass }}" data-index="{{ $index }}" {{ $target }}>
             @if($isDemo)
             {{-- Demo Project: Image instead of video --}}
             <div class="demo-image-container">
@@ -316,7 +341,11 @@
                         Voir le site
                     </div>
                 </div>
+                @if($isAdvanced)
+                <span class="project-badge advanced-badge-style">Avancé</span>
+                @else
                 <span class="project-badge demo-badge-style">Template</span>
+                @endif
             </div>
             @else
             {{-- Regular Project: Video --}}

@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="duskSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#2d1810"/>
+      <stop offset="40%" style="stop-color:#8b4513"/>
+      <stop offset="70%" style="stop-color:#cd853f"/>
+      <stop offset="100%" style="stop-color:#deb887"/>
+    </linearGradient>
+    <linearGradient id="savannaGround" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#a08050"/>
+      <stop offset="100%" style="stop-color:#6b4423"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Sky -->
+  <rect width="1920" height="1080" fill="url(#duskSky)"/>
+
+  <!-- Setting Sun -->
+  <circle cx="1600" cy="600" r="120" fill="#ff6b35" opacity="0.8"/>
+  <circle cx="1600" cy="600" r="80" fill="#ffcc66"/>
+
+  <!-- Ground -->
+  <path d="M0 650 Q480 600 960 650 Q1440 700 1920 650 L1920 1080 L0 1080 Z" fill="url(#savannaGround)"/>
+
+  <!-- Elephant Silhouette -->
+  <g fill="#1a0f0a" transform="translate(400, 350)">
+    <!-- Body -->
+    <ellipse cx="400" cy="250" rx="280" ry="180"/>
+    <!-- Head -->
+    <ellipse cx="120" cy="200" rx="130" ry="120"/>
+    <!-- Trunk -->
+    <path d="M50 280 Q20 350 30 450 Q40 500 60 520 Q80 500 70 450 Q80 350 100 280" fill="#1a0f0a"/>
+    <!-- Ears -->
+    <ellipse cx="180" cy="150" rx="100" ry="130"/>
+    <!-- Tusks -->
+    <path d="M80 300 Q40 340 50 380" stroke="#d4c4a8" stroke-width="15" fill="none"/>
+    <path d="M120 310 Q90 350 100 390" stroke="#d4c4a8" stroke-width="12" fill="none"/>
+    <!-- Legs -->
+    <rect x="200" y="400" width="70" height="180" rx="20"/>
+    <rect x="350" y="400" width="70" height="190" rx="20"/>
+    <rect x="480" y="400" width="70" height="185" rx="20"/>
+    <rect x="580" y="400" width="70" height="175" rx="20"/>
+    <!-- Tail -->
+    <path d="M680 280 Q720 320 710 380 Q700 420 720 450" stroke="#1a0f0a" stroke-width="12" fill="none"/>
+    <!-- Eye -->
+    <circle cx="100" cy="180" r="8" fill="#deb887"/>
+  </g>
+
+  <!-- Acacia in background -->
+  <g fill="#2d1810" opacity="0.7">
+    <path d="M1300 600 L1300 450"/>
+    <ellipse cx="1300" cy="400" rx="150" ry="70"/>
+  </g>
+
+  <!-- Grass -->
+  <g fill="#6b4423">
+    <path d="M0 900 L20 800 L40 900 L60 820 L80 900 L100 790 L120 900 L0 900 Z"/>
+    <path d="M1800 920 L1820 820 L1840 920 L1860 800 L1880 920 L1900 780 L1920 920 L1920 1080 L1800 1080 Z"/>
+  </g>
+
+  <!-- Birds -->
+  <g fill="none" stroke="#2d1810" stroke-width="2" opacity="0.6">
+    <path d="M200 150 Q210 140 220 150 Q230 140 240 150"/>
+    <path d="M250 130 Q260 120 270 130 Q280 120 290 130"/>
+  </g>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="g1sky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#ff6b35"/>
+      <stop offset="100%" style="stop-color:#ffd93d"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#g1sky)"/>
+  <circle cx="400" cy="450" r="100" fill="#fff5e0" opacity="0.9"/>
+
+  <!-- Lion head silhouette -->
+  <g fill="#1a0a05" transform="translate(250, 150)">
+    <circle cx="150" cy="200" r="120"/>
+    <ellipse cx="150" cy="180" rx="180" ry="150"/>
+    <circle cx="100" cy="180" r="15" fill="#ffd93d"/>
+    <circle cx="200" cy="180" r="15" fill="#ffd93d"/>
+  </g>
+
+  <text x="400" y="550" text-anchor="middle" font-family="Georgia" font-size="24" fill="#1a0a05">Lion au Coucher du Soleil</text>
+</svg>

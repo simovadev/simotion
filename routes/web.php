@@ -154,7 +154,189 @@ $projects = [
         'demo_url' => '/demo/cabinet-avocats',
         'poster' => 'images/demo/cabinet-avocats/hero-screenshot.jpg',
         'is_demo' => true
-    ]
+    ],
+    [
+        'id' => 'demo-cafe-artisanal',
+        'title' => 'Café des Artisans - Torréfacteur',
+        'description' => 'Site chaleureux pour torréfacteur artisanal. Design warm avec tons café et crème, présentation des origines, processus de torréfaction et menu du bar.',
+        'tech_stack' => ['Laravel', 'CSS Custom', 'GSAP', 'Responsive'],
+        'challenge' => 'Transmettre la passion du café et l\'authenticité artisanale',
+        'status' => 'Template disponible',
+        'demo_url' => '/demo/cafe-artisanal',
+        'poster' => 'images/demo/cafe-artisanal/hero-screenshot.jpg',
+        'is_demo' => true
+    ],
+    [
+        'id' => 'demo-location-voiture',
+        'title' => 'DriveElite - Location Premium',
+        'description' => 'Site épuré et minimaliste pour location de voitures premium. Design blanc avec images PNG sans fond, flotte haut de gamme et réservation en ligne.',
+        'tech_stack' => ['Laravel', 'CSS Custom', 'GSAP', 'Responsive'],
+        'challenge' => 'Créer un design épuré et moderne mettant en valeur les véhicules premium',
+        'status' => 'Template disponible',
+        'demo_url' => '/demo/location-voiture',
+        'poster' => 'images/demo/location-voiture/hero-screenshot.jpg',
+        'is_demo' => true
+    ],
+    [
+        'id' => 'demo-fleuriste',
+        'title' => 'Fleur & Sens - Artisan Fleuriste',
+        'description' => 'Site élégant pour fleuriste artisanal. Palette naturelle rose et sauge, galerie de créations, services mariages et commande sur mesure.',
+        'tech_stack' => ['Laravel', 'CSS Custom', 'GSAP', 'Responsive'],
+        'challenge' => 'Évoquer la délicatesse et la beauté des compositions florales',
+        'status' => 'Template disponible',
+        'demo_url' => '/demo/fleuriste',
+        'poster' => 'images/demo/fleuriste/hero-screenshot.jpg',
+        'is_demo' => true
+    ],
+    [
+        'id' => 'demo-agence-voyage',
+        'title' => 'Horizons - Agence de Voyages',
+        'description' => 'Site inspirant pour agence de voyages sur mesure. Design océan et sable avec destinations, expériences et demande de devis personnalisé.',
+        'tech_stack' => ['Laravel', 'CSS Custom', 'GSAP', 'Responsive'],
+        'challenge' => 'Inspirer l\'évasion et le rêve à travers un design aventureux',
+        'status' => 'Template disponible',
+        'demo_url' => '/demo/agence-voyage',
+        'poster' => 'images/demo/agence-voyage/hero-screenshot.jpg',
+        'is_demo' => true
+    ],
+    [
+        'id' => 'demo-architecte-interieur',
+        'title' => 'ESPACE - Architecture d\'Intérieur',
+        'description' => 'Site élégant pour architecte d\'intérieur avec layout en tiroirs révélation progressive, navigation latérale avec progression, et images plein écran avec texte morphing.',
+        'tech_stack' => ['Laravel', 'CSS Custom', 'GSAP', 'ScrollTrigger'],
+        'challenge' => 'Créer un parcours utilisateur unique avec des sections qui s\'ouvrent comme des tiroirs',
+        'status' => 'Template disponible',
+        'demo_url' => '/demo/architecte-interieur',
+        'poster' => 'images/demo/architecte-interieur/hero-screenshot.jpg',
+        'is_demo' => true
+    ],
+    [
+        'id' => 'demo-studio-tatouage',
+        'title' => 'NOIR INK - Studio de Tatouage',
+        'description' => 'Site dark et artistique pour studio de tatouage avec navigation circulaire rotative, effet encre qui coule, et textes qui s\'écrivent caractère par caractère.',
+        'tech_stack' => ['Laravel', 'CSS Custom', 'GSAP', 'Circular Navigation'],
+        'challenge' => 'Évoquer l\'univers de l\'encre et du tatouage à travers des animations cinématiques',
+        'status' => 'Template disponible',
+        'demo_url' => '/demo/studio-tatouage',
+        'poster' => 'images/demo/studio-tatouage/hero-screenshot.jpg',
+        'is_demo' => true
+    ],
+    [
+        'id' => 'demo-cave-vin',
+        'title' => 'TERROIR - Cave & Sommellerie',
+        'description' => 'Site premium pour cave à vin avec scroll horizontal immersif comme une visite de cave, parallax de profondeur et palette bordeaux/or sur texture papier vieilli.',
+        'tech_stack' => ['Laravel', 'CSS Custom', 'GSAP', 'Horizontal Scroll'],
+        'challenge' => 'Créer une expérience de défilement horizontal fluide évoquant la traversée d\'une cave',
+        'status' => 'Template disponible',
+        'demo_url' => '/demo/cave-vin',
+        'poster' => 'images/demo/cave-vin/hero-screenshot.jpg',
+        'is_demo' => true
+    ],
+    [
+        'id' => 'demo-agence-creative',
+        'title' => 'FRACTAL - Agence Créative',
+        'description' => 'Site audacieux pour agence créative avec design éclaté, cursor blob qui se déforme au survol, éléments flottants et typographie géante animée.',
+        'tech_stack' => ['Laravel', 'CSS Custom', 'GSAP', 'Cursor Effects'],
+        'challenge' => 'Repousser les limites du design web avec des interactions expérimentales',
+        'status' => 'Template disponible',
+        'demo_url' => '/demo/agence-creative',
+        'poster' => 'images/demo/agence-creative/hero-screenshot.jpg',
+        'is_demo' => true
+    ],
+    [
+        'id' => 'demo-aviation-privee',
+        'title' => 'ALTITUDE - Aviation Privée',
+        'description' => 'Site ultra-luxe pour compagnie d\'aviation privée avec preloader avion traversant l\'horizon, flotte de jets avec spécifications techniques et animations cinématiques.',
+        'tech_stack' => ['Laravel', 'CSS Custom', 'GSAP', 'ScrollTrigger'],
+        'challenge' => 'Créer une expérience digitale à la hauteur du prestige de l\'aviation privée',
+        'status' => 'Template disponible',
+        'demo_url' => '/demo/aviation-privee',
+        'poster' => 'images/demo/aviation-privee/hero-screenshot.jpg',
+        'is_demo' => true
+    ],
+    [
+        'id' => 'demo-chauffeur-vtc',
+        'title' => 'PRESTIGE VTC - Chauffeur de Luxe',
+        'description' => 'Site élégant pour service de chauffeur VTC premium avec preloader compteur de vitesse, flotte Mercedes/BMW et système de réservation. Design noir et or sophistiqué.',
+        'tech_stack' => ['Laravel', 'CSS Custom', 'GSAP', 'ScrollTrigger'],
+        'challenge' => 'Transmettre l\'excellence du service et le standing des véhicules',
+        'status' => 'Template disponible',
+        'demo_url' => '/demo/chauffeur-vtc',
+        'poster' => 'images/demo/chauffeur-vtc/hero-screenshot.jpg',
+        'is_demo' => true
+    ],
+    [
+        'id' => 'demo-yacht-luxe',
+        'title' => 'AZUR YACHTS - Location de Luxe',
+        'description' => 'Site maritime pour location de yachts de luxe avec preloader vagues animées, curseur ancre, flotte de yachts avec sélection interactive et destinations méditerranéennes.',
+        'tech_stack' => ['Laravel', 'CSS Custom', 'GSAP', 'ScrollTrigger'],
+        'challenge' => 'Évoquer l\'évasion maritime et le luxe des yachts d\'exception',
+        'status' => 'Template disponible',
+        'demo_url' => '/demo/yacht-luxe',
+        'poster' => 'images/demo/yacht-luxe/hero-screenshot.jpg',
+        'is_demo' => true
+    ],
+    // Démos Avancées (SaaS, E-commerce, Marketplace)
+    [
+        'id' => 'demo-saas-gestion-projet',
+        'title' => 'FlowBoard - SaaS Gestion de Projet',
+        'description' => 'Application SaaS complète de gestion de projet avec tableau Kanban interactif drag & drop, dashboard analytique temps réel et grille tarifaire moderne.',
+        'tech_stack' => ['Laravel', 'CSS Custom', 'GSAP', 'Drag & Drop', 'Charts'],
+        'challenge' => 'Créer une expérience SaaS professionnelle avec interactions avancées',
+        'status' => 'Template disponible',
+        'demo_url' => '/demo/saas-gestion-projet',
+        'poster' => 'images/demo/saas-gestion-projet/hero-screenshot.jpg',
+        'is_demo' => true,
+        'is_advanced' => true
+    ],
+    [
+        'id' => 'demo-ecommerce-mode',
+        'title' => 'LUXE Studio - E-commerce Mode',
+        'description' => 'Boutique e-commerce luxe avec catalogue produits, panier latéral interactif, modal quick-view, sélection tailles/couleurs et lookbook mode.',
+        'tech_stack' => ['Laravel', 'CSS Custom', 'GSAP', 'E-commerce', 'Cart System'],
+        'challenge' => 'Recréer une expérience shopping premium avec panier et checkout',
+        'status' => 'Template disponible',
+        'demo_url' => '/demo/ecommerce-mode',
+        'poster' => 'images/demo/ecommerce-mode/hero-screenshot.jpg',
+        'is_demo' => true,
+        'is_advanced' => true
+    ],
+    [
+        'id' => 'demo-plateforme-booking',
+        'title' => 'BookFlow - Plateforme de Réservation',
+        'description' => 'Plateforme de booking automatisée avec calendrier interactif, sélection créneaux horaires, flow multi-étapes et panneau récapitulatif temps réel.',
+        'tech_stack' => ['Laravel', 'CSS Custom', 'GSAP', 'Calendar', 'Booking System'],
+        'challenge' => 'Automatiser le processus de réservation avec une UX fluide',
+        'status' => 'Template disponible',
+        'demo_url' => '/demo/plateforme-booking',
+        'poster' => 'images/demo/plateforme-booking/hero-screenshot.jpg',
+        'is_demo' => true,
+        'is_advanced' => true
+    ],
+    [
+        'id' => 'demo-dashboard-analytics',
+        'title' => 'MetricsPro - Dashboard Analytics',
+        'description' => 'Dashboard SaaS analytics avec sidebar navigation, cartes KPI animées, graphiques ligne/donut, tableau de données et feed d\'activité temps réel.',
+        'tech_stack' => ['Laravel', 'CSS Custom', 'GSAP', 'Charts', 'Data Tables'],
+        'challenge' => 'Visualiser des données complexes de manière claire et interactive',
+        'status' => 'Template disponible',
+        'demo_url' => '/demo/dashboard-analytics',
+        'poster' => 'images/demo/dashboard-analytics/hero-screenshot.jpg',
+        'is_demo' => true,
+        'is_advanced' => true
+    ],
+    [
+        'id' => 'demo-marketplace-multivendeur',
+        'title' => 'ArtisanHub - Marketplace Multi-vendeurs',
+        'description' => 'Marketplace artisanale multi-vendeurs avec barre de catégories, fiches produits vendeur, profils artisans, badges confiance et système de notation.',
+        'tech_stack' => ['Laravel', 'CSS Custom', 'GSAP', 'Marketplace', 'Multi-vendor'],
+        'challenge' => 'Créer un écosystème marketplace connectant artisans et acheteurs',
+        'status' => 'Template disponible',
+        'demo_url' => '/demo/marketplace-multivendeur',
+        'poster' => 'images/demo/marketplace-multivendeur/hero-screenshot.jpg',
+        'is_demo' => true,
+        'is_advanced' => true
+    ],
 ];
 
 // Home
@@ -227,4 +409,47 @@ Route::prefix('demo')->name('demo.')->group(function () {
     Route::get('/agence-immobiliere', fn() => view('demo.agence-immobiliere'))->name('agence-immobiliere');
     Route::get('/salon-coiffure', fn() => view('demo.salon-coiffure'))->name('salon-coiffure');
     Route::get('/cabinet-avocats', fn() => view('demo.cabinet-avocats'))->name('cabinet-avocats');
+    Route::get('/cafe-artisanal', fn() => view('demo.cafe-artisanal'))->name('cafe-artisanal');
+    Route::get('/cafe-artisanalmoche', fn() => view('demo.cafe-artisanalmoche'))->name('cafe-artisanalmoche');
+    Route::get('/location-voiture', fn() => view('demo.location-voiture'))->name('location-voiture');
+    Route::get('/fleuriste', fn() => view('demo.fleuriste'))->name('fleuriste');
+    Route::get('/agence-voyage', fn() => view('demo.agence-voyage'))->name('agence-voyage');
+
+    // Nouveaux sites créatifs
+    Route::get('/architecte-interieur', fn() => view('demo.architecte-interieur'))->name('architecte-interieur');
+    Route::get('/studio-tatouage', fn() => view('demo.studio-tatouage'))->name('studio-tatouage');
+    Route::get('/cave-vin', fn() => view('demo.cave-vin'))->name('cave-vin');
+    Route::get('/agence-creative', fn() => view('demo.agence-creative'))->name('agence-creative');
+
+    // Sites de luxe premium
+    Route::get('/aviation-privee', fn() => view('demo.aviation-privee'))->name('aviation-privee');
+    Route::get('/chauffeur-vtc', fn() => view('demo.chauffeur-vtc'))->name('chauffeur-vtc');
+    Route::get('/yacht-luxe', fn() => view('demo.yacht-luxe'))->name('yacht-luxe');
+
+    // Démos Avancées (SaaS, E-commerce, Marketplace)
+    Route::get('/saas-gestion-projet', fn() => view('demo.saas-gestion-projet'))->name('saas-gestion-projet');
+    Route::get('/saas-gestion-projet/dashboard', fn() => view('demo.saas-gestion-projet.dashboard'))->name('saas-gestion-projet.dashboard');
+    Route::get('/saas-gestion-projet/projets', fn() => view('demo.saas-gestion-projet.projets'))->name('saas-gestion-projet.projets');
+    Route::get('/saas-gestion-projet/equipe', fn() => view('demo.saas-gestion-projet.equipe'))->name('saas-gestion-projet.equipe');
+    Route::get('/saas-gestion-projet/calendrier', fn() => view('demo.saas-gestion-projet.calendrier'))->name('saas-gestion-projet.calendrier');
+
+    Route::get('/ecommerce-mode', fn() => view('demo.ecommerce-mode'))->name('ecommerce-mode');
+    Route::get('/ecommerce-mode/catalogue', fn() => view('demo.ecommerce-mode.catalogue'))->name('ecommerce-mode.catalogue');
+    Route::get('/ecommerce-mode/produit', fn() => view('demo.ecommerce-mode.produit'))->name('ecommerce-mode.produit');
+    Route::get('/ecommerce-mode/panier', fn() => view('demo.ecommerce-mode.panier'))->name('ecommerce-mode.panier');
+    Route::get('/ecommerce-mode/checkout', fn() => view('demo.ecommerce-mode.checkout'))->name('ecommerce-mode.checkout');
+
+    Route::get('/plateforme-booking', fn() => view('demo.plateforme-booking'))->name('plateforme-booking');
+    Route::get('/plateforme-booking/services', fn() => view('demo.plateforme-booking.services'))->name('plateforme-booking.services');
+    Route::get('/plateforme-booking/reservation', fn() => view('demo.plateforme-booking.reservation'))->name('plateforme-booking.reservation');
+    Route::get('/plateforme-booking/confirmation', fn() => view('demo.plateforme-booking.confirmation'))->name('plateforme-booking.confirmation');
+
+    Route::get('/dashboard-analytics', fn() => view('demo.dashboard-analytics'))->name('dashboard-analytics');
+    Route::get('/dashboard-analytics/rapports', fn() => view('demo.dashboard-analytics.rapports'))->name('dashboard-analytics.rapports');
+    Route::get('/dashboard-analytics/utilisateurs', fn() => view('demo.dashboard-analytics.utilisateurs'))->name('dashboard-analytics.utilisateurs');
+
+    Route::get('/marketplace-multivendeur', fn() => view('demo.marketplace-multivendeur'))->name('marketplace-multivendeur');
+    Route::get('/marketplace-multivendeur/categorie', fn() => view('demo.marketplace-multivendeur.categorie'))->name('marketplace-multivendeur.categorie');
+    Route::get('/marketplace-multivendeur/vendeur', fn() => view('demo.marketplace-multivendeur.vendeur'))->name('marketplace-multivendeur.vendeur');
+    Route::get('/marketplace-multivendeur/produit', fn() => view('demo.marketplace-multivendeur.produit'))->name('marketplace-multivendeur.produit');
 });

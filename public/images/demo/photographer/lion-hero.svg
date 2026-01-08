@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="skyGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#1a0a05"/>
+      <stop offset="30%" style="stop-color:#c47a3a"/>
+      <stop offset="50%" style="stop-color:#e07b39"/>
+      <stop offset="70%" style="stop-color:#d4a657"/>
+      <stop offset="100%" style="stop-color:#e8d5b7"/>
+    </linearGradient>
+    <linearGradient id="groundGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#8b6914"/>
+      <stop offset="100%" style="stop-color:#3d2e0a"/>
+    </linearGradient>
+    <radialGradient id="sunGradient" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#fff5e0"/>
+      <stop offset="40%" style="stop-color:#ffcc66"/>
+      <stop offset="100%" style="stop-color:#c47a3a;stop-opacity:0"/>
+    </radialGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="20" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Sky -->
+  <rect width="1920" height="1080" fill="url(#skyGradient)"/>
+
+  <!-- Sun -->
+  <circle cx="960" cy="750" r="180" fill="url(#sunGradient)" filter="url(#glow)"/>
+
+  <!-- Ground -->
+  <ellipse cx="960" cy="1200" rx="1400" ry="400" fill="url(#groundGradient)"/>
+
+  <!-- Distant Mountains -->
+  <path d="M0 700 Q200 600 400 680 Q600 600 800 700 Q1000 620 1200 690 Q1400 610 1600 700 Q1800 640 1920 720 L1920 900 L0 900 Z" fill="#5c4a1a" opacity="0.6"/>
+
+  <!-- Acacia Trees Silhouettes -->
+  <g fill="#1a0f05">
+    <!-- Left tree -->
+    <path d="M150 850 L150 700 M150 700 Q80 650 60 580 Q100 520 150 560 Q200 520 240 580 Q220 650 150 700"/>
+    <ellipse cx="150" cy="560" rx="120" ry="60"/>
+
+    <!-- Right tree -->
+    <path d="M1750 820 L1750 680 M1750 680 Q1680 630 1660 560 Q1700 500 1750 540 Q1800 500 1840 560 Q1820 630 1750 680"/>
+    <ellipse cx="1750" cy="540" rx="110" ry="55"/>
+  </g>
+
+  <!-- Lion Silhouette -->
+  <g fill="#0a0502" transform="translate(700, 550)">
+    <!-- Body -->
+    <ellipse cx="260" cy="200" rx="180" ry="100"/>
+    <!-- Head -->
+    <circle cx="80" cy="150" r="70"/>
+    <!-- Mane -->
+    <ellipse cx="80" cy="140" rx="100" ry="90"/>
+    <!-- Legs -->
+    <rect x="120" y="280" width="30" height="120" rx="10"/>
+    <rect x="200" y="280" width="30" height="120" rx="10"/>
+    <rect x="320" y="280" width="30" height="110" rx="10"/>
+    <rect x="380" y="280" width="30" height="115" rx="10"/>
+    <!-- Tail -->
+    <path d="M440 200 Q500 180 520 220 Q540 260 520 280" stroke="#0a0502" stroke-width="15" fill="none"/>
+    <!-- Ears -->
+    <ellipse cx="40" cy="80" rx="25" ry="30"/>
+    <ellipse cx="120" cy="80" rx="25" ry="30"/>
+  </g>
+
+  <!-- Grass in foreground -->
+  <g fill="#3d2e0a">
+    <path d="M0 950 Q50 900 60 950 Q70 890 80 950 Q90 880 100 950 L100 1080 L0 1080 Z"/>
+    <path d="M1820 960 Q1850 900 1860 960 Q1880 890 1900 960 Q1910 880 1920 960 L1920 1080 L1820 1080 Z"/>
+  </g>
+
+  <!-- Flying birds -->
+  <g fill="none" stroke="#1a0a05" stroke-width="2">
+    <path d="M300 200 Q310 190 320 200 Q330 190 340 200"/>
+    <path d="M350 180 Q360 170 370 180 Q380 170 390 180"/>
+    <path d="M1500 250 Q1510 240 1520 250 Q1530 240 1540 250"/>
+    <path d="M1550 220 Q1560 210 1570 220 Q1580 210 1590 220"/>
+  </g>
+
+  <!-- Text overlay -->
+  <text x="960" y="200" text-anchor="middle" font-family="Georgia, serif" font-size="80" fill="#f5f0e6" opacity="0.9">SAFARI</text>
+  <text x="960" y="280" text-anchor="middle" font-family="Georgia, serif" font-size="30" fill="#d4a657" letter-spacing="15">WILDLIFE PHOTOGRAPHY</text>
+</svg>
