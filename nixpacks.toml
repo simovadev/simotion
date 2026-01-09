@@ -13,14 +13,12 @@ cmds = [
 
 [phases.build]
 cmds = [
-    'mkdir -p database storage/framework/sessions storage/framework/views storage/framework/cache storage/logs',
+    'mkdir -p database storage/framework/sessions storage/framework/views storage/framework/cache storage/logs public/build',
     'touch database/database.sqlite',
-    'chmod -R 775 storage bootstrap/cache database',
+    'chmod -R 775 storage bootstrap/cache database public/build',
     'php artisan config:clear',
     'php artisan cache:clear',
-    'php artisan config:cache',
     'php artisan route:cache',
-    'php artisan view:cache',
     'php artisan migrate --force --no-interaction'
 ]
 
