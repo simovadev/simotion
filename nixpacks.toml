@@ -16,6 +16,8 @@ cmds = [
     'mkdir -p database storage/framework/sessions storage/framework/views storage/framework/cache storage/logs',
     'touch database/database.sqlite',
     'chmod -R 775 storage bootstrap/cache database',
+    'php artisan config:clear',
+    'php artisan cache:clear',
     'php artisan config:cache',
     'php artisan route:cache',
     'php artisan view:cache',
@@ -29,6 +31,8 @@ cmd = 'bash start.sh'
 APP_ENV = 'production'
 APP_DEBUG = 'false'
 APP_KEY = 'base64:9Llb/Ck1m/U2fpVmGJEtBar3JlIKkrSYl1G5FCphcBg='
+APP_URL = 'https://simovadev.com'
+ASSET_URL = 'https://simovadev.com'
 DB_CONNECTION = 'sqlite'
 SESSION_DRIVER = 'file'
 CACHE_STORE = 'file'
