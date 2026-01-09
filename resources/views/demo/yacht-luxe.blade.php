@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ODYSSÉE — Location de Yachts de Luxe</title>
+    <title>AZURE — Yachts de Prestige</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Nunito+Sans:wght@200;300;400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Outfit:wght@200;300;400;500&display=swap" rel="stylesheet">
     <style>
         * {
             margin: 0;
@@ -15,15 +15,17 @@
         }
 
         :root {
-            --deep-blue: #0A1929;
-            --navy: #0D2137;
-            --ocean: #1A3A5C;
-            --azure: #2E6B8A;
-            --silver: #A8BCC8;
-            --pearl: #E8EEF2;
-            --white: #FFFFFF;
-            --gold: #C9A962;
-            --gold-light: #DEC07A;
+            --abyss: #05080d;
+            --deep: #0a1019;
+            --ocean: #0f1a28;
+            --marine: #1a2d42;
+            --wave: #2a4a6a;
+            --foam: #7a9bb8;
+            --mist: #b8cde0;
+            --pearl: #e8f0f5;
+            --white: #ffffff;
+            --sand: #c4a35a;
+            --sand-glow: rgba(196, 163, 90, 0.2);
         }
 
         html {
@@ -31,18 +33,17 @@
         }
 
         body {
-            font-family: 'Nunito Sans', sans-serif;
-            background: var(--deep-blue);
-            color: var(--pearl);
+            font-family: 'Outfit', sans-serif;
+            background: var(--abyss);
+            color: var(--mist);
             overflow-x: hidden;
-            cursor: none;
         }
 
-        /* Preloader - Wave animation */
+        /* Preloader - Compass Animation */
         .preloader {
             position: fixed;
             inset: 0;
-            background: var(--deep-blue);
+            background: var(--abyss);
             z-index: 10000;
             display: flex;
             align-items: center;
@@ -50,83 +51,80 @@
             flex-direction: column;
         }
 
-        .preloader-waves {
-            width: 200px;
-            height: 60px;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .preloader-wave {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            width: 400%;
-            height: 100%;
-            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120'%3E%3Cpath fill='%23C9A962' d='M0,60 C200,120 400,0 600,60 C800,120 1000,0 1200,60 L1200,120 L0,120 Z'/%3E%3C/svg%3E") repeat-x;
-            background-size: 25% 100%;
-            animation: wave 3s linear infinite;
-            opacity: 0.3;
-        }
-
-        .preloader-wave:nth-child(2) {
-            animation-delay: -0.5s;
-            opacity: 0.5;
-        }
-
-        .preloader-wave:nth-child(3) {
-            animation-delay: -1s;
-            opacity: 0.7;
-        }
-
-        @keyframes wave {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-25%); }
-        }
-
-        .preloader-text {
-            font-family: 'Italiana', serif;
-            font-size: 2rem;
-            letter-spacing: 0.5em;
-            color: var(--gold);
-            margin-top: 2rem;
-        }
-
-        /* Custom Cursor - Anchor style */
-        .cursor-anchor {
-            width: 50px;
-            height: 50px;
-            border: 1px solid var(--gold);
+        .preloader-compass {
+            width: 120px;
+            height: 120px;
+            border: 2px solid var(--sand);
             border-radius: 50%;
-            position: fixed;
-            pointer-events: none;
-            z-index: 9999;
+            position: relative;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 0.8rem;
-            color: var(--gold);
-            transition: transform 0.3s ease, background 0.3s ease;
         }
 
-        .cursor-anchor.active {
-            transform: scale(1.3);
-            background: rgba(201, 169, 98, 0.1);
+        .preloader-compass::before {
+            content: '';
+            position: absolute;
+            width: 60px;
+            height: 4px;
+            background: linear-gradient(90deg, var(--sand) 50%, var(--marine) 50%);
+            animation: compassSpin 3s ease-in-out infinite;
         }
 
-        .cursor-trail {
-            width: 8px;
-            height: 8px;
-            background: var(--gold);
+        .preloader-compass::after {
+            content: '';
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: var(--sand);
             border-radius: 50%;
-            position: fixed;
-            pointer-events: none;
-            z-index: 9998;
-            opacity: 0.6;
         }
 
-        /* Header */
-        .header {
+        .compass-marks {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+
+        .compass-marks::before,
+        .compass-marks::after {
+            content: '';
+            position: absolute;
+            background: var(--foam);
+        }
+
+        .compass-marks::before {
+            width: 2px;
+            height: 10px;
+            top: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .compass-marks::after {
+            width: 10px;
+            height: 2px;
+            top: 50%;
+            right: 5px;
+            transform: translateY(-50%);
+        }
+
+        @keyframes compassSpin {
+            0%, 100% { transform: rotate(-30deg); }
+            50% { transform: rotate(30deg); }
+        }
+
+        .preloader-text {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.5rem;
+            letter-spacing: 0.6em;
+            color: var(--sand);
+            margin-top: 3rem;
+            text-transform: uppercase;
+        }
+
+        /* Navigation */
+        .nav {
             position: fixed;
             top: 0;
             left: 0;
@@ -136,94 +134,114 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background: linear-gradient(to bottom, var(--deep-blue), transparent);
+            transition: all 0.5s ease;
         }
 
-        .logo {
+        .nav.scrolled {
+            background: rgba(5, 8, 13, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 1.25rem 5rem;
+        }
+
+        .nav-logo {
             display: flex;
             align-items: center;
             gap: 1rem;
             text-decoration: none;
         }
 
-        .logo-icon {
-            font-size: 1.75rem;
-            color: var(--gold);
+        .nav-logo-icon {
+            width: 50px;
+            height: 50px;
+            position: relative;
         }
 
-        .logo-text {
-            font-family: 'Italiana', serif;
+        .nav-logo-icon svg {
+            width: 100%;
+            height: 100%;
+            fill: none;
+            stroke: var(--sand);
+            stroke-width: 1.5;
+        }
+
+        .nav-logo-text {
+            font-family: 'Cormorant Garamond', serif;
             font-size: 1.5rem;
-            letter-spacing: 0.3em;
+            letter-spacing: 0.4em;
             color: var(--white);
+            text-transform: uppercase;
         }
 
-        .header-nav {
+        .nav-links {
             display: flex;
-            gap: 3rem;
+            gap: 4rem;
         }
 
-        .header-nav a {
+        .nav-links a {
             font-size: 0.7rem;
             font-weight: 300;
             letter-spacing: 0.2em;
             text-transform: uppercase;
-            color: var(--silver);
+            color: var(--foam);
             text-decoration: none;
             position: relative;
             transition: color 0.3s ease;
         }
 
-        .header-nav a::after {
+        .nav-links a::before {
             content: '';
             position: absolute;
-            bottom: -5px;
-            left: 0;
-            width: 0;
-            height: 1px;
-            background: var(--gold);
-            transition: width 0.4s ease;
+            bottom: -8px;
+            left: 50%;
+            width: 4px;
+            height: 4px;
+            background: var(--sand);
+            border-radius: 50%;
+            transform: translateX(-50%) scale(0);
+            transition: transform 0.3s ease;
         }
 
-        .header-nav a:hover {
-            color: var(--gold);
+        .nav-links a:hover {
+            color: var(--sand);
         }
 
-        .header-nav a:hover::after {
-            width: 100%;
+        .nav-links a:hover::before {
+            transform: translateX(-50%) scale(1);
         }
 
-        .header-cta {
+        .nav-cta {
+            padding: 1rem 2.5rem;
             font-size: 0.65rem;
             font-weight: 400;
             letter-spacing: 0.2em;
             text-transform: uppercase;
-            padding: 1rem 2rem;
-            background: var(--gold);
-            color: var(--deep-blue);
+            background: transparent;
+            border: 1px solid var(--sand);
+            color: var(--sand);
             text-decoration: none;
-            transition: background 0.4s ease;
+            transition: all 0.4s ease;
         }
 
-        .header-cta:hover {
-            background: var(--gold-light);
+        .nav-cta:hover {
+            background: var(--sand);
+            color: var(--abyss);
         }
 
-        /* Hero */
+        /* Hero - Immersive Ocean */
         .hero {
             height: 100vh;
             position: relative;
             display: flex;
-            align-items: flex-end;
+            align-items: center;
             overflow: hidden;
         }
 
-        .hero-bg {
+        .hero-media {
             position: absolute;
             inset: 0;
         }
 
-        .hero-bg img {
+        .hero-media img {
             width: 100%;
             height: 100%;
             object-fit: cover;
@@ -232,145 +250,341 @@
         .hero-overlay {
             position: absolute;
             inset: 0;
-            background: linear-gradient(to top, var(--deep-blue) 0%, transparent 40%, rgba(10, 25, 41, 0.3) 100%);
+            background: linear-gradient(
+                135deg,
+                rgba(5, 8, 13, 0.8) 0%,
+                rgba(5, 8, 13, 0.4) 40%,
+                rgba(5, 8, 13, 0.6) 100%
+            );
+        }
+
+        .hero-waves {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 200px;
+            overflow: hidden;
+        }
+
+        .hero-wave {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 200%;
+            height: 100%;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120'%3E%3Cpath fill='%2305080d' d='M0,60 C200,100 400,20 600,60 C800,100 1000,20 1200,60 L1200,120 L0,120 Z'/%3E%3C/svg%3E") repeat-x;
+            background-size: 50% 100%;
+            animation: heroWave 8s linear infinite;
+        }
+
+        .hero-wave:nth-child(2) {
+            animation-delay: -2s;
+            opacity: 0.5;
+            animation-duration: 10s;
+        }
+
+        @keyframes heroWave {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
         }
 
         .hero-content {
             position: relative;
             z-index: 2;
-            padding: 0 5rem 8rem;
-            width: 100%;
+            padding: 0 5rem;
+            max-width: 800px;
         }
 
-        .hero-tag {
-            font-size: 0.65rem;
-            font-weight: 300;
-            letter-spacing: 0.5em;
-            text-transform: uppercase;
-            color: var(--gold);
-            margin-bottom: 2rem;
+        .hero-subtitle {
             display: flex;
             align-items: center;
             gap: 1.5rem;
+            font-size: 0.7rem;
+            font-weight: 300;
+            letter-spacing: 0.5em;
+            text-transform: uppercase;
+            color: var(--sand);
+            margin-bottom: 2rem;
             opacity: 0;
-            transform: translateY(20px);
+            transform: translateX(-30px);
         }
 
-        .hero-tag::before {
+        .hero-subtitle::before {
             content: '';
-            width: 50px;
+            width: 60px;
             height: 1px;
-            background: var(--gold);
+            background: var(--sand);
         }
 
         .hero-title {
-            font-family: 'Italiana', serif;
-            font-size: clamp(4rem, 10vw, 8rem);
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(3.5rem, 8vw, 6rem);
             font-weight: 400;
-            line-height: 1;
-            letter-spacing: 0.05em;
+            line-height: 1.1;
+            color: var(--white);
             margin-bottom: 2rem;
         }
 
-        .hero-title .line {
-            display: block;
-            overflow: hidden;
-        }
-
-        .hero-title .line span {
+        .hero-title .char {
             display: inline-block;
-            transform: translateY(100%);
+            transform: translateY(100px);
+            opacity: 0;
         }
 
-        .hero-bottom {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-            margin-top: 4rem;
+        .hero-title em {
+            font-style: italic;
+            color: var(--sand);
         }
 
         .hero-desc {
-            font-size: 1rem;
+            font-size: 1.1rem;
             font-weight: 300;
             line-height: 2;
-            color: var(--silver);
-            max-width: 400px;
+            color: var(--foam);
+            max-width: 500px;
+            margin-bottom: 3rem;
             opacity: 0;
             transform: translateY(30px);
         }
 
-        .hero-stats {
+        .hero-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1.25rem 3rem;
+            font-size: 0.7rem;
+            font-weight: 400;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            background: var(--sand);
+            color: var(--abyss);
+            text-decoration: none;
+            transition: all 0.4s ease;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        .hero-cta:hover {
+            background: var(--white);
+            transform: translateY(-3px);
+            box-shadow: 0 20px 40px rgba(196, 163, 90, 0.3);
+        }
+
+        .hero-cta svg {
+            width: 20px;
+            height: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        .hero-cta:hover svg {
+            transform: translateX(5px);
+        }
+
+        .hero-scroll {
+            position: absolute;
+            bottom: 4rem;
+            right: 5rem;
             display: flex;
-            gap: 4rem;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
             opacity: 0;
-            transform: translateY(30px);
         }
 
-        .hero-stat {
-            text-align: center;
-        }
-
-        .hero-stat-value {
-            font-family: 'Italiana', serif;
-            font-size: 3rem;
-            color: var(--gold);
-            line-height: 1;
-        }
-
-        .hero-stat-label {
+        .hero-scroll-text {
             font-size: 0.6rem;
             font-weight: 300;
             letter-spacing: 0.2em;
             text-transform: uppercase;
-            color: var(--silver);
-            margin-top: 0.5rem;
+            color: var(--foam);
+            writing-mode: vertical-rl;
         }
 
-        /* Fleet Section */
+        .hero-scroll-line {
+            width: 1px;
+            height: 80px;
+            background: linear-gradient(to bottom, var(--sand), transparent);
+            position: relative;
+        }
+
+        .hero-scroll-line::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 5px;
+            height: 5px;
+            background: var(--sand);
+            border-radius: 50%;
+            transform: translateX(-50%);
+            animation: scrollDot 2s ease-in-out infinite;
+        }
+
+        @keyframes scrollDot {
+            0%, 100% { top: 0; opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        /* About Section - Editorial Split */
+        .about {
+            padding: 12rem 5rem;
+            background: var(--deep);
+            position: relative;
+        }
+
+        .about-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8rem;
+            align-items: center;
+        }
+
+        .about-visual {
+            position: relative;
+        }
+
+        .about-image-main {
+            width: 100%;
+            aspect-ratio: 4/5;
+            overflow: hidden;
+        }
+
+        .about-image-main img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .about-image-accent {
+            position: absolute;
+            bottom: -3rem;
+            right: -3rem;
+            width: 200px;
+            height: 200px;
+            overflow: hidden;
+            border: 4px solid var(--deep);
+        }
+
+        .about-image-accent img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .about-badge {
+            position: absolute;
+            top: 2rem;
+            left: -2rem;
+            width: 120px;
+            height: 120px;
+            background: var(--sand);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--abyss);
+        }
+
+        .about-badge-value {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2.5rem;
+            font-weight: 600;
+            line-height: 1;
+        }
+
+        .about-badge-label {
+            font-size: 0.55rem;
+            font-weight: 400;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .about-content {
+            padding-left: 2rem;
+        }
+
+        .section-eyebrow {
+            font-size: 0.65rem;
+            font-weight: 400;
+            letter-spacing: 0.4em;
+            text-transform: uppercase;
+            color: var(--sand);
+            margin-bottom: 1.5rem;
+        }
+
+        .section-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(2.5rem, 4vw, 3.5rem);
+            font-weight: 400;
+            line-height: 1.2;
+            color: var(--white);
+            margin-bottom: 2rem;
+        }
+
+        .section-text {
+            font-size: 1rem;
+            font-weight: 300;
+            line-height: 2;
+            color: var(--foam);
+            margin-bottom: 2rem;
+        }
+
+        .about-features {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .about-feature {
+            padding-left: 1.5rem;
+            border-left: 2px solid var(--marine);
+        }
+
+        .about-feature-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.25rem;
+            color: var(--white);
+            margin-bottom: 0.5rem;
+        }
+
+        .about-feature-text {
+            font-size: 0.85rem;
+            font-weight: 300;
+            color: var(--foam);
+            line-height: 1.7;
+        }
+
+        /* Fleet Section - Showcase Cards */
         .fleet {
             padding: 10rem 5rem;
-            background: var(--navy);
-            position: relative;
+            background: var(--abyss);
         }
 
         .fleet-header {
             display: flex;
             justify-content: space-between;
             align-items: flex-end;
-            margin-bottom: 6rem;
+            margin-bottom: 5rem;
         }
 
-        .fleet-title-group {
+        .fleet-title-area {
             max-width: 500px;
         }
 
-        .section-label {
-            font-size: 0.6rem;
-            font-weight: 400;
-            letter-spacing: 0.4em;
-            text-transform: uppercase;
-            color: var(--gold);
-            margin-bottom: 1.5rem;
-        }
-
-        .section-title {
-            font-family: 'Italiana', serif;
-            font-size: clamp(2.5rem, 5vw, 4rem);
-            font-weight: 400;
-            letter-spacing: 0.02em;
-        }
-
-        .fleet-filter {
+        .fleet-categories {
             display: flex;
             gap: 2rem;
         }
 
-        .fleet-filter-btn {
-            font-size: 0.65rem;
+        .fleet-category {
+            font-size: 0.7rem;
             font-weight: 300;
             letter-spacing: 0.15em;
             text-transform: uppercase;
-            color: var(--silver);
+            color: var(--foam);
             background: transparent;
             border: none;
             padding: 0.5rem 0;
@@ -379,315 +593,301 @@
             transition: color 0.3s ease;
         }
 
-        .fleet-filter-btn.active,
-        .fleet-filter-btn:hover {
-            color: var(--gold);
+        .fleet-category.active,
+        .fleet-category:hover {
+            color: var(--sand);
         }
 
-        .fleet-filter-btn.active::after {
+        .fleet-category.active::after {
             content: '';
             position: absolute;
             bottom: 0;
             left: 0;
             width: 100%;
             height: 1px;
-            background: var(--gold);
+            background: var(--sand);
         }
 
-        .fleet-showcase {
-            display: flex;
-            gap: 3rem;
+        .fleet-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
         }
 
-        .fleet-main {
-            flex: 2;
+        .yacht-card {
+            background: var(--deep);
             position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.6s ease;
         }
 
-        .fleet-main-image {
+        .yacht-card:hover {
+            transform: translateY(-10px);
+        }
+
+        .yacht-image {
             width: 100%;
-            aspect-ratio: 16/9;
+            aspect-ratio: 4/3;
             overflow: hidden;
             position: relative;
         }
 
-        .fleet-main-image img {
+        .yacht-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: all 0.8s ease;
+        }
+
+        .yacht-card:hover .yacht-image img {
+            transform: scale(1.1);
+        }
+
+        .yacht-image-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, var(--deep), transparent 50%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .yacht-card:hover .yacht-image-overlay {
+            opacity: 1;
+        }
+
+        .yacht-info {
+            padding: 2rem;
+            border: 1px solid var(--marine);
+            border-top: none;
+        }
+
+        .yacht-type {
+            font-size: 0.6rem;
+            font-weight: 400;
+            letter-spacing: 0.25em;
+            text-transform: uppercase;
+            color: var(--sand);
+            margin-bottom: 0.75rem;
+        }
+
+        .yacht-name {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.75rem;
+            font-weight: 400;
+            color: var(--white);
+            margin-bottom: 1.5rem;
+        }
+
+        .yacht-specs {
+            display: flex;
+            justify-content: space-between;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--marine);
+        }
+
+        .yacht-spec {
+            text-align: center;
+        }
+
+        .yacht-spec-value {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.5rem;
+            color: var(--sand);
+            line-height: 1;
+        }
+
+        .yacht-spec-label {
+            font-size: 0.6rem;
+            font-weight: 300;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--foam);
+            margin-top: 0.25rem;
+        }
+
+        /* Destinations Section - Horizontal Scroll */
+        .destinations {
+            padding: 10rem 0;
+            background: var(--deep);
+            overflow: hidden;
+        }
+
+        .destinations-header {
+            text-align: center;
+            padding: 0 5rem;
+            margin-bottom: 5rem;
+        }
+
+        .destinations-track {
+            display: flex;
+            gap: 2rem;
+            padding: 0 5rem;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .destinations-track::-webkit-scrollbar {
+            display: none;
+        }
+
+        .destination-card {
+            flex: 0 0 400px;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .destination-image {
+            width: 100%;
+            aspect-ratio: 3/4;
+            overflow: hidden;
+        }
+
+        .destination-image img {
             width: 100%;
             height: 100%;
             object-fit: cover;
             transition: transform 0.8s ease;
         }
 
-        .fleet-main:hover .fleet-main-image img {
-            transform: scale(1.05);
+        .destination-card:hover .destination-image img {
+            transform: scale(1.1);
         }
 
-        .fleet-main-info {
+        .destination-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(5, 8, 13, 0.9) 0%, transparent 60%);
+        }
+
+        .destination-content {
             position: absolute;
             bottom: 0;
             left: 0;
             right: 0;
-            padding: 3rem;
-            background: linear-gradient(to top, var(--deep-blue), transparent);
+            padding: 2.5rem;
         }
 
-        .fleet-main-class {
-            font-size: 0.55rem;
+        .destination-region {
+            font-size: 0.6rem;
             font-weight: 400;
             letter-spacing: 0.3em;
             text-transform: uppercase;
-            color: var(--gold);
+            color: var(--sand);
             margin-bottom: 0.75rem;
         }
 
-        .fleet-main-name {
-            font-family: 'Italiana', serif;
-            font-size: 2.5rem;
-            margin-bottom: 1.5rem;
-        }
-
-        .fleet-main-specs {
-            display: flex;
-            gap: 3rem;
-        }
-
-        .fleet-main-spec {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            font-size: 0.75rem;
-            font-weight: 300;
-            color: var(--silver);
-        }
-
-        .fleet-main-spec-icon {
-            color: var(--gold);
-        }
-
-        .fleet-sidebar {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            gap: 2rem;
-        }
-
-        .fleet-sidebar-item {
-            background: var(--ocean);
-            padding: 2rem;
-            cursor: pointer;
-            transition: all 0.4s ease;
-            border-left: 3px solid transparent;
-        }
-
-        .fleet-sidebar-item:hover,
-        .fleet-sidebar-item.active {
-            border-color: var(--gold);
-            background: var(--azure);
-        }
-
-        .fleet-sidebar-class {
-            font-size: 0.5rem;
+        .destination-name {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2rem;
             font-weight: 400;
-            letter-spacing: 0.25em;
-            text-transform: uppercase;
-            color: var(--gold);
-            margin-bottom: 0.5rem;
-        }
-
-        .fleet-sidebar-name {
-            font-family: 'Italiana', serif;
-            font-size: 1.25rem;
+            color: var(--white);
             margin-bottom: 1rem;
         }
 
-        .fleet-sidebar-meta {
-            display: flex;
-            gap: 1.5rem;
-            font-size: 0.65rem;
+        .destination-excerpt {
+            font-size: 0.9rem;
             font-weight: 300;
-            color: var(--silver);
+            line-height: 1.8;
+            color: var(--foam);
         }
 
-        /* Destinations Section */
-        .destinations {
+        /* Experience Section - Features Grid */
+        .experience {
             padding: 10rem 5rem;
-            background: var(--deep-blue);
-            position: relative;
-            overflow: hidden;
+            background: var(--abyss);
         }
 
-        .destinations-bg-text {
+        .experience-header {
+            text-align: center;
+            margin-bottom: 6rem;
+        }
+
+        .experience-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0;
+        }
+
+        .experience-item {
+            padding: 3rem;
+            border: 1px solid var(--marine);
+            margin: -0.5px;
+            text-align: center;
+            transition: all 0.4s ease;
+            position: relative;
+        }
+
+        .experience-item::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--sand-glow);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .experience-item:hover::before {
+            opacity: 1;
+        }
+
+        .experience-item:hover {
+            border-color: var(--sand);
+            z-index: 1;
+        }
+
+        .experience-icon {
+            font-size: 3rem;
+            margin-bottom: 1.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .experience-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.25rem;
+            font-weight: 400;
+            color: var(--white);
+            margin-bottom: 1rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .experience-text {
+            font-size: 0.85rem;
+            font-weight: 300;
+            line-height: 1.8;
+            color: var(--foam);
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Contact Section - Elegant Form */
+        .contact {
+            padding: 10rem 5rem;
+            background: var(--deep);
+            position: relative;
+        }
+
+        .contact-bg-text {
             position: absolute;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            font-family: 'Italiana', serif;
-            font-size: clamp(15rem, 30vw, 40rem);
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(15rem, 25vw, 35rem);
+            font-style: italic;
             color: rgba(255, 255, 255, 0.02);
             white-space: nowrap;
             pointer-events: none;
         }
 
-        .destinations-header {
-            text-align: center;
-            margin-bottom: 6rem;
-            position: relative;
-            z-index: 2;
-        }
-
-        .destinations-carousel {
-            display: flex;
-            gap: 2rem;
-            overflow-x: auto;
-            padding-bottom: 2rem;
-            scrollbar-width: none;
-            position: relative;
-            z-index: 2;
-        }
-
-        .destinations-carousel::-webkit-scrollbar {
-            display: none;
-        }
-
-        .destination-card {
-            flex: 0 0 350px;
-            position: relative;
-            cursor: pointer;
-            overflow: hidden;
-        }
-
-        .destination-card-image {
-            width: 100%;
-            aspect-ratio: 3/4;
-            overflow: hidden;
-        }
-
-        .destination-card-image img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transition: transform 0.6s ease;
-        }
-
-        .destination-card:hover .destination-card-image img {
-            transform: scale(1.1);
-        }
-
-        .destination-card-overlay {
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(to top, var(--deep-blue) 0%, transparent 50%);
-        }
-
-        .destination-card-content {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            padding: 2rem;
-        }
-
-        .destination-card-region {
-            font-size: 0.55rem;
-            font-weight: 400;
-            letter-spacing: 0.3em;
-            text-transform: uppercase;
-            color: var(--gold);
-            margin-bottom: 0.5rem;
-        }
-
-        .destination-card-name {
-            font-family: 'Italiana', serif;
-            font-size: 1.75rem;
-            margin-bottom: 0.5rem;
-        }
-
-        .destination-card-desc {
-            font-size: 0.8rem;
-            font-weight: 300;
-            color: var(--silver);
-            line-height: 1.6;
-        }
-
-        /* Experience Section */
-        .experience {
-            padding: 10rem 5rem;
-            background: var(--navy);
-        }
-
-        .experience-container {
-            display: flex;
-            gap: 6rem;
-            align-items: center;
-        }
-
-        .experience-content {
-            flex: 1;
-        }
-
-        .experience-features {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 2rem;
-            margin-top: 4rem;
-        }
-
-        .experience-feature {
-            padding: 2rem;
-            background: var(--ocean);
-            border-left: 2px solid var(--gold);
-        }
-
-        .experience-feature-icon {
-            font-size: 2rem;
-            margin-bottom: 1rem;
-        }
-
-        .experience-feature-title {
-            font-family: 'Italiana', serif;
-            font-size: 1.1rem;
-            margin-bottom: 0.75rem;
-        }
-
-        .experience-feature-text {
-            font-size: 0.85rem;
-            font-weight: 300;
-            color: var(--silver);
-            line-height: 1.7;
-        }
-
-        .experience-image {
-            flex: 1;
-            position: relative;
-        }
-
-        .experience-image img {
-            width: 100%;
-            aspect-ratio: 3/4;
-            object-fit: cover;
-        }
-
-        .experience-image::before {
-            content: '';
-            position: absolute;
-            top: 30px;
-            left: 30px;
-            right: -30px;
-            bottom: -30px;
-            border: 1px solid var(--gold);
-            z-index: -1;
-        }
-
-        /* Contact Section */
-        .contact {
-            padding: 10rem 5rem;
-            background: var(--deep-blue);
-            position: relative;
-        }
-
         .contact-container {
             max-width: 900px;
             margin: 0 auto;
+            position: relative;
+            z-index: 1;
         }
 
         .contact-header {
@@ -696,19 +896,26 @@
         }
 
         .contact-title {
-            font-family: 'Italiana', serif;
-            font-size: clamp(2.5rem, 5vw, 4rem);
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(2.5rem, 4vw, 4rem);
             font-weight: 400;
+            color: var(--white);
             margin-bottom: 1rem;
         }
 
         .contact-subtitle {
             font-size: 1rem;
             font-weight: 300;
-            color: var(--silver);
+            color: var(--foam);
         }
 
         .contact-form {
+            background: var(--ocean);
+            padding: 4rem;
+            border: 1px solid var(--marine);
+        }
+
+        .form-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 2rem;
@@ -724,11 +931,11 @@
 
         .form-label {
             display: block;
-            font-size: 0.6rem;
+            font-size: 0.65rem;
             font-weight: 400;
             letter-spacing: 0.2em;
             text-transform: uppercase;
-            color: var(--gold);
+            color: var(--sand);
             margin-bottom: 0.75rem;
         }
 
@@ -737,12 +944,12 @@
         .form-textarea {
             width: 100%;
             padding: 1rem 0;
-            font-family: 'Nunito Sans', sans-serif;
+            font-family: 'Outfit', sans-serif;
             font-size: 0.95rem;
             font-weight: 300;
             background: transparent;
             border: none;
-            border-bottom: 1px solid var(--ocean);
+            border-bottom: 1px solid var(--marine);
             color: var(--pearl);
             transition: border-color 0.3s ease;
         }
@@ -752,24 +959,24 @@
         }
 
         .form-select option {
-            background: var(--navy);
+            background: var(--ocean);
             color: var(--pearl);
         }
 
         .form-input::placeholder,
         .form-textarea::placeholder {
-            color: var(--azure);
+            color: var(--wave);
         }
 
         .form-input:focus,
         .form-select:focus,
         .form-textarea:focus {
             outline: none;
-            border-color: var(--gold);
+            border-color: var(--sand);
         }
 
         .form-textarea {
-            min-height: 100px;
+            min-height: 120px;
             resize: none;
         }
 
@@ -781,27 +988,28 @@
 
         .form-submit button {
             padding: 1.25rem 4rem;
-            font-family: 'Nunito Sans', sans-serif;
-            font-size: 0.7rem;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.75rem;
             font-weight: 400;
             letter-spacing: 0.25em;
             text-transform: uppercase;
-            background: var(--gold);
-            color: var(--deep-blue);
+            background: var(--sand);
+            color: var(--abyss);
             border: none;
             cursor: pointer;
-            transition: background 0.4s ease;
+            transition: all 0.4s ease;
         }
 
         .form-submit button:hover {
-            background: var(--gold-light);
+            background: var(--white);
+            box-shadow: 0 10px 30px rgba(196, 163, 90, 0.3);
         }
 
         /* Footer */
         .footer {
             padding: 4rem 5rem;
-            background: var(--navy);
-            border-top: 1px solid var(--ocean);
+            background: var(--abyss);
+            border-top: 1px solid var(--marine);
         }
 
         .footer-content {
@@ -810,46 +1018,48 @@
             align-items: center;
         }
 
-        .footer-logo {
+        .footer-brand {
             display: flex;
             align-items: center;
             gap: 1rem;
         }
 
-        .footer-logo-icon {
-            font-size: 1.25rem;
-            color: var(--gold);
+        .footer-brand-icon {
+            font-size: 1.5rem;
+            color: var(--sand);
         }
 
-        .footer-logo-text {
-            font-family: 'Italiana', serif;
-            font-size: 1.1rem;
-            letter-spacing: 0.2em;
+        .footer-brand-text {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1rem;
+            letter-spacing: 0.3em;
+            color: var(--pearl);
+            text-transform: uppercase;
         }
 
         .footer-links {
             display: flex;
-            gap: 2.5rem;
+            gap: 3rem;
         }
 
         .footer-links a {
-            font-size: 0.65rem;
+            font-size: 0.7rem;
             font-weight: 300;
             letter-spacing: 0.1em;
             text-transform: uppercase;
-            color: var(--silver);
+            color: var(--foam);
             text-decoration: none;
             transition: color 0.3s ease;
         }
 
         .footer-links a:hover {
-            color: var(--gold);
+            color: var(--sand);
         }
 
         .footer-copy {
-            font-size: 0.6rem;
+            font-size: 0.65rem;
             font-weight: 300;
-            color: var(--azure);
+            color: var(--wave);
         }
 
         /* Demo Badge */
@@ -858,8 +1068,8 @@
             bottom: 2rem;
             right: 2rem;
             padding: 1rem 1.5rem;
-            background: var(--navy);
-            border: 1px solid var(--ocean);
+            background: var(--ocean);
+            border: 1px solid var(--marine);
             text-decoration: none;
             display: flex;
             align-items: center;
@@ -869,21 +1079,21 @@
         }
 
         .demo-badge:hover {
+            border-color: var(--sand);
             transform: translateY(-3px);
-            border-color: var(--gold);
         }
 
         .demo-badge-dot {
             width: 6px;
             height: 6px;
-            background: var(--gold);
+            background: var(--sand);
             border-radius: 50%;
             animation: pulse 2s infinite;
         }
 
         @keyframes pulse {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.5; transform: scale(1.2); }
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
         }
 
         .demo-badge-text {
@@ -891,7 +1101,7 @@
             font-weight: 300;
             letter-spacing: 0.1em;
             text-transform: uppercase;
-            color: var(--silver);
+            color: var(--foam);
         }
 
         .demo-badge-text strong {
@@ -900,29 +1110,53 @@
 
         /* Responsive */
         @media (max-width: 1200px) {
-            .header, .hero-content, .fleet, .destinations, .experience, .contact, .footer {
+            .nav, .hero-content, .about, .fleet, .experience, .contact, .footer {
                 padding-left: 3rem;
                 padding-right: 3rem;
+            }
+
+            .experience-grid {
+                grid-template-columns: repeat(2, 1fr);
             }
         }
 
         @media (max-width: 1024px) {
-            .header {
+            .nav {
                 padding: 1.5rem 2rem;
             }
 
-            .header-nav {
+            .nav-links {
                 display: none;
             }
 
             .hero-content {
-                padding: 0 2rem 6rem;
+                padding: 0 2rem;
             }
 
-            .hero-bottom {
-                flex-direction: column;
-                gap: 3rem;
-                align-items: flex-start;
+            .hero-scroll {
+                right: 2rem;
+            }
+
+            .about {
+                padding: 8rem 2rem;
+            }
+
+            .about-container {
+                grid-template-columns: 1fr;
+                gap: 4rem;
+            }
+
+            .about-image-accent {
+                display: none;
+            }
+
+            .about-badge {
+                left: 1rem;
+                top: 1rem;
+            }
+
+            .about-content {
+                padding-left: 0;
             }
 
             .fleet {
@@ -935,37 +1169,32 @@
                 gap: 2rem;
             }
 
-            .fleet-showcase {
-                flex-direction: column;
-            }
-
-            .fleet-sidebar {
-                flex-direction: row;
-                overflow-x: auto;
-            }
-
-            .fleet-sidebar-item {
-                flex: 0 0 250px;
+            .fleet-grid {
+                grid-template-columns: 1fr;
             }
 
             .destinations {
-                padding: 6rem 2rem;
+                padding: 6rem 0;
+            }
+
+            .destinations-header {
+                padding: 0 2rem;
+            }
+
+            .destinations-track {
+                padding: 0 2rem;
+            }
+
+            .destination-card {
+                flex: 0 0 320px;
             }
 
             .experience {
                 padding: 6rem 2rem;
             }
 
-            .experience-container {
-                flex-direction: column;
-            }
-
-            .experience-features {
+            .experience-grid {
                 grid-template-columns: 1fr;
-            }
-
-            .experience-image::before {
-                display: none;
             }
 
             .contact {
@@ -973,6 +1202,10 @@
             }
 
             .contact-form {
+                padding: 2rem;
+            }
+
+            .form-grid {
                 grid-template-columns: 1fr;
             }
 
@@ -985,27 +1218,19 @@
                 gap: 2rem;
                 text-align: center;
             }
-
-            .cursor-anchor, .cursor-trail {
-                display: none;
-            }
-
-            body {
-                cursor: auto;
-            }
         }
 
         @media (max-width: 640px) {
             .hero-title {
-                font-size: 3rem;
+                font-size: 2.5rem;
             }
 
-            .hero-stats {
-                gap: 2rem;
+            .hero-desc {
+                font-size: 1rem;
             }
 
-            .destination-card {
-                flex: 0 0 280px;
+            .about-features {
+                grid-template-columns: 1fr;
             }
         }
     </style>
@@ -1013,59 +1238,97 @@
 <body>
     <!-- Preloader -->
     <div class="preloader" id="preloader">
-        <div class="preloader-waves">
-            <div class="preloader-wave"></div>
-            <div class="preloader-wave"></div>
-            <div class="preloader-wave"></div>
+        <div class="preloader-compass">
+            <div class="compass-marks"></div>
         </div>
-        <div class="preloader-text">ODYSSÉE</div>
+        <div class="preloader-text">Azure</div>
     </div>
 
-    <!-- Custom Cursor -->
-    <div class="cursor-anchor">⚓</div>
-    <div class="cursor-trail"></div>
-
-    <!-- Header -->
-    <header class="header">
-        <a href="#" class="logo">
-            <span class="logo-icon">⛵</span>
-            <span class="logo-text">ODYSSÉE</span>
+    <!-- Navigation -->
+    <nav class="nav" id="nav">
+        <a href="#" class="nav-logo">
+            <div class="nav-logo-icon">
+                <svg viewBox="0 0 50 50">
+                    <path d="M25,5 L25,45 M15,15 L35,15 M10,25 L40,25" stroke-linecap="round"/>
+                    <circle cx="25" cy="25" r="20"/>
+                </svg>
+            </div>
+            <span class="nav-logo-text">Azure</span>
         </a>
-        <nav class="header-nav">
-            <a href="#fleet">Flotte</a>
+        <div class="nav-links">
+            <a href="#about">À propos</a>
+            <a href="#fleet">La flotte</a>
             <a href="#destinations">Destinations</a>
-            <a href="#experience">Expérience</a>
             <a href="#contact">Contact</a>
-        </nav>
-        <a href="#contact" class="header-cta">Réserver</a>
-    </header>
+        </div>
+        <a href="#contact" class="nav-cta">Réserver</a>
+    </nav>
 
     <!-- Hero -->
     <section class="hero">
-        <div class="hero-bg">
+        <div class="hero-media">
             <img src="https://images.unsplash.com/photo-1567899378494-47b22a2ae96a?w=1920&auto=format&fit=crop&q=80" alt="Yacht de luxe">
         </div>
         <div class="hero-overlay"></div>
+        <div class="hero-waves">
+            <div class="hero-wave"></div>
+            <div class="hero-wave"></div>
+        </div>
         <div class="hero-content">
-            <div class="hero-tag">Location de Yachts d'Exception</div>
+            <div class="hero-subtitle">Location de yachts d'exception</div>
             <h1 class="hero-title">
-                <span class="line"><span>Voguez vers</span></span>
-                <span class="line"><span>l'extraordinaire</span></span>
+                Naviguez vers<br>l'<em>extraordinaire</em>
             </h1>
-            <div class="hero-bottom">
-                <p class="hero-desc">Embarquez pour une expérience maritime unique à bord de nos yachts de prestige. Méditerranée, Caraïbes, destinations privées... Le monde vous appartient.</p>
-                <div class="hero-stats">
-                    <div class="hero-stat">
-                        <div class="hero-stat-value">35+</div>
-                        <div class="hero-stat-label">Yachts</div>
+            <p class="hero-desc">Découvrez les plus belles côtes du monde à bord de nos yachts de prestige. Une expérience maritime exclusive où chaque voyage devient une légende.</p>
+            <a href="#contact" class="hero-cta">
+                <span>Planifier votre croisière</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+            </a>
+        </div>
+        <div class="hero-scroll">
+            <span class="hero-scroll-text">Découvrir</span>
+            <div class="hero-scroll-line"></div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="about" id="about">
+        <div class="about-container">
+            <div class="about-visual">
+                <div class="about-image-main">
+                    <img src="https://images.unsplash.com/photo-1540946485063-a40da27545f8?w=800&auto=format&fit=crop&q=80" alt="Intérieur yacht">
+                </div>
+                <div class="about-image-accent">
+                    <img src="https://images.unsplash.com/photo-1569263979104-865ab7cd8d13?w=400&auto=format&fit=crop&q=80" alt="Détail yacht">
+                </div>
+                <div class="about-badge">
+                    <span class="about-badge-value">20+</span>
+                    <span class="about-badge-label">Années d'expertise</span>
+                </div>
+            </div>
+            <div class="about-content">
+                <span class="section-eyebrow">Notre histoire</span>
+                <h2 class="section-title">L'art de vivre sur l'eau depuis 2003</h2>
+                <p class="section-text">Azure est née d'une passion pour la mer et d'une exigence absolue d'excellence. Nous avons construit notre réputation sur une sélection rigoureuse des plus beaux yachts et un service irréprochable.</p>
+                <p class="section-text">De la Méditerranée aux Caraïbes, nos équipages d'exception vous guident vers des moments inoubliables, alliant intimité, luxe et découverte.</p>
+                <div class="about-features">
+                    <div class="about-feature">
+                        <h4 class="about-feature-title">Équipages d'élite</h4>
+                        <p class="about-feature-text">Capitaines expérimentés, chefs étoilés et personnel de bord dédié à votre confort.</p>
                     </div>
-                    <div class="hero-stat">
-                        <div class="hero-stat-value">120+</div>
-                        <div class="hero-stat-label">Destinations</div>
+                    <div class="about-feature">
+                        <h4 class="about-feature-title">Flotte premium</h4>
+                        <p class="about-feature-text">Yachts sélectionnés pour leur design, leur performance et leur confort exceptionnel.</p>
                     </div>
-                    <div class="hero-stat">
-                        <div class="hero-stat-value">15</div>
-                        <div class="hero-stat-label">Années</div>
+                    <div class="about-feature">
+                        <h4 class="about-feature-title">Sur mesure</h4>
+                        <p class="about-feature-text">Chaque itinéraire est personnalisé selon vos envies et vos rêves d'évasion.</p>
+                    </div>
+                    <div class="about-feature">
+                        <h4 class="about-feature-title">Disponibilité 24/7</h4>
+                        <p class="about-feature-text">Notre conciergerie répond à vos demandes à tout moment, où que vous soyez.</p>
                     </div>
                 </div>
             </div>
@@ -1075,123 +1338,153 @@
     <!-- Fleet Section -->
     <section class="fleet" id="fleet">
         <div class="fleet-header">
-            <div class="fleet-title-group">
-                <span class="section-label">Notre Flotte</span>
-                <h2 class="section-title">Des yachts d'exception pour chaque voyage</h2>
+            <div class="fleet-title-area">
+                <span class="section-eyebrow">Notre flotte</span>
+                <h2 class="section-title">Des yachts d'exception</h2>
             </div>
-            <div class="fleet-filter">
-                <button class="fleet-filter-btn active">Tous</button>
-                <button class="fleet-filter-btn">Motor Yacht</button>
-                <button class="fleet-filter-btn">Sailing</button>
-                <button class="fleet-filter-btn">Catamaran</button>
+            <div class="fleet-categories">
+                <button class="fleet-category active">Tous</button>
+                <button class="fleet-category">Motor Yacht</button>
+                <button class="fleet-category">Sailing</button>
+                <button class="fleet-category">Catamaran</button>
             </div>
         </div>
-        <div class="fleet-showcase">
-            <div class="fleet-main">
-                <div class="fleet-main-image">
-                    <img src="https://images.unsplash.com/photo-1605281317010-fe5ffe798166?w=1200&auto=format&fit=crop&q=80" alt="Sunseeker Predator">
+        <div class="fleet-grid">
+            <div class="yacht-card">
+                <div class="yacht-image">
+                    <img src="https://images.unsplash.com/photo-1605281317010-fe5ffe798166?w=800&auto=format&fit=crop&q=80" alt="Sunseeker Predator 74">
+                    <div class="yacht-image-overlay"></div>
                 </div>
-                <div class="fleet-main-info">
-                    <span class="fleet-main-class">Motor Yacht</span>
-                    <h3 class="fleet-main-name">Sunseeker Predator 74</h3>
-                    <div class="fleet-main-specs">
-                        <span class="fleet-main-spec"><span class="fleet-main-spec-icon">👥</span> 12 invités</span>
-                        <span class="fleet-main-spec"><span class="fleet-main-spec-icon">🛏</span> 4 cabines</span>
-                        <span class="fleet-main-spec"><span class="fleet-main-spec-icon">📏</span> 22m</span>
-                        <span class="fleet-main-spec"><span class="fleet-main-spec-icon">⚡</span> 38 noeuds</span>
+                <div class="yacht-info">
+                    <span class="yacht-type">Motor Yacht</span>
+                    <h3 class="yacht-name">Sunseeker Predator 74</h3>
+                    <div class="yacht-specs">
+                        <div class="yacht-spec">
+                            <div class="yacht-spec-value">22m</div>
+                            <div class="yacht-spec-label">Longueur</div>
+                        </div>
+                        <div class="yacht-spec">
+                            <div class="yacht-spec-value">12</div>
+                            <div class="yacht-spec-label">Invités</div>
+                        </div>
+                        <div class="yacht-spec">
+                            <div class="yacht-spec-value">4</div>
+                            <div class="yacht-spec-label">Cabines</div>
+                        </div>
                     </div>
                 </div>
             </div>
-            <div class="fleet-sidebar">
-                <div class="fleet-sidebar-item active">
-                    <span class="fleet-sidebar-class">Motor Yacht</span>
-                    <h4 class="fleet-sidebar-name">Sunseeker 74</h4>
-                    <div class="fleet-sidebar-meta">
-                        <span>12 invités</span>
-                        <span>22m</span>
+            <div class="yacht-card">
+                <div class="yacht-image">
+                    <img src="https://images.unsplash.com/photo-1559076294-ad5f5d5a5b57?w=800&auto=format&fit=crop&q=80" alt="Oyster 825">
+                    <div class="yacht-image-overlay"></div>
+                </div>
+                <div class="yacht-info">
+                    <span class="yacht-type">Sailing Yacht</span>
+                    <h3 class="yacht-name">Oyster 825</h3>
+                    <div class="yacht-specs">
+                        <div class="yacht-spec">
+                            <div class="yacht-spec-value">25m</div>
+                            <div class="yacht-spec-label">Longueur</div>
+                        </div>
+                        <div class="yacht-spec">
+                            <div class="yacht-spec-value">8</div>
+                            <div class="yacht-spec-label">Invités</div>
+                        </div>
+                        <div class="yacht-spec">
+                            <div class="yacht-spec-value">4</div>
+                            <div class="yacht-spec-label">Cabines</div>
+                        </div>
                     </div>
                 </div>
-                <div class="fleet-sidebar-item">
-                    <span class="fleet-sidebar-class">Sailing Yacht</span>
-                    <h4 class="fleet-sidebar-name">Oyster 825</h4>
-                    <div class="fleet-sidebar-meta">
-                        <span>8 invités</span>
-                        <span>25m</span>
-                    </div>
+            </div>
+            <div class="yacht-card">
+                <div class="yacht-image">
+                    <img src="https://images.unsplash.com/photo-1569263979104-865ab7cd8d13?w=800&auto=format&fit=crop&q=80" alt="Lagoon 620">
+                    <div class="yacht-image-overlay"></div>
                 </div>
-                <div class="fleet-sidebar-item">
-                    <span class="fleet-sidebar-class">Catamaran</span>
-                    <h4 class="fleet-sidebar-name">Lagoon 620</h4>
-                    <div class="fleet-sidebar-meta">
-                        <span>10 invités</span>
-                        <span>19m</span>
+                <div class="yacht-info">
+                    <span class="yacht-type">Catamaran</span>
+                    <h3 class="yacht-name">Lagoon 620</h3>
+                    <div class="yacht-specs">
+                        <div class="yacht-spec">
+                            <div class="yacht-spec-value">19m</div>
+                            <div class="yacht-spec-label">Longueur</div>
+                        </div>
+                        <div class="yacht-spec">
+                            <div class="yacht-spec-value">10</div>
+                            <div class="yacht-spec-label">Invités</div>
+                        </div>
+                        <div class="yacht-spec">
+                            <div class="yacht-spec-value">5</div>
+                            <div class="yacht-spec-label">Cabines</div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Destinations -->
+    <!-- Destinations Section -->
     <section class="destinations" id="destinations">
-        <div class="destinations-bg-text">ODYSSÉE</div>
         <div class="destinations-header">
-            <span class="section-label">Destinations</span>
-            <h2 class="section-title">Les plus beaux horizons vous attendent</h2>
+            <span class="section-eyebrow">Destinations</span>
+            <h2 class="section-title">Les plus beaux horizons</h2>
         </div>
-        <div class="destinations-carousel">
+        <div class="destinations-track">
             <div class="destination-card">
-                <div class="destination-card-image">
+                <div class="destination-image">
                     <img src="https://images.unsplash.com/photo-1533104816931-20fa691ff6ca?w=600&auto=format&fit=crop&q=80" alt="Côte d'Azur">
                 </div>
-                <div class="destination-card-overlay"></div>
-                <div class="destination-card-content">
-                    <span class="destination-card-region">France</span>
-                    <h3 class="destination-card-name">Côte d'Azur</h3>
-                    <p class="destination-card-desc">Saint-Tropez, Monaco, Cannes... Le glamour méditerranéen.</p>
+                <div class="destination-overlay"></div>
+                <div class="destination-content">
+                    <span class="destination-region">France</span>
+                    <h3 class="destination-name">Côte d'Azur</h3>
+                    <p class="destination-excerpt">De Saint-Tropez à Monaco, la Riviera française dans toute sa splendeur.</p>
                 </div>
             </div>
             <div class="destination-card">
-                <div class="destination-card-image">
-                    <img src="https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=600&auto=format&fit=crop&q=80" alt="Santorin">
+                <div class="destination-image">
+                    <img src="https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=600&auto=format&fit=crop&q=80" alt="Cyclades">
                 </div>
-                <div class="destination-card-overlay"></div>
-                <div class="destination-card-content">
-                    <span class="destination-card-region">Grèce</span>
-                    <h3 class="destination-card-name">Cyclades</h3>
-                    <p class="destination-card-desc">Santorin, Mykonos et les îles secrètes de la mer Égée.</p>
+                <div class="destination-overlay"></div>
+                <div class="destination-content">
+                    <span class="destination-region">Grèce</span>
+                    <h3 class="destination-name">Cyclades</h3>
+                    <p class="destination-excerpt">Santorin, Mykonos et les îles secrètes de la mer Égée.</p>
                 </div>
             </div>
             <div class="destination-card">
-                <div class="destination-card-image">
+                <div class="destination-image">
                     <img src="https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=600&auto=format&fit=crop&q=80" alt="Caraïbes">
                 </div>
-                <div class="destination-card-overlay"></div>
-                <div class="destination-card-content">
-                    <span class="destination-card-region">Caraïbes</span>
-                    <h3 class="destination-card-name">Antilles</h3>
-                    <p class="destination-card-desc">Eaux turquoises et plages de sable blanc paradisiaques.</p>
+                <div class="destination-overlay"></div>
+                <div class="destination-content">
+                    <span class="destination-region">Caraïbes</span>
+                    <h3 class="destination-name">Antilles</h3>
+                    <p class="destination-excerpt">Eaux turquoise et plages immaculées sous les tropiques.</p>
                 </div>
             </div>
             <div class="destination-card">
-                <div class="destination-card-image">
+                <div class="destination-image">
                     <img src="https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?w=600&auto=format&fit=crop&q=80" alt="Croatie">
                 </div>
-                <div class="destination-card-overlay"></div>
-                <div class="destination-card-content">
-                    <span class="destination-card-region">Croatie</span>
-                    <h3 class="destination-card-name">Dalmatie</h3>
-                    <p class="destination-card-desc">Les îles préservées de l'Adriatique et Dubrovnik.</p>
+                <div class="destination-overlay"></div>
+                <div class="destination-content">
+                    <span class="destination-region">Croatie</span>
+                    <h3 class="destination-name">Dalmatie</h3>
+                    <p class="destination-excerpt">Les îles préservées de l'Adriatique et Dubrovnik.</p>
                 </div>
             </div>
             <div class="destination-card">
-                <div class="destination-card-image">
+                <div class="destination-image">
                     <img src="https://images.unsplash.com/photo-1514282401047-d79a71a590e8?w=600&auto=format&fit=crop&q=80" alt="Maldives">
                 </div>
-                <div class="destination-card-overlay"></div>
-                <div class="destination-card-content">
-                    <span class="destination-card-region">Océan Indien</span>
-                    <h3 class="destination-card-name">Maldives</h3>
-                    <p class="destination-card-desc">L'ultime évasion au cœur d'un lagon cristallin.</p>
+                <div class="destination-overlay"></div>
+                <div class="destination-content">
+                    <span class="destination-region">Océan Indien</span>
+                    <h3 class="destination-name">Maldives</h3>
+                    <p class="destination-excerpt">L'ultime évasion au cœur d'un lagon cristallin.</p>
                 </div>
             </div>
         </div>
@@ -1199,91 +1492,89 @@
 
     <!-- Experience Section -->
     <section class="experience" id="experience">
-        <div class="experience-container">
-            <div class="experience-content">
-                <span class="section-label">L'Expérience Odyssée</span>
-                <h2 class="section-title">Chaque détail compte</h2>
-                <div class="experience-features">
-                    <div class="experience-feature">
-                        <div class="experience-feature-icon">👨‍✈️</div>
-                        <h4 class="experience-feature-title">Équipage professionnel</h4>
-                        <p class="experience-feature-text">Capitaine expérimenté, chef étoilé et hôtesses dédiées à votre confort.</p>
-                    </div>
-                    <div class="experience-feature">
-                        <div class="experience-feature-icon">🍽️</div>
-                        <h4 class="experience-feature-title">Gastronomie à bord</h4>
-                        <p class="experience-feature-text">Menus personnalisés, cave d'exception et service de majordome.</p>
-                    </div>
-                    <div class="experience-feature">
-                        <div class="experience-feature-icon">🏄</div>
-                        <h4 class="experience-feature-title">Water toys</h4>
-                        <p class="experience-feature-text">Jet-ski, paddle, plongée, seabob et tender pour vos excursions.</p>
-                    </div>
-                    <div class="experience-feature">
-                        <div class="experience-feature-icon">🛎️</div>
-                        <h4 class="experience-feature-title">Conciergerie 24/7</h4>
-                        <p class="experience-feature-text">Réservations restaurants, hélicoptères, événements privés sur mesure.</p>
-                    </div>
-                </div>
+        <div class="experience-header">
+            <span class="section-eyebrow">L'expérience Azure</span>
+            <h2 class="section-title">Chaque détail compte</h2>
+        </div>
+        <div class="experience-grid">
+            <div class="experience-item">
+                <div class="experience-icon">⚓</div>
+                <h4 class="experience-title">Équipage expert</h4>
+                <p class="experience-text">Capitaine chevronné et personnel de bord formé aux plus hauts standards.</p>
             </div>
-            <div class="experience-image">
-                <img src="https://images.unsplash.com/photo-1599640842225-85d111c60e6b?w=800&auto=format&fit=crop&q=80" alt="Intérieur yacht">
+            <div class="experience-item">
+                <div class="experience-icon">🍽</div>
+                <h4 class="experience-title">Chef privé</h4>
+                <p class="experience-text">Gastronomie raffinée préparée selon vos goûts et préférences.</p>
+            </div>
+            <div class="experience-item">
+                <div class="experience-icon">🏊</div>
+                <h4 class="experience-title">Water toys</h4>
+                <p class="experience-text">Jet-ski, paddle, plongée, seabob et tender pour vos excursions.</p>
+            </div>
+            <div class="experience-item">
+                <div class="experience-icon">🛎</div>
+                <h4 class="experience-title">Conciergerie</h4>
+                <p class="experience-text">Réservations restaurants, hélicoptères, événements sur mesure.</p>
             </div>
         </div>
     </section>
 
     <!-- Contact Section -->
     <section class="contact" id="contact">
+        <div class="contact-bg-text">Azure</div>
         <div class="contact-container">
             <div class="contact-header">
-                <span class="section-label">Réservation</span>
+                <span class="section-eyebrow">Réservation</span>
                 <h2 class="contact-title">Planifiez votre croisière</h2>
                 <p class="contact-subtitle">Notre équipe vous répond sous 24 heures</p>
             </div>
             <form class="contact-form">
-                <div class="form-group">
-                    <label class="form-label">Nom complet</label>
-                    <input type="text" class="form-input" placeholder="Votre nom">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Email</label>
-                    <input type="email" class="form-input" placeholder="votre@email.com">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Destination souhaitée</label>
-                    <select class="form-select">
-                        <option value="">Sélectionnez</option>
-                        <option value="cote-azur">Côte d'Azur</option>
-                        <option value="cyclades">Cyclades</option>
-                        <option value="caraibes">Caraïbes</option>
-                        <option value="croatie">Croatie</option>
-                        <option value="maldives">Maldives</option>
-                        <option value="autre">Autre destination</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Type de yacht</label>
-                    <select class="form-select">
-                        <option value="">Sélectionnez</option>
-                        <option value="motor">Motor Yacht</option>
-                        <option value="sailing">Sailing Yacht</option>
-                        <option value="catamaran">Catamaran</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Nombre d'invités</label>
-                    <input type="text" class="form-input" placeholder="Nombre de personnes">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Dates souhaitées</label>
-                    <input type="text" class="form-input" placeholder="Du ... au ...">
-                </div>
-                <div class="form-group full">
-                    <label class="form-label">Vos souhaits particuliers</label>
-                    <textarea class="form-textarea" placeholder="Décrivez votre croisière idéale..."></textarea>
-                </div>
-                <div class="form-submit">
-                    <button type="submit">Demander un devis</button>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label">Nom complet</label>
+                        <input type="text" class="form-input" placeholder="Votre nom">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-input" placeholder="votre@email.com">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Destination souhaitée</label>
+                        <select class="form-select">
+                            <option value="">Sélectionnez</option>
+                            <option value="cote-azur">Côte d'Azur</option>
+                            <option value="cyclades">Cyclades</option>
+                            <option value="caraibes">Caraïbes</option>
+                            <option value="croatie">Croatie</option>
+                            <option value="maldives">Maldives</option>
+                            <option value="autre">Autre destination</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Type de yacht</label>
+                        <select class="form-select">
+                            <option value="">Sélectionnez</option>
+                            <option value="motor">Motor Yacht</option>
+                            <option value="sailing">Sailing Yacht</option>
+                            <option value="catamaran">Catamaran</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Nombre d'invités</label>
+                        <input type="text" class="form-input" placeholder="Nombre de personnes">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Dates souhaitées</label>
+                        <input type="text" class="form-input" placeholder="Du ... au ...">
+                    </div>
+                    <div class="form-group full">
+                        <label class="form-label">Vos souhaits particuliers</label>
+                        <textarea class="form-textarea" placeholder="Décrivez votre croisière idéale..."></textarea>
+                    </div>
+                    <div class="form-submit">
+                        <button type="submit">Demander un devis</button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -1292,17 +1583,17 @@
     <!-- Footer -->
     <footer class="footer">
         <div class="footer-content">
-            <div class="footer-logo">
-                <span class="footer-logo-icon">⛵</span>
-                <span class="footer-logo-text">ODYSSÉE</span>
+            <div class="footer-brand">
+                <span class="footer-brand-icon">⛵</span>
+                <span class="footer-brand-text">Azure</span>
             </div>
             <div class="footer-links">
-                <a href="#fleet">Flotte</a>
+                <a href="#about">À propos</a>
+                <a href="#fleet">La flotte</a>
                 <a href="#destinations">Destinations</a>
-                <a href="#experience">Expérience</a>
                 <a href="#contact">Contact</a>
             </div>
-            <span class="footer-copy">© 2024 ODYSSÉE — Yachts de Prestige</span>
+            <span class="footer-copy">© 2024 AZURE — Yachts de Prestige</span>
         </div>
     </footer>
 
@@ -1314,9 +1605,8 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollToPlugin.min.js"></script>
     <script>
-        gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
+        gsap.registerPlugin(ScrollTrigger);
 
         // Preloader
         gsap.to('.preloader', {
@@ -1326,115 +1616,195 @@
             ease: 'power2.out',
             onComplete: () => {
                 document.querySelector('.preloader').style.display = 'none';
-                initPage();
+                initAnimations();
             }
         });
 
-        // Custom cursor
-        const cursorAnchor = document.querySelector('.cursor-anchor');
-        const cursorTrail = document.querySelector('.cursor-trail');
-        let mouseX = 0, mouseY = 0;
-        let anchorX = 0, anchorY = 0;
-        let trailX = 0, trailY = 0;
-
-        document.addEventListener('mousemove', (e) => {
-            mouseX = e.clientX;
-            mouseY = e.clientY;
+        // Nav scroll
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('nav');
+            if (window.scrollY > 100) {
+                nav.classList.add('scrolled');
+            } else {
+                nav.classList.remove('scrolled');
+            }
         });
 
-        gsap.ticker.add(() => {
-            anchorX += (mouseX - anchorX) * 0.12;
-            anchorY += (mouseY - anchorY) * 0.12;
-            trailX += (mouseX - trailX) * 0.08;
-            trailY += (mouseY - trailY) * 0.08;
-
-            gsap.set(cursorAnchor, { x: anchorX - 25, y: anchorY - 25 });
-            gsap.set(cursorTrail, { x: trailX - 4, y: trailY - 4 });
-        });
-
-        document.querySelectorAll('a, button, .fleet-main, .fleet-sidebar-item, .destination-card').forEach(el => {
-            el.addEventListener('mouseenter', () => cursorAnchor.classList.add('active'));
-            el.addEventListener('mouseleave', () => cursorAnchor.classList.remove('active'));
-        });
-
-        function initPage() {
-            gsap.to('.hero-tag', { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' });
-            gsap.to('.hero-title .line span', { y: 0, duration: 1.2, stagger: 0.12, ease: 'power4.out', delay: 0.2 });
-            gsap.to('.hero-desc', { opacity: 1, y: 0, duration: 0.8, delay: 0.7, ease: 'power3.out' });
-            gsap.to('.hero-stats', { opacity: 1, y: 0, duration: 0.8, delay: 0.9, ease: 'power3.out' });
-
-            // Hero parallax
-            gsap.to('.hero-bg img', {
-                scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 1 },
-                y: 150, scale: 1.1
+        function initAnimations() {
+            // Hero animations
+            gsap.to('.hero-subtitle', {
+                opacity: 1,
+                x: 0,
+                duration: 1,
+                ease: 'power3.out'
             });
 
-            // Fleet
+            gsap.to('.hero-title', {
+                opacity: 1,
+                duration: 0.1,
+                onComplete: () => {
+                    gsap.to('.hero-title', {
+                        y: 0,
+                        duration: 1.2,
+                        ease: 'power4.out',
+                        delay: 0.2
+                    });
+                }
+            });
+
+            gsap.to('.hero-desc', {
+                opacity: 1,
+                y: 0,
+                duration: 1,
+                delay: 0.6,
+                ease: 'power3.out'
+            });
+
+            gsap.to('.hero-cta', {
+                opacity: 1,
+                y: 0,
+                duration: 1,
+                delay: 0.8,
+                ease: 'power3.out'
+            });
+
+            gsap.to('.hero-scroll', {
+                opacity: 1,
+                duration: 0.8,
+                delay: 1.2
+            });
+
+            // About section
+            gsap.from('.about-visual', {
+                scrollTrigger: {
+                    trigger: '.about',
+                    start: 'top 60%'
+                },
+                opacity: 0,
+                x: -50,
+                duration: 1.2,
+                ease: 'power3.out'
+            });
+
+            gsap.from('.about-content > *', {
+                scrollTrigger: {
+                    trigger: '.about-content',
+                    start: 'top 70%'
+                },
+                opacity: 0,
+                y: 40,
+                duration: 1,
+                stagger: 0.15,
+                ease: 'power3.out'
+            });
+
+            // Fleet section
             gsap.from('.fleet-header > *', {
-                scrollTrigger: { trigger: '.fleet', start: 'top 70%' },
-                opacity: 0, y: 50, duration: 1, stagger: 0.15, ease: 'power3.out'
+                scrollTrigger: {
+                    trigger: '.fleet',
+                    start: 'top 70%'
+                },
+                opacity: 0,
+                y: 40,
+                duration: 1,
+                stagger: 0.15,
+                ease: 'power3.out'
             });
 
-            gsap.from('.fleet-main', {
-                scrollTrigger: { trigger: '.fleet-showcase', start: 'top 80%' },
-                opacity: 0, x: -80, duration: 1.2, ease: 'power3.out'
+            gsap.from('.yacht-card', {
+                scrollTrigger: {
+                    trigger: '.fleet-grid',
+                    start: 'top 80%'
+                },
+                opacity: 0,
+                y: 60,
+                duration: 0.8,
+                stagger: 0.15,
+                ease: 'power3.out'
             });
 
-            gsap.from('.fleet-sidebar-item', {
-                scrollTrigger: { trigger: '.fleet-sidebar', start: 'top 80%' },
-                opacity: 0, x: 50, duration: 0.8, stagger: 0.15, ease: 'power3.out'
-            });
-
-            // Destinations
+            // Destinations section
             gsap.from('.destinations-header > *', {
-                scrollTrigger: { trigger: '.destinations', start: 'top 70%' },
-                opacity: 0, y: 50, duration: 1, stagger: 0.15, ease: 'power3.out'
+                scrollTrigger: {
+                    trigger: '.destinations',
+                    start: 'top 70%'
+                },
+                opacity: 0,
+                y: 40,
+                duration: 1,
+                stagger: 0.15,
+                ease: 'power3.out'
             });
 
             gsap.from('.destination-card', {
-                scrollTrigger: { trigger: '.destinations-carousel', start: 'top 80%' },
-                opacity: 0, y: 60, duration: 0.8, stagger: 0.12, ease: 'power3.out'
+                scrollTrigger: {
+                    trigger: '.destinations-track',
+                    start: 'top 80%'
+                },
+                opacity: 0,
+                y: 60,
+                duration: 0.8,
+                stagger: 0.12,
+                ease: 'power3.out'
             });
 
-            gsap.to('.destinations-bg-text', {
-                scrollTrigger: { trigger: '.destinations', start: 'top bottom', end: 'bottom top', scrub: 1 },
-                x: -150
+            // Experience section
+            gsap.from('.experience-header > *', {
+                scrollTrigger: {
+                    trigger: '.experience',
+                    start: 'top 70%'
+                },
+                opacity: 0,
+                y: 40,
+                duration: 1,
+                stagger: 0.15,
+                ease: 'power3.out'
             });
 
-            // Experience
-            gsap.from('.experience-content > *', {
-                scrollTrigger: { trigger: '.experience', start: 'top 70%' },
-                opacity: 0, x: -50, duration: 1, stagger: 0.2, ease: 'power3.out'
+            gsap.from('.experience-item', {
+                scrollTrigger: {
+                    trigger: '.experience-grid',
+                    start: 'top 80%'
+                },
+                opacity: 0,
+                scale: 0.9,
+                duration: 0.8,
+                stagger: 0.1,
+                ease: 'power3.out'
             });
 
-            gsap.from('.experience-feature', {
-                scrollTrigger: { trigger: '.experience-features', start: 'top 80%' },
-                opacity: 0, y: 40, duration: 0.8, stagger: 0.12, ease: 'power3.out'
-            });
-
-            gsap.from('.experience-image', {
-                scrollTrigger: { trigger: '.experience', start: 'top 70%' },
-                opacity: 0, x: 50, duration: 1.2, ease: 'power3.out'
-            });
-
-            // Contact
+            // Contact section
             gsap.from('.contact-header > *', {
-                scrollTrigger: { trigger: '.contact', start: 'top 70%' },
-                opacity: 0, y: 40, duration: 1, stagger: 0.15, ease: 'power3.out'
+                scrollTrigger: {
+                    trigger: '.contact',
+                    start: 'top 70%'
+                },
+                opacity: 0,
+                y: 40,
+                duration: 1,
+                stagger: 0.15,
+                ease: 'power3.out'
             });
 
-            gsap.from('.contact-form .form-group', {
-                scrollTrigger: { trigger: '.contact-form', start: 'top 80%' },
-                opacity: 0, y: 30, duration: 0.8, stagger: 0.08, ease: 'power3.out'
+            gsap.from('.contact-form', {
+                scrollTrigger: {
+                    trigger: '.contact-form',
+                    start: 'top 80%'
+                },
+                opacity: 0,
+                y: 40,
+                duration: 1,
+                ease: 'power3.out'
             });
         }
 
+        // Smooth scroll
         document.querySelectorAll('a[href^="#"]').forEach(anchor => {
             anchor.addEventListener('click', function(e) {
                 e.preventDefault();
                 const target = document.querySelector(this.getAttribute('href'));
                 if (target) {
-                    gsap.to(window, { duration: 1, scrollTo: target, ease: 'power3.inOut' });
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
             });
         });

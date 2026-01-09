@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ÉLITE DRIVER — Chauffeur Privé VTC</title>
+    <title>NOIR — Chauffeur Privé d'Élite</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Poppins:wght@200;300;400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         * {
             margin: 0;
@@ -15,15 +15,17 @@
         }
 
         :root {
-            --black: #0A0A0A;
-            --charcoal: #1A1A1A;
-            --dark-gray: #2D2D2D;
-            --gray: #666666;
+            --black: #000000;
+            --carbon: #080808;
+            --graphite: #111111;
+            --charcoal: #1a1a1a;
+            --smoke: #2a2a2a;
+            --ash: #666666;
             --silver: #999999;
-            --platinum: #E5E5E5;
-            --white: #FFFFFF;
-            --gold: #C9A227;
-            --gold-light: #DEB841;
+            --pearl: #cccccc;
+            --white: #ffffff;
+            --crimson: #c41e3a;
+            --crimson-glow: rgba(196, 30, 58, 0.2);
         }
 
         html {
@@ -31,14 +33,13 @@
         }
 
         body {
-            font-family: 'Poppins', sans-serif;
+            font-family: 'Syne', sans-serif;
             background: var(--black);
-            color: var(--platinum);
+            color: var(--pearl);
             overflow-x: hidden;
-            cursor: none;
         }
 
-        /* Preloader - Speedometer style */
+        /* Preloader - Speedometer */
         .preloader {
             position: fixed;
             inset: 0;
@@ -50,171 +51,216 @@
             flex-direction: column;
         }
 
-        .preloader-dial {
-            width: 120px;
-            height: 60px;
-            border: 2px solid var(--gold);
-            border-bottom: none;
-            border-radius: 120px 120px 0 0;
+        .speedometer {
+            width: 140px;
+            height: 140px;
             position: relative;
-            overflow: hidden;
         }
 
-        .preloader-needle {
+        .speedometer-ring {
+            width: 100%;
+            height: 100%;
+            border: 2px solid var(--charcoal);
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .speedometer-ring::before {
+            content: '';
             position: absolute;
-            bottom: 0;
+            top: 50%;
             left: 50%;
-            width: 2px;
-            height: 50px;
-            background: var(--gold);
-            transform-origin: bottom center;
-            animation: needleSweep 1.5s ease-in-out infinite;
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--crimson), transparent);
+            transform-origin: left center;
+            animation: speedoNeedle 2s ease-in-out infinite;
         }
 
-        @keyframes needleSweep {
-            0% { transform: translateX(-50%) rotate(-70deg); }
-            50% { transform: translateX(-50%) rotate(70deg); }
-            100% { transform: translateX(-50%) rotate(-70deg); }
+        .speedometer-ring::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 12px;
+            height: 12px;
+            background: var(--crimson);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 20px var(--crimson);
+        }
+
+        @keyframes speedoNeedle {
+            0%, 100% { transform: rotate(-45deg); }
+            50% { transform: rotate(45deg); }
         }
 
         .preloader-text {
-            font-family: 'Cormorant Garamond', serif;
+            font-family: 'Libre Baskerville', serif;
             font-size: 1.5rem;
             letter-spacing: 0.5em;
-            color: var(--gold);
-            margin-top: 2rem;
-        }
-
-        /* Custom Cursor */
-        .cursor-circle {
-            width: 50px;
-            height: 50px;
-            border: 1px solid var(--gold);
-            border-radius: 50%;
-            position: fixed;
-            pointer-events: none;
-            z-index: 9999;
-            transition: transform 0.3s ease, border-width 0.3s ease;
-        }
-
-        .cursor-circle.active {
-            transform: scale(0.6);
-            border-width: 2px;
-            background: rgba(201, 162, 39, 0.1);
-        }
-
-        .cursor-dot {
-            width: 5px;
-            height: 5px;
-            background: var(--gold);
-            border-radius: 50%;
-            position: fixed;
-            pointer-events: none;
-            z-index: 10000;
-        }
-
-        /* Header */
-        .header {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 100;
-            padding: 2rem 5rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: linear-gradient(to bottom, var(--black), transparent);
-        }
-
-        .logo {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            text-decoration: none;
-        }
-
-        .logo-emblem {
-            width: 45px;
-            height: 45px;
-            border: 1px solid var(--gold);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 1.25rem;
-            color: var(--gold);
-        }
-
-        .logo-text {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 1.1rem;
-            font-weight: 500;
-            letter-spacing: 0.3em;
             color: var(--white);
+            margin-top: 3rem;
+            text-transform: uppercase;
         }
 
-        .logo-text span {
-            display: block;
-            font-size: 0.55rem;
-            font-weight: 300;
-            letter-spacing: 0.5em;
-            color: var(--gold);
-            margin-top: 2px;
-        }
-
-        .header-nav {
+        /* Navigation - Vertical Side */
+        .nav {
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 80px;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(20px);
+            z-index: 100;
             display: flex;
-            gap: 3rem;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 2rem 0;
+            border-right: 1px solid var(--charcoal);
         }
 
-        .header-nav a {
-            font-size: 0.7rem;
-            font-weight: 300;
+        .nav-logo {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            font-family: 'Libre Baskerville', serif;
+            font-size: 1rem;
+            letter-spacing: 0.4em;
+            color: var(--white);
+            text-decoration: none;
+            text-transform: uppercase;
+        }
+
+        .nav-links {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            font-size: 0.65rem;
             letter-spacing: 0.15em;
             text-transform: uppercase;
-            color: var(--silver);
+            color: var(--ash);
             text-decoration: none;
-            transition: color 0.3s ease;
+            transition: color 0.3s;
+            position: relative;
         }
 
-        .header-nav a:hover {
-            color: var(--gold);
-        }
-
-        .header-phone {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            text-decoration: none;
-        }
-
-        .header-phone-icon {
-            width: 40px;
-            height: 40px;
-            border: 1px solid var(--gold);
+        .nav-links a::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            bottom: -10px;
+            width: 4px;
+            height: 4px;
+            background: var(--crimson);
             border-radius: 50%;
+            transform: translateX(-50%) scale(0);
+            transition: transform 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: var(--white);
+        }
+
+        .nav-links a:hover::before {
+            transform: translateX(-50%) scale(1);
+        }
+
+        .nav-cta {
+            width: 50px;
+            height: 50px;
+            border: 1px solid var(--crimson);
             display: flex;
             align-items: center;
             justify-content: center;
-            color: var(--gold);
-            font-size: 0.9rem;
+            color: var(--crimson);
+            text-decoration: none;
+            font-size: 1.2rem;
+            transition: all 0.4s;
         }
 
-        .header-phone-text {
-            font-size: 0.9rem;
-            font-weight: 400;
+        .nav-cta:hover {
+            background: var(--crimson);
             color: var(--white);
-            letter-spacing: 0.05em;
         }
 
-        /* Hero */
+        /* Top Bar */
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 80px;
+            right: 0;
+            height: 60px;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(20px);
+            z-index: 99;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 0 3rem;
+            gap: 3rem;
+            border-bottom: 1px solid var(--charcoal);
+        }
+
+        .top-bar-phone {
+            font-size: 0.85rem;
+            color: var(--pearl);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .top-bar-phone::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: var(--crimson);
+            border-radius: 50%;
+            animation: phonePulse 2s infinite;
+        }
+
+        @keyframes phonePulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        .top-bar-btn {
+            padding: 0.75rem 2rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            background: var(--crimson);
+            color: var(--white);
+            text-decoration: none;
+            transition: all 0.4s;
+        }
+
+        .top-bar-btn:hover {
+            background: var(--white);
+            color: var(--black);
+        }
+
+        /* Main Content Wrapper */
+        .main-content {
+            margin-left: 80px;
+        }
+
+        /* Hero - Full Screen Dramatic */
         .hero {
             height: 100vh;
             position: relative;
-            display: flex;
-            align-items: center;
             overflow: hidden;
+            display: flex;
+            align-items: flex-end;
         }
 
         .hero-bg {
@@ -226,505 +272,649 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
-            filter: brightness(0.3) contrast(1.1);
+            filter: brightness(0.25) contrast(1.2);
         }
 
         .hero-gradient {
             position: absolute;
             inset: 0;
-            background: linear-gradient(90deg, var(--black) 0%, transparent 50%, rgba(10, 10, 10, 0.5) 100%);
+            background: linear-gradient(
+                to top,
+                var(--black) 0%,
+                transparent 40%,
+                transparent 60%,
+                rgba(0,0,0,0.5) 100%
+            );
+        }
+
+        .hero-red-line {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 30%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--crimson), transparent);
+            opacity: 0.3;
         }
 
         .hero-content {
             position: relative;
             z-index: 2;
-            padding: 0 5rem;
-            max-width: 700px;
+            padding: 6rem 5rem;
+            max-width: 900px;
         }
 
         .hero-badge {
             display: inline-flex;
             align-items: center;
-            gap: 0.75rem;
+            gap: 1rem;
             padding: 0.75rem 1.5rem;
-            border: 1px solid var(--gold);
-            margin-bottom: 2.5rem;
+            background: var(--crimson-glow);
+            border: 1px solid var(--crimson);
+            margin-bottom: 2rem;
             opacity: 0;
             transform: translateY(20px);
         }
 
         .hero-badge-dot {
-            width: 6px;
-            height: 6px;
-            background: var(--gold);
+            width: 8px;
+            height: 8px;
+            background: var(--crimson);
             border-radius: 50%;
         }
 
         .hero-badge-text {
-            font-size: 0.6rem;
-            font-weight: 400;
-            letter-spacing: 0.3em;
+            font-size: 0.7rem;
+            letter-spacing: 0.2em;
             text-transform: uppercase;
-            color: var(--gold);
+            color: var(--crimson);
         }
 
         .hero-title {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: clamp(3rem, 7vw, 5.5rem);
+            font-family: 'Libre Baskerville', serif;
+            font-size: clamp(3rem, 8vw, 6rem);
             font-weight: 400;
             line-height: 1.1;
-            letter-spacing: 0.02em;
+            color: var(--white);
             margin-bottom: 2rem;
         }
 
-        .hero-title .line {
+        .hero-title span {
             display: block;
             overflow: hidden;
         }
 
-        .hero-title .line span {
+        .hero-title span em {
             display: inline-block;
             transform: translateY(100%);
         }
 
-        .hero-title em {
+        .hero-title .highlight {
+            color: var(--crimson);
             font-style: italic;
-            color: var(--gold);
         }
 
         .hero-desc {
-            font-size: 0.95rem;
-            font-weight: 300;
-            line-height: 2;
+            font-size: 1.1rem;
+            font-weight: 400;
+            line-height: 1.9;
             color: var(--silver);
+            max-width: 500px;
             margin-bottom: 3rem;
             opacity: 0;
-            transform: translateY(30px);
+            transform: translateY(20px);
         }
 
-        .hero-cta {
-            display: inline-flex;
-            align-items: center;
+        .hero-ctas {
+            display: flex;
             gap: 1.5rem;
             opacity: 0;
-            transform: translateY(30px);
+            transform: translateY(20px);
         }
 
-        .hero-cta-btn {
+        .hero-btn {
             padding: 1.25rem 3rem;
-            font-size: 0.7rem;
-            font-weight: 400;
+            font-size: 0.75rem;
+            font-weight: 600;
             letter-spacing: 0.2em;
             text-transform: uppercase;
-            background: var(--gold);
+            text-decoration: none;
+            transition: all 0.4s;
+        }
+
+        .hero-btn-primary {
+            background: var(--crimson);
+            color: var(--white);
+        }
+
+        .hero-btn-primary:hover {
+            background: var(--white);
             color: var(--black);
-            text-decoration: none;
-            transition: all 0.4s ease;
+            box-shadow: 0 20px 50px rgba(196, 30, 58, 0.3);
         }
 
-        .hero-cta-btn:hover {
-            background: var(--gold-light);
+        .hero-btn-outline {
+            border: 1px solid var(--smoke);
+            color: var(--pearl);
         }
 
-        .hero-cta-link {
-            font-size: 0.7rem;
-            font-weight: 300;
-            letter-spacing: 0.15em;
-            text-transform: uppercase;
-            color: var(--platinum);
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            transition: color 0.3s ease;
+        .hero-btn-outline:hover {
+            border-color: var(--crimson);
+            color: var(--crimson);
         }
 
-        .hero-cta-link:hover {
-            color: var(--gold);
-        }
-
-        .hero-features {
+        .hero-stats {
             position: absolute;
             right: 5rem;
-            bottom: 15%;
-            z-index: 2;
+            bottom: 6rem;
             display: flex;
-            flex-direction: column;
-            gap: 2rem;
+            gap: 4rem;
             opacity: 0;
-            transform: translateX(50px);
         }
 
-        .hero-feature {
-            display: flex;
-            align-items: center;
-            gap: 1.5rem;
-        }
-
-        .hero-feature-icon {
-            width: 50px;
-            height: 50px;
-            border: 1px solid var(--dark-gray);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1rem;
-            color: var(--gold);
-        }
-
-        .hero-feature-text {
-            font-size: 0.75rem;
-            font-weight: 300;
-            letter-spacing: 0.1em;
-            color: var(--platinum);
-        }
-
-        /* Fleet Section */
-        .fleet {
-            padding: 10rem 5rem;
-            background: var(--charcoal);
-            position: relative;
-        }
-
-        .fleet-header {
+        .hero-stat {
             text-align: center;
-            margin-bottom: 6rem;
+        }
+
+        .hero-stat-value {
+            font-family: 'Libre Baskerville', serif;
+            font-size: 3.5rem;
+            color: var(--white);
+            line-height: 1;
+        }
+
+        .hero-stat-label {
+            font-size: 0.6rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--crimson);
+            margin-top: 0.5rem;
+        }
+
+        /* Section: Manifesto - Typography Focus */
+        .manifesto {
+            padding: 15rem 5rem;
+            position: relative;
+            background: var(--carbon);
+        }
+
+        .manifesto-number {
+            position: absolute;
+            top: 8rem;
+            right: 5rem;
+            font-family: 'Libre Baskerville', serif;
+            font-size: 15rem;
+            color: var(--graphite);
+            line-height: 1;
+            pointer-events: none;
+        }
+
+        .manifesto-content {
+            max-width: 800px;
+            position: relative;
+            z-index: 1;
         }
 
         .section-label {
-            font-size: 0.6rem;
-            font-weight: 400;
-            letter-spacing: 0.4em;
+            display: inline-flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 0.65rem;
+            letter-spacing: 0.3em;
             text-transform: uppercase;
-            color: var(--gold);
-            margin-bottom: 1.5rem;
+            color: var(--crimson);
+            margin-bottom: 3rem;
+        }
+
+        .section-label::before {
+            content: '';
+            width: 40px;
+            height: 1px;
+            background: var(--crimson);
+        }
+
+        .manifesto-text {
+            font-family: 'Libre Baskerville', serif;
+            font-size: clamp(1.5rem, 3vw, 2.5rem);
+            font-weight: 400;
+            line-height: 1.6;
+            color: var(--white);
+        }
+
+        .manifesto-text span {
+            color: var(--crimson);
+        }
+
+        .manifesto-signature {
+            margin-top: 4rem;
+            padding-top: 3rem;
+            border-top: 1px solid var(--charcoal);
+            display: flex;
+            gap: 6rem;
+        }
+
+        .manifesto-metric {
+            text-align: left;
+        }
+
+        .manifesto-metric-value {
+            font-size: 3rem;
+            font-weight: 600;
+            color: var(--white);
+            line-height: 1;
+        }
+
+        .manifesto-metric-label {
+            font-size: 0.7rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--ash);
+            margin-top: 0.75rem;
+        }
+
+        /* Section: Services - Dramatic Grid */
+        .services {
+            padding: 0;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            min-height: 100vh;
+        }
+
+        .service-block {
+            position: relative;
+            min-height: 50vh;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .service-block-bg {
+            position: absolute;
+            inset: 0;
+            transition: transform 0.8s ease;
+        }
+
+        .service-block-bg img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.3) saturate(0.8);
+            transition: all 0.8s ease;
+        }
+
+        .service-block:hover .service-block-bg {
+            transform: scale(1.05);
+        }
+
+        .service-block:hover .service-block-bg img {
+            filter: brightness(0.4) saturate(1);
+        }
+
+        .service-block-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(0,0,0,0.7) 0%, transparent 50%);
+        }
+
+        .service-block-content {
+            position: absolute;
+            inset: 0;
+            padding: 3rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        .service-block-number {
+            position: absolute;
+            top: 2rem;
+            left: 3rem;
+            font-family: 'Libre Baskerville', serif;
+            font-size: 5rem;
+            color: rgba(196, 30, 58, 0.2);
+            line-height: 1;
+        }
+
+        .service-block-icon {
+            width: 60px;
+            height: 60px;
+            border: 1px solid var(--crimson);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 2rem;
+            transition: all 0.4s;
+        }
+
+        .service-block:hover .service-block-icon {
+            background: var(--crimson);
+        }
+
+        .service-block-title {
+            font-family: 'Libre Baskerville', serif;
+            font-size: 2rem;
+            color: var(--white);
+            margin-bottom: 1rem;
+        }
+
+        .service-block-desc {
+            font-size: 0.95rem;
+            font-weight: 400;
+            line-height: 1.8;
+            color: var(--silver);
+            max-width: 350px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease 0.1s;
+        }
+
+        .service-block:hover .service-block-desc {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Section: Fleet - Horizontal Showcase */
+        .fleet {
+            padding: 12rem 5rem;
+            background: var(--black);
+            overflow: hidden;
+        }
+
+        .fleet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 5rem;
         }
 
         .section-title {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: clamp(2.5rem, 5vw, 4rem);
+            font-family: 'Libre Baskerville', serif;
+            font-size: clamp(2rem, 4vw, 3.5rem);
             font-weight: 400;
-            letter-spacing: 0.02em;
+            color: var(--white);
         }
 
-        .fleet-grid {
+        .fleet-nav {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .fleet-nav-btn {
+            width: 50px;
+            height: 50px;
+            border: 1px solid var(--smoke);
+            background: transparent;
+            color: var(--silver);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .fleet-nav-btn:hover {
+            border-color: var(--crimson);
+            color: var(--crimson);
+            background: var(--crimson-glow);
+        }
+
+        .fleet-track {
             display: flex;
             gap: 3rem;
         }
 
         .fleet-card {
-            flex: 1;
-            background: var(--black);
+            flex: 0 0 450px;
             position: relative;
+            background: var(--graphite);
             overflow: hidden;
-            cursor: pointer;
         }
 
         .fleet-card-image {
             width: 100%;
-            aspect-ratio: 4/3;
+            height: 300px;
             overflow: hidden;
+            position: relative;
         }
 
         .fleet-card-image img {
             width: 100%;
             height: 100%;
             object-fit: cover;
-            filter: grayscale(30%);
-            transition: all 0.6s ease;
+            transition: transform 0.6s ease;
         }
 
         .fleet-card:hover .fleet-card-image img {
-            filter: grayscale(0%);
-            transform: scale(1.08);
+            transform: scale(1.1);
+        }
+
+        .fleet-card-badge {
+            position: absolute;
+            top: 1.5rem;
+            left: 1.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--crimson);
+            font-size: 0.6rem;
+            font-weight: 600;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--white);
         }
 
         .fleet-card-content {
             padding: 2rem;
-            border: 1px solid var(--dark-gray);
-            border-top: none;
-        }
-
-        .fleet-card-class {
-            font-size: 0.55rem;
-            font-weight: 400;
-            letter-spacing: 0.3em;
-            text-transform: uppercase;
-            color: var(--gold);
-            margin-bottom: 0.75rem;
         }
 
         .fleet-card-name {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 1.5rem;
-            font-weight: 400;
-            letter-spacing: 0.05em;
-            margin-bottom: 1rem;
+            font-family: 'Libre Baskerville', serif;
+            font-size: 1.75rem;
+            color: var(--white);
+            margin-bottom: 0.5rem;
+        }
+
+        .fleet-card-type {
+            font-size: 0.7rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--crimson);
+            margin-bottom: 1.5rem;
         }
 
         .fleet-card-specs {
             display: flex;
             gap: 2rem;
-            margin-bottom: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--charcoal);
         }
 
         .fleet-card-spec {
-            font-size: 0.7rem;
-            font-weight: 300;
-            color: var(--silver);
+            text-align: center;
         }
 
-        .fleet-card-spec strong {
-            color: var(--platinum);
-            font-weight: 400;
+        .fleet-card-spec-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--white);
+        }
+
+        .fleet-card-spec-label {
+            font-size: 0.6rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--ash);
+            margin-top: 0.25rem;
         }
 
         .fleet-card-price {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 1rem 2rem;
+            background: var(--black);
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding-top: 1.5rem;
-            border-top: 1px solid var(--dark-gray);
+            transform: translateY(100%);
+            transition: transform 0.4s ease;
+        }
+
+        .fleet-card:hover .fleet-card-price {
+            transform: translateY(0);
+        }
+
+        .fleet-card-price-text {
+            font-size: 0.65rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--ash);
         }
 
         .fleet-card-price-value {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 1.75rem;
-            color: var(--gold);
+            font-family: 'Libre Baskerville', serif;
+            font-size: 1.5rem;
+            color: var(--crimson);
         }
 
-        .fleet-card-price-unit {
-            font-size: 0.65rem;
-            font-weight: 300;
-            color: var(--silver);
-        }
-
-        .fleet-card-btn {
-            width: 45px;
-            height: 45px;
-            border: 1px solid var(--gold);
-            background: transparent;
-            color: var(--gold);
-            font-size: 1rem;
-            cursor: pointer;
-            transition: all 0.4s ease;
-        }
-
-        .fleet-card-btn:hover {
-            background: var(--gold);
-            color: var(--black);
-        }
-
-        /* Services Section */
-        .services {
-            padding: 10rem 5rem;
-            background: var(--black);
+        /* Section: Promise - Cinematic */
+        .promise {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
             position: relative;
             overflow: hidden;
         }
 
-        .services-bg-line {
+        .promise-bg {
             position: absolute;
-            top: 50%;
-            left: 0;
-            right: 0;
-            height: 1px;
-            background: linear-gradient(90deg, transparent, var(--dark-gray), transparent);
+            inset: 0;
         }
 
-        .services-header {
-            text-align: center;
-            margin-bottom: 6rem;
+        .promise-bg img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.2);
+        }
+
+        .promise-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, var(--black) 0%, transparent 60%);
+        }
+
+        .promise-content {
             position: relative;
-            z-index: 2;
+            z-index: 1;
+            padding: 5rem;
+            max-width: 700px;
         }
 
-        .services-list {
+        .promise-quote {
+            font-family: 'Libre Baskerville', serif;
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 400;
+            font-style: italic;
+            line-height: 1.5;
+            color: var(--white);
+            margin-bottom: 3rem;
+        }
+
+        .promise-quote::before {
+            content: '"';
+            display: block;
+            font-size: 6rem;
+            color: var(--crimson);
+            line-height: 0.5;
+            margin-bottom: 2rem;
+        }
+
+        .promise-author {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .promise-author-line {
+            width: 60px;
+            height: 1px;
+            background: var(--crimson);
+        }
+
+        .promise-author-text {
+            font-size: 0.7rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--silver);
+        }
+
+        .promise-features {
+            position: absolute;
+            right: 5rem;
+            top: 50%;
+            transform: translateY(-50%);
             display: flex;
             flex-direction: column;
-            gap: 0;
-            position: relative;
-            z-index: 2;
-            max-width: 1000px;
-            margin: 0 auto;
+            gap: 3rem;
         }
 
-        .service-item {
+        .promise-feature {
             display: flex;
             align-items: center;
-            padding: 3rem 0;
-            border-bottom: 1px solid var(--dark-gray);
-            transition: all 0.4s ease;
-            cursor: pointer;
-        }
-
-        .service-item:hover {
-            padding-left: 2rem;
-        }
-
-        .service-number {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 3rem;
-            color: var(--dark-gray);
-            width: 100px;
-            flex-shrink: 0;
-            transition: color 0.4s ease;
-        }
-
-        .service-item:hover .service-number {
-            color: var(--gold);
-        }
-
-        .service-content {
-            flex: 1;
-        }
-
-        .service-name {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 1.75rem;
-            font-weight: 400;
-            letter-spacing: 0.05em;
-            margin-bottom: 0.5rem;
-            transition: color 0.4s ease;
-        }
-
-        .service-item:hover .service-name {
-            color: var(--gold);
-        }
-
-        .service-desc {
-            font-size: 0.85rem;
-            font-weight: 300;
-            color: var(--silver);
-            line-height: 1.6;
-        }
-
-        .service-arrow {
-            width: 50px;
-            height: 50px;
-            border: 1px solid var(--dark-gray);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1rem;
-            color: var(--silver);
-            transition: all 0.4s ease;
-        }
-
-        .service-item:hover .service-arrow {
-            background: var(--gold);
-            border-color: var(--gold);
-            color: var(--black);
-        }
-
-        /* Why Us Section */
-        .why-us {
-            padding: 10rem 5rem;
-            background: var(--charcoal);
-        }
-
-        .why-us-container {
-            display: flex;
-            gap: 6rem;
-            align-items: center;
-        }
-
-        .why-us-content {
-            flex: 1;
-        }
-
-        .why-us-image {
-            flex: 1;
-            position: relative;
-        }
-
-        .why-us-image img {
-            width: 100%;
-            aspect-ratio: 4/5;
-            object-fit: cover;
-        }
-
-        .why-us-image::before {
-            content: '';
-            position: absolute;
-            top: -20px;
-            left: -20px;
-            right: 20px;
-            bottom: 20px;
-            border: 1px solid var(--gold);
-            z-index: -1;
-        }
-
-        .why-us-list {
-            margin-top: 3rem;
-        }
-
-        .why-us-item {
-            display: flex;
             gap: 1.5rem;
-            padding: 1.5rem 0;
-            border-bottom: 1px solid var(--dark-gray);
         }
 
-        .why-us-item-icon {
+        .promise-feature-icon {
             width: 50px;
             height: 50px;
-            background: var(--black);
-            border: 1px solid var(--gold);
+            border: 1px solid var(--smoke);
             display: flex;
             align-items: center;
             justify-content: center;
+            color: var(--crimson);
             font-size: 1.25rem;
-            color: var(--gold);
-            flex-shrink: 0;
         }
 
-        .why-us-item-content h4 {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 1.1rem;
-            font-weight: 400;
-            letter-spacing: 0.05em;
-            margin-bottom: 0.5rem;
+        .promise-feature-text {
+            font-size: 0.9rem;
+            color: var(--pearl);
         }
 
-        .why-us-item-content p {
-            font-size: 0.85rem;
-            font-weight: 300;
-            color: var(--silver);
-            line-height: 1.6;
-        }
-
-        /* Contact Section */
+        /* Section: Contact - Split Design */
         .contact {
-            padding: 10rem 5rem;
-            background: var(--black);
-            position: relative;
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            min-height: 100vh;
         }
 
-        .contact-container {
-            max-width: 800px;
-            margin: 0 auto;
+        .contact-form-side {
+            background: var(--graphite);
+            padding: 6rem 5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
         }
 
-        .contact-header {
-            text-align: center;
-            margin-bottom: 4rem;
+        .contact-form-header {
+            margin-bottom: 3rem;
         }
 
-        .contact-title {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: clamp(2.5rem, 5vw, 4rem);
-            font-weight: 400;
+        .contact-form-title {
+            font-family: 'Libre Baskerville', serif;
+            font-size: 2.5rem;
+            color: var(--white);
             margin-bottom: 1rem;
         }
 
-        .contact-subtitle {
-            font-size: 0.95rem;
-            font-weight: 300;
+        .contact-form-subtitle {
+            font-size: 1rem;
             color: var(--silver);
         }
 
         .contact-form {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .form-row {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 2rem;
@@ -734,17 +924,12 @@
             position: relative;
         }
 
-        .form-group.full {
-            grid-column: 1 / -1;
-        }
-
         .form-label {
             display: block;
-            font-size: 0.6rem;
-            font-weight: 400;
+            font-size: 0.65rem;
             letter-spacing: 0.2em;
             text-transform: uppercase;
-            color: var(--gold);
+            color: var(--crimson);
             margin-bottom: 0.75rem;
         }
 
@@ -753,14 +938,24 @@
         .form-textarea {
             width: 100%;
             padding: 1rem 0;
-            font-family: 'Poppins', sans-serif;
-            font-size: 0.9rem;
-            font-weight: 300;
+            font-family: 'Syne', sans-serif;
+            font-size: 1rem;
             background: transparent;
             border: none;
-            border-bottom: 1px solid var(--dark-gray);
-            color: var(--platinum);
-            transition: border-color 0.3s ease;
+            border-bottom: 1px solid var(--smoke);
+            color: var(--white);
+            transition: border-color 0.3s;
+        }
+
+        .form-input::placeholder {
+            color: var(--ash);
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--crimson);
         }
 
         .form-select {
@@ -768,20 +963,8 @@
         }
 
         .form-select option {
-            background: var(--charcoal);
-            color: var(--platinum);
-        }
-
-        .form-input::placeholder,
-        .form-textarea::placeholder {
-            color: var(--gray);
-        }
-
-        .form-input:focus,
-        .form-select:focus,
-        .form-textarea:focus {
-            outline: none;
-            border-color: var(--gold);
+            background: var(--graphite);
+            color: var(--white);
         }
 
         .form-textarea {
@@ -790,89 +973,139 @@
         }
 
         .form-submit {
-            grid-column: 1 / -1;
-            text-align: center;
             margin-top: 2rem;
         }
 
         .form-submit button {
-            padding: 1.25rem 4rem;
-            font-family: 'Poppins', sans-serif;
-            font-size: 0.7rem;
-            font-weight: 400;
+            width: 100%;
+            padding: 1.5rem;
+            font-family: 'Syne', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 600;
             letter-spacing: 0.25em;
             text-transform: uppercase;
-            background: var(--gold);
-            color: var(--black);
+            background: var(--crimson);
+            color: var(--white);
             border: none;
             cursor: pointer;
-            transition: background 0.4s ease;
+            transition: all 0.4s;
         }
 
         .form-submit button:hover {
-            background: var(--gold-light);
+            background: var(--white);
+            color: var(--black);
+        }
+
+        .contact-info-side {
+            background: var(--carbon);
+            padding: 6rem 4rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+        }
+
+        .contact-info-side::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1px;
+            height: 100%;
+            background: linear-gradient(to bottom, transparent, var(--crimson), transparent);
+        }
+
+        .contact-info-item {
+            padding: 2rem 0;
+            border-bottom: 1px solid var(--charcoal);
+        }
+
+        .contact-info-item:last-child {
+            border-bottom: none;
+        }
+
+        .contact-info-label {
+            font-size: 0.6rem;
+            letter-spacing: 0.25em;
+            text-transform: uppercase;
+            color: var(--crimson);
+            margin-bottom: 0.75rem;
+        }
+
+        .contact-info-value {
+            font-family: 'Libre Baskerville', serif;
+            font-size: 1.25rem;
+            color: var(--white);
+        }
+
+        .contact-info-value a {
+            color: var(--white);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .contact-info-value a:hover {
+            color: var(--crimson);
+        }
+
+        .contact-hours {
+            margin-top: 3rem;
+            padding: 2rem;
+            background: var(--charcoal);
+        }
+
+        .contact-hours-title {
+            font-size: 0.65rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--crimson);
+            margin-bottom: 1rem;
+        }
+
+        .contact-hours-text {
+            font-size: 0.9rem;
+            color: var(--pearl);
+            line-height: 1.8;
         }
 
         /* Footer */
         .footer {
-            padding: 4rem 5rem;
-            background: var(--charcoal);
-            border-top: 1px solid var(--dark-gray);
-        }
-
-        .footer-content {
+            padding: 3rem 5rem;
+            background: var(--black);
+            border-top: 1px solid var(--charcoal);
             display: flex;
             justify-content: space-between;
             align-items: center;
         }
 
         .footer-logo {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-        }
-
-        .footer-logo-emblem {
-            width: 40px;
-            height: 40px;
-            border: 1px solid var(--gold);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 1rem;
-            color: var(--gold);
-        }
-
-        .footer-logo-text {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 0.9rem;
-            letter-spacing: 0.2em;
+            font-family: 'Libre Baskerville', serif;
+            font-size: 1.25rem;
+            color: var(--white);
+            letter-spacing: 0.3em;
         }
 
         .footer-links {
             display: flex;
-            gap: 2.5rem;
+            gap: 3rem;
         }
 
         .footer-links a {
             font-size: 0.65rem;
-            font-weight: 300;
-            letter-spacing: 0.1em;
+            letter-spacing: 0.15em;
             text-transform: uppercase;
-            color: var(--silver);
+            color: var(--ash);
             text-decoration: none;
-            transition: color 0.3s ease;
+            transition: color 0.3s;
         }
 
         .footer-links a:hover {
-            color: var(--gold);
+            color: var(--crimson);
         }
 
         .footer-copy {
             font-size: 0.6rem;
-            font-weight: 300;
-            color: var(--gray);
+            color: var(--smoke);
         }
 
         /* Demo Badge */
@@ -881,8 +1114,8 @@
             bottom: 2rem;
             right: 2rem;
             padding: 1rem 1.5rem;
-            background: var(--charcoal);
-            border: 1px solid var(--dark-gray);
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid var(--charcoal);
             text-decoration: none;
             display: flex;
             align-items: center;
@@ -892,101 +1125,146 @@
         }
 
         .demo-badge:hover {
+            border-color: var(--crimson);
             transform: translateY(-3px);
-            border-color: var(--gold);
         }
 
         .demo-badge-dot {
             width: 6px;
             height: 6px;
-            background: var(--gold);
+            background: var(--crimson);
             border-radius: 50%;
             animation: pulse 2s infinite;
         }
 
         @keyframes pulse {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.5; transform: scale(1.2); }
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
         }
 
         .demo-badge-text {
             font-size: 0.6rem;
-            font-weight: 300;
             letter-spacing: 0.1em;
             text-transform: uppercase;
-            color: var(--silver);
+            color: var(--ash);
         }
 
         .demo-badge-text strong {
-            color: var(--platinum);
+            color: var(--pearl);
         }
 
         /* Responsive */
-        @media (max-width: 1024px) {
-            .header {
-                padding: 1.5rem 2rem;
+        @media (max-width: 1200px) {
+            .fleet-track {
+                overflow-x: auto;
+                padding-bottom: 2rem;
             }
 
-            .header-nav, .header-phone {
+            .promise-features {
                 display: none;
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .nav {
+                width: 100%;
+                height: 60px;
+                flex-direction: row;
+                padding: 0 2rem;
+                border-right: none;
+                border-bottom: 1px solid var(--charcoal);
+            }
+
+            .nav-logo {
+                writing-mode: horizontal-tb;
+                transform: none;
+            }
+
+            .nav-links {
+                flex-direction: row;
+            }
+
+            .nav-links a {
+                writing-mode: horizontal-tb;
+                transform: none;
+            }
+
+            .top-bar {
+                display: none;
+            }
+
+            .main-content {
+                margin-left: 0;
+                margin-top: 60px;
             }
 
             .hero-content {
-                padding: 0 2rem;
+                padding: 4rem 2rem;
             }
 
-            .hero-features {
+            .hero-stats {
                 display: none;
             }
 
-            .fleet {
-                padding: 6rem 2rem;
+            .manifesto {
+                padding: 8rem 2rem;
             }
 
-            .fleet-grid {
-                flex-direction: column;
+            .manifesto-number {
+                font-size: 8rem;
+                top: 4rem;
+                right: 2rem;
+            }
+
+            .manifesto-signature {
+                flex-wrap: wrap;
+                gap: 3rem;
             }
 
             .services {
-                padding: 6rem 2rem;
+                grid-template-columns: 1fr;
             }
 
-            .why-us {
-                padding: 6rem 2rem;
+            .fleet {
+                padding: 8rem 2rem;
             }
 
-            .why-us-container {
+            .fleet-header {
                 flex-direction: column;
+                align-items: flex-start;
+                gap: 2rem;
             }
 
-            .why-us-image::before {
-                display: none;
+            .fleet-card {
+                flex: 0 0 350px;
+            }
+
+            .promise-content {
+                padding: 4rem 2rem;
+                max-width: 100%;
             }
 
             .contact {
-                padding: 6rem 2rem;
+                grid-template-columns: 1fr;
             }
 
-            .contact-form {
+            .contact-form-side {
+                padding: 4rem 2rem;
+            }
+
+            .contact-info-side {
+                padding: 4rem 2rem;
+            }
+
+            .form-row {
                 grid-template-columns: 1fr;
             }
 
             .footer {
-                padding: 2rem;
-            }
-
-            .footer-content {
                 flex-direction: column;
                 gap: 2rem;
                 text-align: center;
-            }
-
-            .cursor-circle, .cursor-dot {
-                display: none;
-            }
-
-            body {
-                cursor: auto;
+                padding: 2rem;
             }
         }
 
@@ -995,13 +1273,28 @@
                 font-size: 2.5rem;
             }
 
-            .fleet-card-specs {
+            .hero-ctas {
                 flex-direction: column;
-                gap: 0.5rem;
             }
 
-            .service-number {
-                display: none;
+            .hero-btn {
+                text-align: center;
+            }
+
+            .manifesto-metric-value {
+                font-size: 2rem;
+            }
+
+            .service-block-title {
+                font-size: 1.5rem;
+            }
+
+            .fleet-card {
+                flex: 0 0 300px;
+            }
+
+            .promise-quote {
+                font-size: 1.5rem;
             }
         }
     </style>
@@ -1009,293 +1302,370 @@
 <body>
     <!-- Preloader -->
     <div class="preloader" id="preloader">
-        <div class="preloader-dial">
-            <div class="preloader-needle"></div>
+        <div class="speedometer">
+            <div class="speedometer-ring"></div>
         </div>
-        <div class="preloader-text">ÉLITE</div>
+        <div class="preloader-text">Noir</div>
     </div>
 
-    <!-- Custom Cursor -->
-    <div class="cursor-circle"></div>
-    <div class="cursor-dot"></div>
-
-    <!-- Header -->
-    <header class="header">
-        <a href="#" class="logo">
-            <div class="logo-emblem">É</div>
-            <div class="logo-text">
-                ÉLITE DRIVER
-                <span>Chauffeur Privé</span>
-            </div>
-        </a>
-        <nav class="header-nav">
-            <a href="#fleet">Véhicules</a>
+    <!-- Navigation -->
+    <nav class="nav">
+        <a href="#" class="nav-logo">NOIR</a>
+        <div class="nav-links">
+            <a href="#manifesto">Philosophie</a>
             <a href="#services">Services</a>
-            <a href="#why-us">Pourquoi nous</a>
-            <a href="#contact">Réserver</a>
-        </nav>
-        <a href="tel:+33600000000" class="header-phone">
-            <div class="header-phone-icon">☎</div>
-            <span class="header-phone-text">+33 6 00 00 00 00</span>
-        </a>
-    </header>
+            <a href="#fleet">Flotte</a>
+            <a href="#contact">Contact</a>
+        </div>
+        <a href="#contact" class="nav-cta">+</a>
+    </nav>
 
-    <!-- Hero -->
-    <section class="hero">
-        <div class="hero-bg">
-            <img src="https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=1920&auto=format&fit=crop&q=80" alt="Mercedes Classe S">
-        </div>
-        <div class="hero-gradient"></div>
-        <div class="hero-content">
-            <div class="hero-badge">
-                <span class="hero-badge-dot"></span>
-                <span class="hero-badge-text">Service Premium 24/7</span>
-            </div>
-            <h1 class="hero-title">
-                <span class="line"><span>Le luxe de</span></span>
-                <span class="line"><span>voyager en toute</span></span>
-                <span class="line"><span><em>sérénité</em></span></span>
-            </h1>
-            <p class="hero-desc">Découvrez l'excellence du transport privé avec nos chauffeurs professionnels et notre flotte de véhicules haut de gamme. Ponctualité, discrétion et confort absolu.</p>
-            <div class="hero-cta">
-                <a href="#contact" class="hero-cta-btn">Réserver maintenant</a>
-                <a href="#fleet" class="hero-cta-link">
-                    <span>Notre flotte</span>
-                    <span>→</span>
-                </a>
-            </div>
-        </div>
-        <div class="hero-features">
-            <div class="hero-feature">
-                <div class="hero-feature-icon">⏱</div>
-                <span class="hero-feature-text">Ponctualité garantie</span>
-            </div>
-            <div class="hero-feature">
-                <div class="hero-feature-icon">🛡</div>
-                <span class="hero-feature-text">Confidentialité totale</span>
-            </div>
-            <div class="hero-feature">
-                <div class="hero-feature-icon">✨</div>
-                <span class="hero-feature-text">Véhicules premium</span>
-            </div>
-        </div>
-    </section>
+    <!-- Top Bar -->
+    <div class="top-bar">
+        <a href="tel:+33600000000" class="top-bar-phone">+33 6 00 00 00 00</a>
+        <a href="#contact" class="top-bar-btn">Réserver</a>
+    </div>
 
-    <!-- Fleet Section -->
-    <section class="fleet" id="fleet">
-        <div class="fleet-header">
-            <span class="section-label">Notre Flotte</span>
-            <h2 class="section-title">Des véhicules d'exception</h2>
-        </div>
-        <div class="fleet-grid">
-            <div class="fleet-card">
-                <div class="fleet-card-image">
-                    <img src="https://images.unsplash.com/photo-1563720360172-67b8f3dce741?w=600&auto=format&fit=crop&q=80" alt="Mercedes Classe S">
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Hero -->
+        <section class="hero">
+            <div class="hero-bg">
+                <img src="https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=1920&auto=format&fit=crop&q=80" alt="Mercedes de luxe">
+            </div>
+            <div class="hero-gradient"></div>
+            <div class="hero-red-line"></div>
+            <div class="hero-content">
+                <div class="hero-badge">
+                    <span class="hero-badge-dot"></span>
+                    <span class="hero-badge-text">Disponible 24h/24</span>
                 </div>
-                <div class="fleet-card-content">
-                    <span class="fleet-card-class">First Class</span>
-                    <h3 class="fleet-card-name">Mercedes Classe S</h3>
-                    <div class="fleet-card-specs">
-                        <span class="fleet-card-spec"><strong>4</strong> passagers</span>
-                        <span class="fleet-card-spec"><strong>3</strong> bagages</span>
+                <h1 class="hero-title">
+                    <span><em>L'élégance</em></span>
+                    <span><em>en</em> <em class="highlight">mouvement</em></span>
+                </h1>
+                <p class="hero-desc">Votre temps est précieux. Notre mission : vous offrir des déplacements d'exception où chaque détail est orchestré pour votre confort absolu.</p>
+                <div class="hero-ctas">
+                    <a href="#contact" class="hero-btn hero-btn-primary">Réserver maintenant</a>
+                    <a href="#fleet" class="hero-btn hero-btn-outline">Notre flotte</a>
+                </div>
+            </div>
+            <div class="hero-stats">
+                <div class="hero-stat">
+                    <div class="hero-stat-value">15</div>
+                    <div class="hero-stat-label">Min de délai</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="hero-stat-value">98%</div>
+                    <div class="hero-stat-label">Satisfaction</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Manifesto -->
+        <section class="manifesto" id="manifesto">
+            <div class="manifesto-number">01</div>
+            <div class="manifesto-content">
+                <span class="section-label">Notre philosophie</span>
+                <p class="manifesto-text">
+                    Nous ne proposons pas simplement un trajet. Nous créons une <span>expérience</span> où chaque instant devient un moment de sérénité. Ponctualité absolue, discrétion totale, confort irréprochable.
+                </p>
+                <div class="manifesto-signature">
+                    <div class="manifesto-metric">
+                        <div class="manifesto-metric-value">12K+</div>
+                        <div class="manifesto-metric-label">Trajets réalisés</div>
+                    </div>
+                    <div class="manifesto-metric">
+                        <div class="manifesto-metric-value">24/7</div>
+                        <div class="manifesto-metric-label">Disponibilité</div>
+                    </div>
+                    <div class="manifesto-metric">
+                        <div class="manifesto-metric-value">0</div>
+                        <div class="manifesto-metric-label">Compromis</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Services -->
+        <section class="services" id="services">
+            <div class="service-block">
+                <div class="service-block-bg">
+                    <img src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=800&auto=format&fit=crop&q=80" alt="Transfert aéroport">
+                </div>
+                <div class="service-block-overlay"></div>
+                <div class="service-block-content">
+                    <div class="service-block-number">01</div>
+                    <div class="service-block-icon">✈</div>
+                    <h3 class="service-block-title">Transferts Aéroports</h3>
+                    <p class="service-block-desc">Accueil personnalisé avec pancarte, suivi des vols en temps réel, assistance bagages. CDG, Orly, Le Bourget.</p>
+                </div>
+            </div>
+            <div class="service-block">
+                <div class="service-block-bg">
+                    <img src="https://images.unsplash.com/photo-1560472354-b33ff0c44a43?w=800&auto=format&fit=crop&q=80" alt="Business">
+                </div>
+                <div class="service-block-overlay"></div>
+                <div class="service-block-content">
+                    <div class="service-block-number">02</div>
+                    <div class="service-block-icon">◆</div>
+                    <h3 class="service-block-title">Déplacements Affaires</h3>
+                    <p class="service-block-desc">Un bureau mobile avec WiFi haut débit et prises de recharge. Restez productif entre vos rendez-vous.</p>
+                </div>
+            </div>
+            <div class="service-block">
+                <div class="service-block-bg">
+                    <img src="https://images.unsplash.com/photo-1519741497674-611481863552?w=800&auto=format&fit=crop&q=80" alt="Événements">
+                </div>
+                <div class="service-block-overlay"></div>
+                <div class="service-block-content">
+                    <div class="service-block-number">03</div>
+                    <div class="service-block-icon">★</div>
+                    <h3 class="service-block-title">Événements & Soirées</h3>
+                    <p class="service-block-desc">Mariages, galas, soirées privées. Arrivez avec élégance, repartez en toute sécurité quelle que soit l'heure.</p>
+                </div>
+            </div>
+            <div class="service-block">
+                <div class="service-block-bg">
+                    <img src="https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=800&auto=format&fit=crop&q=80" alt="Longue distance">
+                </div>
+                <div class="service-block-overlay"></div>
+                <div class="service-block-content">
+                    <div class="service-block-number">04</div>
+                    <div class="service-block-icon">→</div>
+                    <h3 class="service-block-title">Longue Distance</h3>
+                    <p class="service-block-desc">Paris-province ou voyages internationaux. Profitez du confort de nos véhicules pour vos longs trajets.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Fleet -->
+        <section class="fleet" id="fleet">
+            <div class="fleet-header">
+                <div>
+                    <span class="section-label">Notre flotte</span>
+                    <h2 class="section-title">Véhicules d'exception</h2>
+                </div>
+                <div class="fleet-nav">
+                    <button class="fleet-nav-btn">←</button>
+                    <button class="fleet-nav-btn">→</button>
+                </div>
+            </div>
+            <div class="fleet-track">
+                <div class="fleet-card">
+                    <div class="fleet-card-image">
+                        <img src="https://images.unsplash.com/photo-1563720360172-67b8f3dce741?w=800&auto=format&fit=crop&q=80" alt="Mercedes Classe S">
+                        <span class="fleet-card-badge">First Class</span>
+                    </div>
+                    <div class="fleet-card-content">
+                        <h3 class="fleet-card-name">Mercedes Classe S</h3>
+                        <span class="fleet-card-type">Berline Luxe</span>
+                        <div class="fleet-card-specs">
+                            <div class="fleet-card-spec">
+                                <div class="fleet-card-spec-value">4</div>
+                                <div class="fleet-card-spec-label">Passagers</div>
+                            </div>
+                            <div class="fleet-card-spec">
+                                <div class="fleet-card-spec-value">3</div>
+                                <div class="fleet-card-spec-label">Bagages</div>
+                            </div>
+                            <div class="fleet-card-spec">
+                                <div class="fleet-card-spec-value">WiFi</div>
+                                <div class="fleet-card-spec-label">Équipement</div>
+                            </div>
+                        </div>
                     </div>
                     <div class="fleet-card-price">
-                        <div>
-                            <span class="fleet-card-price-value">95€</span>
-                            <span class="fleet-card-price-unit"> / heure</span>
-                        </div>
-                        <button class="fleet-card-btn">→</button>
+                        <span class="fleet-card-price-text">À partir de</span>
+                        <span class="fleet-card-price-value">95€/h</span>
                     </div>
                 </div>
-            </div>
-            <div class="fleet-card">
-                <div class="fleet-card-image">
-                    <img src="https://images.unsplash.com/photo-1617814076367-b759c7d7e738?w=600&auto=format&fit=crop&q=80" alt="BMW Série 7">
-                </div>
-                <div class="fleet-card-content">
-                    <span class="fleet-card-class">Business Class</span>
-                    <h3 class="fleet-card-name">BMW Série 7</h3>
-                    <div class="fleet-card-specs">
-                        <span class="fleet-card-spec"><strong>4</strong> passagers</span>
-                        <span class="fleet-card-spec"><strong>3</strong> bagages</span>
+                <div class="fleet-card">
+                    <div class="fleet-card-image">
+                        <img src="https://images.unsplash.com/photo-1617814076367-b759c7d7e738?w=800&auto=format&fit=crop&q=80" alt="BMW Série 7">
+                        <span class="fleet-card-badge">Business</span>
+                    </div>
+                    <div class="fleet-card-content">
+                        <h3 class="fleet-card-name">BMW Série 7</h3>
+                        <span class="fleet-card-type">Berline Premium</span>
+                        <div class="fleet-card-specs">
+                            <div class="fleet-card-spec">
+                                <div class="fleet-card-spec-value">4</div>
+                                <div class="fleet-card-spec-label">Passagers</div>
+                            </div>
+                            <div class="fleet-card-spec">
+                                <div class="fleet-card-spec-value">3</div>
+                                <div class="fleet-card-spec-label">Bagages</div>
+                            </div>
+                            <div class="fleet-card-spec">
+                                <div class="fleet-card-spec-value">WiFi</div>
+                                <div class="fleet-card-spec-label">Équipement</div>
+                            </div>
+                        </div>
                     </div>
                     <div class="fleet-card-price">
-                        <div>
-                            <span class="fleet-card-price-value">85€</span>
-                            <span class="fleet-card-price-unit"> / heure</span>
-                        </div>
-                        <button class="fleet-card-btn">→</button>
+                        <span class="fleet-card-price-text">À partir de</span>
+                        <span class="fleet-card-price-value">85€/h</span>
                     </div>
                 </div>
-            </div>
-            <div class="fleet-card">
-                <div class="fleet-card-image">
-                    <img src="https://images.unsplash.com/photo-1606016159991-dfe4f2746ad5?w=600&auto=format&fit=crop&q=80" alt="Mercedes Classe V">
-                </div>
-                <div class="fleet-card-content">
-                    <span class="fleet-card-class">Van Premium</span>
-                    <h3 class="fleet-card-name">Mercedes Classe V</h3>
-                    <div class="fleet-card-specs">
-                        <span class="fleet-card-spec"><strong>7</strong> passagers</span>
-                        <span class="fleet-card-spec"><strong>8</strong> bagages</span>
+                <div class="fleet-card">
+                    <div class="fleet-card-image">
+                        <img src="https://images.unsplash.com/photo-1606016159991-dfe4f2746ad5?w=800&auto=format&fit=crop&q=80" alt="Mercedes Classe V">
+                        <span class="fleet-card-badge">Van VIP</span>
+                    </div>
+                    <div class="fleet-card-content">
+                        <h3 class="fleet-card-name">Mercedes Classe V</h3>
+                        <span class="fleet-card-type">Van Premium</span>
+                        <div class="fleet-card-specs">
+                            <div class="fleet-card-spec">
+                                <div class="fleet-card-spec-value">7</div>
+                                <div class="fleet-card-spec-label">Passagers</div>
+                            </div>
+                            <div class="fleet-card-spec">
+                                <div class="fleet-card-spec-value">8</div>
+                                <div class="fleet-card-spec-label">Bagages</div>
+                            </div>
+                            <div class="fleet-card-spec">
+                                <div class="fleet-card-spec-value">WiFi</div>
+                                <div class="fleet-card-spec-label">Équipement</div>
+                            </div>
+                        </div>
                     </div>
                     <div class="fleet-card-price">
-                        <div>
-                            <span class="fleet-card-price-value">120€</span>
-                            <span class="fleet-card-price-unit"> / heure</span>
-                        </div>
-                        <button class="fleet-card-btn">→</button>
+                        <span class="fleet-card-price-text">À partir de</span>
+                        <span class="fleet-card-price-value">120€/h</span>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- Services Section -->
-    <section class="services" id="services">
-        <div class="services-bg-line"></div>
-        <div class="services-header">
-            <span class="section-label">Nos Services</span>
-            <h2 class="section-title">Une solution pour chaque besoin</h2>
-        </div>
-        <div class="services-list">
-            <div class="service-item">
-                <span class="service-number">01</span>
-                <div class="service-content">
-                    <h3 class="service-name">Transferts Aéroport</h3>
-                    <p class="service-desc">Accueil personnalisé, suivi de vol en temps réel et ponctualité garantie pour vos déplacements vers CDG, Orly ou Le Bourget.</p>
-                </div>
-                <div class="service-arrow">→</div>
+        <!-- Promise -->
+        <section class="promise">
+            <div class="promise-bg">
+                <img src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=1920&auto=format&fit=crop&q=80" alt="Chauffeur">
             </div>
-            <div class="service-item">
-                <span class="service-number">02</span>
-                <div class="service-content">
-                    <h3 class="service-name">Mise à Disposition</h3>
-                    <p class="service-desc">Un chauffeur et un véhicule à votre entière disposition pour une demi-journée, une journée ou plus.</p>
+            <div class="promise-overlay"></div>
+            <div class="promise-content">
+                <p class="promise-quote">
+                    Le véritable luxe n'est pas ostentatoire. Il est dans l'attention portée à chaque détail, dans la fluidité d'un service qui anticipe vos besoins.
+                </p>
+                <div class="promise-author">
+                    <div class="promise-author-line"></div>
+                    <span class="promise-author-text">Notre engagement</span>
                 </div>
-                <div class="service-arrow">→</div>
             </div>
-            <div class="service-item">
-                <span class="service-number">03</span>
-                <div class="service-content">
-                    <h3 class="service-name">Événements & Soirées</h3>
-                    <p class="service-desc">Mariages, galas, soirées d'entreprise... Arrivez et repartez avec élégance et en toute sécurité.</p>
+            <div class="promise-features">
+                <div class="promise-feature">
+                    <div class="promise-feature-icon">◈</div>
+                    <span class="promise-feature-text">Ponctualité garantie</span>
                 </div>
-                <div class="service-arrow">→</div>
-            </div>
-            <div class="service-item">
-                <span class="service-number">04</span>
-                <div class="service-content">
-                    <h3 class="service-name">Longue Distance</h3>
-                    <p class="service-desc">Paris-province ou voyages internationaux en tout confort avec des chauffeurs expérimentés.</p>
+                <div class="promise-feature">
+                    <div class="promise-feature-icon">◉</div>
+                    <span class="promise-feature-text">Discrétion absolue</span>
                 </div>
-                <div class="service-arrow">→</div>
+                <div class="promise-feature">
+                    <div class="promise-feature-icon">✦</div>
+                    <span class="promise-feature-text">Véhicules premium</span>
+                </div>
+                <div class="promise-feature">
+                    <div class="promise-feature-icon">★</div>
+                    <span class="promise-feature-text">Service personnalisé</span>
+                </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- Why Us Section -->
-    <section class="why-us" id="why-us">
-        <div class="why-us-container">
-            <div class="why-us-content">
-                <span class="section-label">Pourquoi Nous Choisir</span>
-                <h2 class="section-title">L'excellence au service de votre mobilité</h2>
-                <div class="why-us-list">
-                    <div class="why-us-item">
-                        <div class="why-us-item-icon">👔</div>
-                        <div class="why-us-item-content">
-                            <h4>Chauffeurs d'élite</h4>
-                            <p>Sélectionnés pour leur professionnalisme, formés à l'excellence du service et à la discrétion absolue.</p>
+        <!-- Contact -->
+        <section class="contact" id="contact">
+            <div class="contact-form-side">
+                <div class="contact-form-header">
+                    <span class="section-label">Réservation</span>
+                    <h2 class="contact-form-title">Planifiez votre trajet</h2>
+                    <p class="contact-form-subtitle">Notre équipe vous répond sous 30 minutes</p>
+                </div>
+                <form class="contact-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Nom complet</label>
+                            <input type="text" class="form-input" placeholder="Votre nom">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Téléphone</label>
+                            <input type="tel" class="form-input" placeholder="+33 6 00 00 00 00">
                         </div>
                     </div>
-                    <div class="why-us-item">
-                        <div class="why-us-item-icon">🚗</div>
-                        <div class="why-us-item-content">
-                            <h4>Flotte renouvelée</h4>
-                            <p>Véhicules de moins de 2 ans, entretenus quotidiennement et équipés des dernières technologies de confort.</p>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Type de service</label>
+                            <select class="form-select">
+                                <option value="">Sélectionnez</option>
+                                <option value="airport">Transfert aéroport</option>
+                                <option value="business">Déplacement affaires</option>
+                                <option value="event">Événement</option>
+                                <option value="distance">Longue distance</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Date & heure</label>
+                            <input type="text" class="form-input" placeholder="JJ/MM/AAAA - HH:MM">
                         </div>
                     </div>
-                    <div class="why-us-item">
-                        <div class="why-us-item-icon">📱</div>
-                        <div class="why-us-item-content">
-                            <h4>Réservation simplifiée</h4>
-                            <p>Application dédiée, réservation en ligne ou par téléphone 24h/24. Confirmation instantanée.</p>
-                        </div>
+                    <div class="form-group">
+                        <label class="form-label">Adresse de prise en charge</label>
+                        <input type="text" class="form-input" placeholder="Adresse complète">
                     </div>
+                    <div class="form-group">
+                        <label class="form-label">Destination</label>
+                        <input type="text" class="form-input" placeholder="Adresse de destination">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Demandes particulières</label>
+                        <textarea class="form-textarea" placeholder="Nombre de passagers, bagages, exigences..."></textarea>
+                    </div>
+                    <div class="form-submit">
+                        <button type="submit">Demander un devis</button>
+                    </div>
+                </form>
+            </div>
+            <div class="contact-info-side">
+                <div class="contact-info-item">
+                    <span class="contact-info-label">Téléphone</span>
+                    <p class="contact-info-value">
+                        <a href="tel:+33600000000">+33 6 00 00 00 00</a>
+                    </p>
+                </div>
+                <div class="contact-info-item">
+                    <span class="contact-info-label">Email</span>
+                    <p class="contact-info-value">
+                        <a href="mailto:reservation@noir-vtc.fr">reservation@noir-vtc.fr</a>
+                    </p>
+                </div>
+                <div class="contact-info-item">
+                    <span class="contact-info-label">Zone de service</span>
+                    <p class="contact-info-value">Paris & Île-de-France</p>
+                </div>
+                <div class="contact-hours">
+                    <h4 class="contact-hours-title">Disponibilité</h4>
+                    <p class="contact-hours-text">
+                        Service disponible 24 heures sur 24,<br>
+                        7 jours sur 7, toute l'année.<br>
+                        <strong style="color: var(--crimson);">Réservation minimum : 15 minutes</strong>
+                    </p>
                 </div>
             </div>
-            <div class="why-us-image">
-                <img src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=800&auto=format&fit=crop&q=80" alt="Chauffeur professionnel">
-            </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- Contact Section -->
-    <section class="contact" id="contact">
-        <div class="contact-container">
-            <div class="contact-header">
-                <span class="section-label">Réservation</span>
-                <h2 class="contact-title">Planifiez votre trajet</h2>
-                <p class="contact-subtitle">Réponse garantie en moins de 30 minutes</p>
-            </div>
-            <form class="contact-form">
-                <div class="form-group">
-                    <label class="form-label">Nom complet</label>
-                    <input type="text" class="form-input" placeholder="Votre nom">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Téléphone</label>
-                    <input type="tel" class="form-input" placeholder="+33 6 00 00 00 00">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Type de service</label>
-                    <select class="form-select">
-                        <option value="">Sélectionnez</option>
-                        <option value="airport">Transfert aéroport</option>
-                        <option value="disposal">Mise à disposition</option>
-                        <option value="event">Événement</option>
-                        <option value="distance">Longue distance</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Date & Heure</label>
-                    <input type="text" class="form-input" placeholder="JJ/MM/AAAA - HH:MM">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Adresse de prise en charge</label>
-                    <input type="text" class="form-input" placeholder="Adresse de départ">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Destination</label>
-                    <input type="text" class="form-input" placeholder="Adresse d'arrivée">
-                </div>
-                <div class="form-group full">
-                    <label class="form-label">Informations complémentaires</label>
-                    <textarea class="form-textarea" placeholder="Nombre de passagers, bagages, demandes spéciales..."></textarea>
-                </div>
-                <div class="form-submit">
-                    <button type="submit">Demander un devis</button>
-                </div>
-            </form>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="footer-content">
-            <div class="footer-logo">
-                <div class="footer-logo-emblem">É</div>
-                <span class="footer-logo-text">ÉLITE DRIVER</span>
-            </div>
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-logo">NOIR</div>
             <div class="footer-links">
-                <a href="#fleet">Véhicules</a>
+                <a href="#manifesto">Philosophie</a>
                 <a href="#services">Services</a>
-                <a href="#why-us">Pourquoi nous</a>
+                <a href="#fleet">Flotte</a>
                 <a href="#contact">Contact</a>
             </div>
-            <span class="footer-copy">© 2024 ÉLITE DRIVER — Chauffeur Privé VTC Paris</span>
-        </div>
-    </footer>
+            <span class="footer-copy">© 2024 NOIR — Chauffeur Privé d'Élite</span>
+        </footer>
+    </div>
 
     <!-- Demo Badge -->
     <a href="{{ url('/') }}" class="demo-badge">
@@ -1305,107 +1675,170 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollToPlugin.min.js"></script>
     <script>
-        gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
+        gsap.registerPlugin(ScrollTrigger);
 
         // Preloader
         gsap.to('.preloader', {
             opacity: 0,
             duration: 0.8,
-            delay: 2,
+            delay: 2.5,
             ease: 'power2.out',
             onComplete: () => {
                 document.querySelector('.preloader').style.display = 'none';
-                initPage();
+                initAnimations();
             }
         });
 
-        // Custom cursor
-        const cursorCircle = document.querySelector('.cursor-circle');
-        const cursorDot = document.querySelector('.cursor-dot');
-        let mouseX = 0, mouseY = 0;
-        let circleX = 0, circleY = 0;
-        let dotX = 0, dotY = 0;
+        function initAnimations() {
+            // Hero animations
+            gsap.to('.hero-badge', {
+                opacity: 1,
+                y: 0,
+                duration: 0.8,
+                ease: 'power3.out'
+            });
 
-        document.addEventListener('mousemove', (e) => {
-            mouseX = e.clientX;
-            mouseY = e.clientY;
-        });
+            gsap.to('.hero-title span em', {
+                y: 0,
+                duration: 1.2,
+                stagger: 0.1,
+                ease: 'power4.out',
+                delay: 0.2
+            });
 
-        gsap.ticker.add(() => {
-            circleX += (mouseX - circleX) * 0.1;
-            circleY += (mouseY - circleY) * 0.1;
-            dotX += (mouseX - dotX) * 0.3;
-            dotY += (mouseY - dotY) * 0.3;
+            gsap.to('.hero-desc', {
+                opacity: 1,
+                y: 0,
+                duration: 1,
+                delay: 0.8,
+                ease: 'power3.out'
+            });
 
-            gsap.set(cursorCircle, { x: circleX - 25, y: circleY - 25 });
-            gsap.set(cursorDot, { x: dotX - 2.5, y: dotY - 2.5 });
-        });
+            gsap.to('.hero-ctas', {
+                opacity: 1,
+                y: 0,
+                duration: 1,
+                delay: 1,
+                ease: 'power3.out'
+            });
 
-        document.querySelectorAll('a, button, .fleet-card, .service-item').forEach(el => {
-            el.addEventListener('mouseenter', () => cursorCircle.classList.add('active'));
-            el.addEventListener('mouseleave', () => cursorCircle.classList.remove('active'));
-        });
+            gsap.to('.hero-stats', {
+                opacity: 1,
+                duration: 1,
+                delay: 1.2,
+                ease: 'power3.out'
+            });
 
-        function initPage() {
-            gsap.to('.hero-badge', { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' });
-            gsap.to('.hero-title .line span', { y: 0, duration: 1, stagger: 0.12, ease: 'power4.out', delay: 0.2 });
-            gsap.to('.hero-desc', { opacity: 1, y: 0, duration: 0.8, delay: 0.6, ease: 'power3.out' });
-            gsap.to('.hero-cta', { opacity: 1, y: 0, duration: 0.8, delay: 0.8, ease: 'power3.out' });
-            gsap.to('.hero-features', { opacity: 1, x: 0, duration: 1, delay: 1, ease: 'power3.out' });
+            // Manifesto section
+            gsap.from('.manifesto-content > *', {
+                scrollTrigger: {
+                    trigger: '.manifesto',
+                    start: 'top 60%'
+                },
+                opacity: 0,
+                y: 50,
+                duration: 1,
+                stagger: 0.2,
+                ease: 'power3.out'
+            });
 
-            // Fleet
+            // Services section
+            gsap.from('.service-block', {
+                scrollTrigger: {
+                    trigger: '.services',
+                    start: 'top 70%'
+                },
+                opacity: 0,
+                scale: 0.95,
+                duration: 0.8,
+                stagger: 0.15,
+                ease: 'power3.out'
+            });
+
+            // Fleet section
             gsap.from('.fleet-header > *', {
-                scrollTrigger: { trigger: '.fleet', start: 'top 70%' },
-                opacity: 0, y: 50, duration: 1, stagger: 0.15, ease: 'power3.out'
+                scrollTrigger: {
+                    trigger: '.fleet',
+                    start: 'top 70%'
+                },
+                opacity: 0,
+                y: 40,
+                duration: 1,
+                stagger: 0.15,
+                ease: 'power3.out'
             });
 
             gsap.from('.fleet-card', {
-                scrollTrigger: { trigger: '.fleet-grid', start: 'top 80%' },
-                opacity: 0, y: 60, duration: 0.8, stagger: 0.2, ease: 'power3.out'
+                scrollTrigger: {
+                    trigger: '.fleet-track',
+                    start: 'top 80%'
+                },
+                opacity: 0,
+                x: 60,
+                duration: 0.8,
+                stagger: 0.15,
+                ease: 'power3.out'
             });
 
-            // Services
-            gsap.from('.services-header > *', {
-                scrollTrigger: { trigger: '.services', start: 'top 70%' },
-                opacity: 0, y: 50, duration: 1, stagger: 0.15, ease: 'power3.out'
+            // Promise section
+            gsap.from('.promise-content > *', {
+                scrollTrigger: {
+                    trigger: '.promise',
+                    start: 'top 60%'
+                },
+                opacity: 0,
+                x: -50,
+                duration: 1,
+                stagger: 0.2,
+                ease: 'power3.out'
             });
 
-            gsap.from('.service-item', {
-                scrollTrigger: { trigger: '.services-list', start: 'top 80%' },
-                opacity: 0, x: -50, duration: 0.8, stagger: 0.12, ease: 'power3.out'
+            gsap.from('.promise-feature', {
+                scrollTrigger: {
+                    trigger: '.promise-features',
+                    start: 'top 70%'
+                },
+                opacity: 0,
+                x: 30,
+                duration: 0.8,
+                stagger: 0.1,
+                ease: 'power3.out'
             });
 
-            // Why us
-            gsap.from('.why-us-content > *', {
-                scrollTrigger: { trigger: '.why-us', start: 'top 70%' },
-                opacity: 0, x: -50, duration: 1, stagger: 0.2, ease: 'power3.out'
+            // Contact section
+            gsap.from('.contact-form-side > *', {
+                scrollTrigger: {
+                    trigger: '.contact',
+                    start: 'top 60%'
+                },
+                opacity: 0,
+                y: 40,
+                duration: 1,
+                stagger: 0.1,
+                ease: 'power3.out'
             });
 
-            gsap.from('.why-us-image', {
-                scrollTrigger: { trigger: '.why-us', start: 'top 70%' },
-                opacity: 0, x: 50, duration: 1.2, ease: 'power3.out'
-            });
-
-            // Contact
-            gsap.from('.contact-header > *', {
-                scrollTrigger: { trigger: '.contact', start: 'top 70%' },
-                opacity: 0, y: 40, duration: 1, stagger: 0.15, ease: 'power3.out'
-            });
-
-            gsap.from('.contact-form .form-group', {
-                scrollTrigger: { trigger: '.contact-form', start: 'top 80%' },
-                opacity: 0, y: 30, duration: 0.8, stagger: 0.1, ease: 'power3.out'
+            gsap.from('.contact-info-item', {
+                scrollTrigger: {
+                    trigger: '.contact-info-side',
+                    start: 'top 70%'
+                },
+                opacity: 0,
+                x: 30,
+                duration: 0.8,
+                stagger: 0.1,
+                ease: 'power3.out'
             });
         }
 
+        // Smooth scroll
         document.querySelectorAll('a[href^="#"]').forEach(anchor => {
             anchor.addEventListener('click', function(e) {
                 e.preventDefault();
                 const target = document.querySelector(this.getAttribute('href'));
                 if (target) {
-                    gsap.to(window, { duration: 1, scrollTo: target, ease: 'power3.inOut' });
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
             });
         });
