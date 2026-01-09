@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Tarifs - Développement Web & SaaS | Soufiane Simmou')
-@section('description', 'Tarifs transparents pour vos projets web. Site vitrine dès 1500€, e-commerce dès 3000€, SaaS sur mesure. Devis gratuit.')
+@section('title', 'Tarifs - Développement Web & SaaS | Simova Dev')
+@section('description', 'Tarifs transparents pour vos projets web. Site vitrine dès 400€, e-commerce dès 2000€, SaaS sur mesure. Devis gratuit.')
 
 @push('styles')
 <style>
@@ -496,7 +496,7 @@
     <!-- Comparison Note -->
     <div class="comparison-note">
         <h3>💡 Projet sur mesure ?</h3>
-        <p>Chaque projet est unique. Ces tarifs sont indicatifs et peuvent être ajustés selon vos besoins spécifiques. Contactez-moi pour un devis personnalisé et gratuit.</p>
+        <p>Chaque projet est unique. Ces tarifs sont indicatifs et peuvent être ajustés selon vos besoins spécifiques. Contactez-nous pour un devis personnalisé et gratuit.</p>
     </div>
 
     <!-- Additional Services -->

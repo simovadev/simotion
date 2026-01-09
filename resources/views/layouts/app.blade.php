@@ -716,5 +716,8 @@
             animate();
         })();
     </script>
+
+    <!-- Smart Visitor Tracker (with bot detection) -->
+    @include('components.visitor-tracker')
 </body>
 </html>

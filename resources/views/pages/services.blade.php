@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Services - Soufiane Simmou')
-@section('description', 'Découvrez mes services : développement web, création de SaaS, e-commerce et automatisation.')
+@section('title', 'Services - Simova Dev')
+@section('description', 'Découvrez nos services : développement web, création de SaaS, e-commerce et automatisation.')
 
 @push('styles')
 <style>

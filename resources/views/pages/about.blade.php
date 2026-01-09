@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'À Propos - Mon Parcours | Soufiane Simmou')
-@section('description', 'Développeur fullstack passionné. De l\'entrepreneuriat au code : découvrez mon parcours, mes valeurs et ma philosophie de travail.')
+@section('title', 'À Propos - Notre Agence | Simova Dev')
+@section('description', 'Simova Dev, agence de développement web passionnée. Découvrez notre parcours, nos valeurs et notre philosophie de travail.')
 
 @push('styles')
 <style>
@@ -344,15 +344,15 @@
     <div class="max-w-7xl mx-auto px-6">
         <div class="about-hero-grid">
             <div style="text-align: center;">
-                <h1>Soufiane Simmou</h1>
-                <p class="tagline">Développeur Fullstack & Entrepreneur</p>
+                <h1>Simova Dev</h1>
+                <p class="tagline">Agence de Développement Web</p>
                 <p class="subtitle">
-                    Passionné par le code et l'entrepreneuriat, je transforme les idées en applications web performantes. Mon parcours atypique entre business et tech me permet de comprendre vos besoins au-delà de la simple technique.
+                    Passionnés par le code et l'innovation, nous transformons vos idées en applications web performantes. Notre expertise technique combinée à une vision business nous permet de comprendre vos besoins au-delà de la simple technique.
                 </p>
                 <div class="hero-badges">
                     <span class="hero-badge">
                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                        Basé en France
+                        Basée en France
                     </span>
                     <span class="hero-badge">
                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -360,7 +360,7 @@
                     </span>
                     <span class="hero-badge">
                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
-                        Français
+                        Français / Anglais
                     </span>
                 </div>
             </div>
@@ -368,18 +368,18 @@
     </div>
 </section>
 
-<!-- Mon Histoire -->
+<!-- Notre Histoire -->
 <section style="background: #0a0a0a;">
     <div class="max-w-7xl mx-auto px-6">
-        <h2 class="section-title">Mon Histoire</h2>
+        <h2 class="section-title">Notre Histoire</h2>
         <div class="story-content">
             <div class="story-section">
-                <h3>Formation & Fondations (2019-2021)</h3>
+                <h3>Les Fondations (2019-2021)</h3>
                 <p>
-                    Ma passion pour la création a démarré très tôt. <strong>Dès l'âge de 15 ans</strong>, je créais des jeux vidéo sur Unity, explorant le game design, la programmation C# et la création 3D. Cette passion pour le développement m'a naturellement guidé vers le choix du <strong>BTS SIO option SLAM</strong>, où j'ai pu transformer mon hobby en compétences professionnelles.
+                    L'aventure Simova Dev a commencé par une formation technique solide. <strong>Le BTS SIO option SLAM</strong> nous a permis d'acquérir les fondamentaux du développement web professionnel.
                 </p>
                 <p>
-                    Pendant ma formation, j'ai acquis les fondamentaux de la programmation orientée objet, des bases de données et de l'architecture MVC. C'est pendant cette période que j'ai affiné ma passion pour créer des applications qui résolvent de vrais problèmes.
+                    Durant cette période, nous avons maîtrisé les bases de la programmation orientée objet, des bases de données et de l'architecture MVC. C'est là que s'est forgée notre passion pour créer des applications qui résolvent de vrais problèmes.
                 </p>
                 <h4>Compétences acquises:</h4>
                 <ul>
@@ -391,19 +391,19 @@
             </div>
 
             <div class="story-section">
-                <h3>Phase Entrepreneuriale (2021-2023)</h3>
+                <h3>L'Expérience Terrain (2021-2023)</h3>
                 <p>
-                    Après ma formation, au lieu de suivre le chemin classique, j'ai choisi de plonger dans l'entrepreneuriat. Cette période a été riche en expériences et en apprentissages:
+                    Avant de créer l'agence, nous avons acquis une expérience précieuse dans le monde de l'entreprise. Cette période nous a appris l'essentiel:
                 </p>
-                <h4>Livreur Indépendant & Achat-Revente Automobile</h4>
+                <h4>Gestion & Relation Client</h4>
                 <p>
-                    J'ai géré mon activité de livreur indépendant tout en me lançant dans l'achat-revente de véhicules. Ces expériences m'ont appris la gestion financière, la négociation et l'importance du service client.
+                    Nous avons appris la gestion financière, la négociation et l'importance du service client. Ces compétences sont aujourd'hui au coeur de notre approche client.
                 </p>
-                <h4>Trading: La Leçon à 22 000€</h4>
+                <h4>Les Leçons de l'Entrepreneuriat</h4>
                 <p>
-                    J'ai perdu 22 000€ en trading. Oui, c'est beaucoup. Mais cette expérience douloureuse m'a enseigné des leçons inestimables sur la résilience, la gestion du risque et l'importance d'une stratégie solide. Chaque échec est une opportunité d'apprentissage.
+                    Les expériences entrepreneuriales, y compris les échecs, nous ont enseigné des leçons inestimables sur la résilience, la gestion du risque et l'importance d'une stratégie solide.
                 </p>
-                <h4>Ce que j'en ai retenu:</h4>
+                <h4>Ce que nous en avons retenu:</h4>
                 <ul>
                     <li><strong>Résilience:</strong> Se relever après un échec</li>
                     <li><strong>Vision business:</strong> Comprendre les besoins du marché</li>
@@ -413,26 +413,26 @@
             </div>
 
             <div class="story-section">
-                <h3>Retour au Code (2023-Présent)</h3>
+                <h3>Naissance de Simova Dev (2023-Présent)</h3>
                 <p>
-                    Fin 2023, j'ai décidé de revenir à ma passion première: le développement web. Mais cette fois, armé d'une expérience business unique.
+                    Fin 2023, nous avons décidé de créer Simova Dev pour allier notre passion technique à notre expérience business.
                 </p>
-                <h4>Kira - Mon Premier Projet Majeur</h4>
+                <h4>Nos Premiers Projets</h4>
                 <p>
-                    J'ai créé <strong>Kira</strong>, un assistant IA basé sur GPT-4 capable d'interagir avec le système d'exploitation. Ce projet Python m'a permis de maîtriser les APIs d'OpenAI, l'automatisation système et la reconnaissance vocale.
+                    Nous avons développé des projets innovants utilisant l'IA et les dernières technologies web. Notre expertise s'est rapidement consolidée autour de Laravel et React.
                 </p>
-                <h4>Transition Laravel & React</h4>
+                <h4>Notre Expertise</h4>
                 <p>
-                    J'ai plongé dans l'écosystème Laravel et React, créant plusieurs projets SaaS:
+                    Nous avons livré plusieurs projets d'envergure:
                 </p>
                 <ul>
-                    <li><strong>SaaS Plan Pro:</strong> Générateur de business plans avec IA</li>
-                    <li><strong>SaaS Annonces:</strong> Agrégateur multi-plateformes</li>
-                    <li><strong>E-commerce Parfum:</strong> Projet client facturé 6 000€</li>
+                    <li><strong>Applications SaaS:</strong> Générateurs avec IA, agrégateurs</li>
+                    <li><strong>E-commerce:</strong> Boutiques en ligne complètes</li>
+                    <li><strong>Sites vitrines:</strong> Design moderne et performant</li>
                 </ul>
                 <h4>Aujourd'hui</h4>
                 <p>
-                    Je combine expertise technique et vision business pour créer des applications qui ne sont pas seulement belles, mais qui <strong>génèrent des résultats mesurables</strong>. Mon objectif: aider les entrepreneurs et entreprises à réussir grâce à la technologie.
+                    Nous combinons expertise technique et vision business pour créer des applications qui ne sont pas seulement belles, mais qui <strong>génèrent des résultats mesurables</strong>. Notre objectif: aider les entrepreneurs et entreprises à réussir grâce à la technologie.
                 </p>
             </div>
         </div>
@@ -442,22 +442,22 @@
 <!-- Valeurs & Philosophie -->
 <section>
     <div class="max-w-7xl mx-auto px-6">
-        <h2 class="section-title">Valeurs & Philosophie</h2>
+        <h2 class="section-title">Nos Valeurs</h2>
         <div class="values-grid">
             <div class="value-card">
                 <div class="value-icon">💪</div>
                 <h3>Résilience</h3>
-                <p>J'ai appris de mes échecs. Chaque obstacle est une opportunité de grandir et de s'améliorer. La persévérance mène au succès.</p>
+                <p>Nous avons appris de nos expériences. Chaque obstacle est une opportunité de grandir et de s'améliorer. La persévérance mène au succès.</p>
             </div>
             <div class="value-card">
                 <div class="value-icon">🎯</div>
                 <h3>Business + Tech</h3>
-                <p>Je ne code pas juste pour coder. Je comprends vos objectifs business et crée des solutions qui génèrent des résultats concrets.</p>
+                <p>Nous ne codons pas juste pour coder. Nous comprenons vos objectifs business et créons des solutions qui génèrent des résultats concrets.</p>
             </div>
             <div class="value-card">
                 <div class="value-icon">⚡</div>
                 <h3>Excellence Technique</h3>
-                <p>Code propre, architecture solide, performances optimales. Je ne fais pas de compromis sur la qualité technique.</p>
+                <p>Code propre, architecture solide, performances optimales. Nous ne faisons pas de compromis sur la qualité technique.</p>
             </div>
             <div class="value-card">
                 <div class="value-icon">🤝</div>
@@ -467,12 +467,12 @@
             <div class="value-card">
                 <div class="value-icon">🚀</div>
                 <h3>Client d'Abord</h3>
-                <p>Votre succès est mon succès. Je m'investis dans chaque projet comme si c'était le mien.</p>
+                <p>Votre succès est notre succès. Nous nous investissons dans chaque projet comme si c'était le nôtre.</p>
             </div>
             <div class="value-card">
                 <div class="value-icon">📚</div>
                 <h3>Apprentissage Continu</h3>
-                <p>La tech évolue vite. Je reste à jour avec les dernières technologies et meilleures pratiques.</p>
+                <p>La tech évolue vite. Nous restons à jour avec les dernières technologies et meilleures pratiques.</p>
             </div>
         </div>
     </div>

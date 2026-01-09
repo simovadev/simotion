@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Contact - Soufiane Simmou')
-@section('description', 'Contactez-moi pour discuter de votre projet. Disponible pour des missions freelance.')
+@section('title', 'Contact - Simova Dev')
+@section('description', 'Contactez notre agence pour discuter de votre projet. Nous sommes disponibles pour vos projets web.')
 
 @push('styles')
 <style>
@@ -517,7 +517,7 @@
                     <span class="code-tag">&lt;/h1&gt;</span>
                 </span>
             </div>
-            <p class="page-desc">Un projet en tête ? Une question ? N'hésitez pas à me contacter. Je réponds généralement sous 24h.</p>
+            <p class="page-desc">Un projet en tête ? Une question ? N'hésitez pas à nous contacter. Nous répondons généralement sous 24h.</p>
         </div>
     </div>
 </div>
@@ -527,10 +527,10 @@
         <!-- Form -->
         <div class="form-card">
             <div class="form-header">
-                <h2 class="form-title">Envoyez-moi un message</h2>
+                <h2 class="form-title">Envoyez-nous un message</h2>
                 <p class="form-subtitle">Tous les champs sont requis</p>
                 <p style="margin-top: 8px; font-size: 0.9rem; color: #4ade80;">
-                    💬 Préférez WhatsApp ? Contactez-moi au <strong>+33 7 83 82 01 67</strong>
+                    💬 Préférez WhatsApp ? Contactez-nous au <strong>+33 7 83 82 01 67</strong>
                 </p>
             </div>
 
@@ -656,7 +656,7 @@
                     <span class="availability-dot"></span>
                     <span class="availability-status">Disponible</span>
                 </div>
-                <p class="availability-text">Actuellement disponible pour des missions freelance. N'hésitez pas à me contacter pour discuter de votre projet.</p>
+                <p class="availability-text">Notre équipe est actuellement disponible pour de nouveaux projets. N'hésitez pas à nous contacter pour discuter de vos besoins.</p>
             </div>
 
             <div class="response-card">

@@ -1,0 +1,79 @@
+═══════════════════════════════════════════════════════════════
+  CONFIGURATION RAPIDE - CLOUDFLARE ANALYTICS API
+═══════════════════════════════════════════════════════════════
+
+🎯 OBJECTIF : Afficher les vraies statistiques de visiteurs (403/jour actuellement)
+
+📋 ÉTAPES SIMPLES :
+
+1️⃣  Allez sur : https://dash.cloudflare.com/profile/api-tokens
+
+2️⃣  Cliquez sur "Create Token"
+
+3️⃣  Cliquez sur "Create Custom Token"
+
+4️⃣  Configurez comme suit :
+
+    Nom du token : Portfolio Analytics
+
+    Permissions :
+    ✅ Zone → Analytics → Read
+    ✅ Zone → Zone → Read
+
+    Zone Resources :
+    ✅ Include → Specific zone → (sélectionnez votre domaine)
+
+    IP Address Filtering : (laissez vide)
+
+5️⃣  Cliquez sur "Continue to summary" puis "Create Token"
+
+6️⃣  COPIEZ LE TOKEN (il ressemble à : cA9x7K3mP2nF4bG8wH5jL1qR6tY9sD0v...)
+
+7️⃣  Ouvrez votre fichier .env
+
+8️⃣  Remplacez la ligne 74 :
+
+    AVANT : CLOUDFLARE_API_TOKEN=your_cloudflare_api_token_here
+    APRÈS : CLOUDFLARE_API_TOKEN=cA9x7K3mP2nF4bG8wH5jL1qR6tY9sD0v...
+
+    (collez votre vrai token)
+
+9️⃣  Sauvegardez le fichier .env
+
+🔟  Exécutez dans le terminal :
+    php artisan config:clear
+    php artisan cache:clear
+
+✅ TERMINÉ ! Rafraîchissez votre page d'accueil, vous verrez vos vraies stats !
+
+═══════════════════════════════════════════════════════════════
+
+📊 VOS STATISTIQUES ACTUELLES (aperçu Cloudflare) :
+   • Visiteurs uniques (24h) : 403
+   • Total Requests : 2.14k
+   • Data Served : 117 MB
+
+Le compteur affichera automatiquement ces vraies données une fois configuré.
+
+═══════════════════════════════════════════════════════════════
+
+⚠️  SÉCURITÉ :
+   • Ne partagez JAMAIS votre token API
+   • Ne le commitez JAMAIS dans Git (.env est déjà ignoré)
+   • Renouvelez-le tous les 6 mois
+
+═══════════════════════════════════════════════════════════════
+
+❓ PROBLÈME ?
+
+   Si ça ne fonctionne pas après configuration :
+
+   1. Vérifiez les logs Laravel :
+      tail -f storage/logs/laravel.log
+
+   2. Testez l'API manuellement :
+      curl http://localhost:8000/api/visitor-stats
+
+   3. Vérifiez que le token a les bonnes permissions dans Cloudflare
+
+═══════════════════════════════════════════════════════════════
