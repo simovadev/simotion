@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Soufiane Simmou - Développeur Fullstack')</title>
-    <meta name="description" content="@yield('description', 'Portfolio de Soufiane Simmou, développeur fullstack spécialisé en Laravel, Python et création de SaaS.')">
+    <title>@yield('title', 'Simova Dev - Agence de Développement Web')</title>
+    <meta name="description" content="@yield('description', 'Simova Dev, agence de développement web spécialisée en Laravel, React et création de SaaS. Solutions digitales sur mesure pour votre entreprise.')">
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
@@ -12,16 +12,20 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ url()->current() }}">
-    <meta property="og:title" content="@yield('title', 'Soufiane Simmou - Développeur Fullstack')">
-    <meta property="og:description" content="@yield('description', 'Portfolio de Soufiane Simmou, développeur fullstack.')">
-    <meta property="og:image" content="{{ asset('images/og-image.jpg') }}">
+    <meta property="og:title" content="@yield('title', 'Simova Dev - Agence de Développement Web')">
+    <meta property="og:description" content="@yield('description', 'Simova Dev, agence de développement web. Solutions digitales sur mesure.')">
+    <meta property="og:image" content="{{ url('images/og-image.jpg') }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Simova Dev - Agence de Développement Web">
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="{{ url()->current() }}">
-    <meta name="twitter:title" content="@yield('title', 'Soufiane Simmou - Développeur Fullstack')">
-    <meta name="twitter:description" content="@yield('description', 'Portfolio de Soufiane Simmou, développeur fullstack.')">
-    <meta name="twitter:image" content="{{ asset('images/og-image.jpg') }}">
+    <meta name="twitter:title" content="@yield('title', 'Simova Dev - Agence de Développement Web')">
+    <meta name="twitter:description" content="@yield('description', 'Simova Dev, agence de développement web. Solutions digitales sur mesure.')">
+    <meta name="twitter:image" content="{{ url('images/og-image.jpg') }}">
+    <meta name="twitter:image:alt" content="Simova Dev - Agence de Développement Web">
 
     <!-- Canonical URL -->
     <link rel="canonical" href="{{ url()->current() }}">
@@ -30,21 +34,41 @@
     <script type="application/ld+json">
     {
         "@@context": "https://schema.org",
-        "@@type": "Person",
-        "name": "Soufiane Simmou",
-        "jobTitle": "Développeur Fullstack",
-        "description": "Développeur fullstack spécialisé en Laravel, Python et création de SaaS",
+        "@@type": "Organization",
+        "name": "Simova Dev",
+        "alternateName": "simova.dev",
+        "description": "Agence de développement web spécialisée en Laravel, React et création de SaaS. Solutions digitales sur mesure.",
         "url": "https://simovadev.com",
+        "logo": {
+            "@@type": "ImageObject",
+            "url": "https://simovadev.com/images/logo.png",
+            "width": 512,
+            "height": 512
+        },
+        "image": {
+            "@@type": "ImageObject",
+            "url": "https://simovadev.com/images/og-image.jpg",
+            "width": 1200,
+            "height": 630
+        },
         "sameAs": [
-            "https://github.com/soufianesimmou",
-            "https://linkedin.com/in/soufianesimmou"
+            "https://github.com/simova-dev",
+            "https://linkedin.com/company/simova-dev",
+            "https://tiktok.com/@simova.dev",
+            "https://instagram.com/simova.dev"
         ],
-        "knowsAbout": ["Laravel", "Python", "React", "JavaScript", "PHP", "SaaS", "Web Development"],
-        "hasOccupation": {
-            "@@type": "Occupation",
-            "name": "Développeur Fullstack",
-            "skills": "Laravel, Python, React, JavaScript, PHP, MySQL, Git"
-        }
+        "contactPoint": {
+            "@@type": "ContactPoint",
+            "email": "simova.dev@gmail.com",
+            "contactType": "customer service",
+            "availableLanguage": ["French", "English"]
+        },
+        "areaServed": {
+            "@@type": "Country",
+            "name": "France"
+        },
+        "knowsAbout": ["Laravel", "React", "JavaScript", "PHP", "SaaS", "Web Development", "E-commerce"],
+        "slogan": "Votre site doit vendre. On s'en charge."
     }
     </script>
 
@@ -602,7 +626,7 @@
                 </div>
 
                 <!-- Copyright -->
-                <span class="text-sm text-muted order-2 md:order-3">© {{ date('Y') }} Soufiane Simmou</span>
+                <span class="text-sm text-muted order-2 md:order-3">© {{ date('Y') }} Simova Dev</span>
             </div>
         </div>
     </footer>
