@@ -5,26 +5,48 @@
 
 set -e
 
-echo "Starting Laravel application on Railway..."
+echo "=== Starting Laravel application on Railway ==="
 
 # Définir le port (Railway fournit $PORT)
 PORT=${PORT:-8080}
 
 echo "Port: $PORT"
-echo "Document Root: /app/public"
+echo "Working directory: $(pwd)"
+echo "Files in /app:"
+ls -la /app/ || true
 
-# Créer le .env si nécessaire
-if [ ! -f .env ]; then
-    cp .env.example .env 2>/dev/null || true
-    php artisan key:generate --force 2>/dev/null || true
+# Vérifier que les fichiers essentiels existent
+if [ ! -f /app/public/index.php ]; then
+    echo "ERROR: /app/public/index.php not found!"
+    ls -la /app/public/ || true
+    exit 1
 fi
 
-# S'assurer que les caches sont bons
+# Créer le .env si nécessaire
+if [ ! -f /app/.env ]; then
+    echo "Creating .env from .env.example..."
+    cp /app/.env.example /app/.env 2>/dev/null || true
+    php /app/artisan key:generate --force 2>/dev/null || true
+fi
+
+# S'assurer que les permissions sont bonnes
+chmod -R 775 /app/storage /app/bootstrap/cache 2>/dev/null || true
+
+# Clear et rebuild les caches
+cd /app
+echo "Clearing caches..."
+php artisan config:clear 2>/dev/null || true
+php artisan route:clear 2>/dev/null || true
+php artisan view:clear 2>/dev/null || true
+
+echo "Building caches..."
 php artisan config:cache 2>/dev/null || true
+php artisan route:cache 2>/dev/null || true
 php artisan view:cache 2>/dev/null || true
 
-# Démarrer serveur PHP depuis le dossier public
-cd /app/public
-php -S 0.0.0.0:${PORT} /app/server.php
+echo "=== Starting PHP server on 0.0.0.0:${PORT} ==="
+echo "Document root: /app/public"
+echo "Router script: /app/server.php"
 
-echo "Application started successfully on port ${PORT}"
+# Démarrer serveur PHP
+exec php -S 0.0.0.0:${PORT} -t /app/public /app/server.php
