@@ -1,7 +1,7 @@
 /**
  * Projects Pagination Component
  * Handles "Load More" functionality for project cards
- * Shows 8 projects initially, then loads 8 more on button click
+ * Shows 9 projects initially, then loads 9 more on button click
  */
 
 export function initProjectsPagination() {
