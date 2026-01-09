@@ -40,17 +40,18 @@ php artisan config:clear 2>/dev/null || true
 php artisan route:clear 2>/dev/null || true
 php artisan view:clear 2>/dev/null || true
 
-# Remove old cached route file to force fresh cache
+# Remove old cached files from build
 rm -f /app/bootstrap/cache/routes-v7.php 2>/dev/null || true
 rm -f /app/bootstrap/cache/config.php 2>/dev/null || true
 
 echo "Building fresh caches..."
 php artisan config:cache 2>/dev/null || true
-php artisan route:cache 2>/dev/null || true
+# NE PAS cacher les routes - cela cause des problèmes avec Railway
+# php artisan route:cache 2>/dev/null || true
 php artisan view:cache 2>/dev/null || true
 
-echo "Checking routes..."
-php artisan route:list --path=api/visitor 2>/dev/null || echo "Route listing failed"
+echo "Listing API routes (no cache)..."
+php artisan route:list --path=api/visitor --columns=method,uri,name 2>&1 | head -10 || echo "Failed to list routes"
 
 echo "=== Starting PHP server on 0.0.0.0:${PORT} ==="
 echo "Document root: /app/public"
