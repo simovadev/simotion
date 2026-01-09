@@ -6,6 +6,9 @@
     <title>@yield('title', 'Soufiane Simmou - Développeur Fullstack')</title>
     <meta name="description" content="@yield('description', 'Portfolio de Soufiane Simmou, développeur fullstack spécialisé en Laravel, Python et création de SaaS.')">
 
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
+
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ url()->current() }}">
