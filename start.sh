@@ -34,12 +34,17 @@ chmod -R 775 /app/storage /app/bootstrap/cache 2>/dev/null || true
 
 # Clear et rebuild les caches
 cd /app
-echo "Clearing caches..."
+echo "Clearing all caches..."
+php artisan cache:clear 2>/dev/null || true
 php artisan config:clear 2>/dev/null || true
 php artisan route:clear 2>/dev/null || true
 php artisan view:clear 2>/dev/null || true
 
-echo "Building caches..."
+# Remove old cached route file to force fresh cache
+rm -f /app/bootstrap/cache/routes-v7.php 2>/dev/null || true
+rm -f /app/bootstrap/cache/config.php 2>/dev/null || true
+
+echo "Building fresh caches..."
 php artisan config:cache 2>/dev/null || true
 php artisan route:cache 2>/dev/null || true
 php artisan view:cache 2>/dev/null || true
