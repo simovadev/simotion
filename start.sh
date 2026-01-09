@@ -51,7 +51,7 @@ php artisan config:cache 2>/dev/null || true
 php artisan view:cache 2>/dev/null || true
 
 echo "Listing API routes (no cache)..."
-php artisan route:list --path=api/visitor --columns=method,uri,name 2>&1 | head -10 || echo "Failed to list routes"
+php artisan route:list --path=api/visitor 2>&1 | head -10 || echo "Failed to list routes"
 
 echo "=== Starting PHP server on 0.0.0.0:${PORT} ==="
 echo "Document root: /app/public"
