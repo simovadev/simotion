@@ -44,6 +44,9 @@ php artisan config:cache 2>/dev/null || true
 php artisan route:cache 2>/dev/null || true
 php artisan view:cache 2>/dev/null || true
 
+echo "Checking routes..."
+php artisan route:list --path=api/visitor 2>/dev/null || echo "Route listing failed"
+
 echo "=== Starting PHP server on 0.0.0.0:${PORT} ==="
 echo "Document root: /app/public"
 echo "Router script: /app/server.php"
