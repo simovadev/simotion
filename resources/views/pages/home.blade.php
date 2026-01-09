@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Soufiane Simmou - Développeur Fullstack')
-@section('description', 'Je crée des applications web modernes et performantes avec Laravel, React et Python.')
+@section('title', 'Simova Dev - Agence de Développement Web')
+@section('description', 'Simova Dev, votre agence de développement web. Nous créons des applications web modernes et performantes avec Laravel, React et Python.')
 
 @push('styles')
 <style>
@@ -63,7 +63,7 @@
     }
 
     /* ========================================
-       PHASE 1: LOGO "soufiane.dev_"
+       PHASE 1: LOGO "Simova.dev_"
     ======================================== */
     .intro-logo {
         display: flex;
@@ -291,9 +291,9 @@
         transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.6s ease;
     }
 
-    /* Hero hidden initially */
+    /* Hero visible - les éléments internes ont leurs propres animations */
     .hero {
-        opacity: 0;
+        opacity: 1;
     }
 
     /* ========================================
@@ -317,6 +317,7 @@
         opacity: 1 !important;
         transform: none !important;
     }
+
 
     body.no-intro #main-nav {
         transform: none !important;
@@ -359,53 +360,65 @@
         }
     }
 
-    /* Hero background effects */
-    .hero::before {
-        content: '';
-        position: absolute;
-        top: -50%;
-        right: -30%;
-        width: 80%;
-        height: 150%;
-        background: radial-gradient(ellipse, rgba(255,85,0,0.08) 0%, transparent 60%);
-        filter: blur(60px);
-        animation: heroGlow 8s ease-in-out infinite alternate;
-        pointer-events: none;
-    }
-
+    /* Hero background effects - Désactivés sur mobile pour performance */
+    .hero::before,
     .hero::after {
         content: '';
         position: absolute;
-        bottom: -30%;
-        left: -20%;
-        width: 60%;
-        height: 100%;
-        background: radial-gradient(ellipse, rgba(86,156,214,0.05) 0%, transparent 60%);
-        filter: blur(80px);
-        animation: heroGlow2 10s ease-in-out infinite alternate;
         pointer-events: none;
+        display: none; /* Désactivé par défaut pour mobile */
     }
 
-    @keyframes heroGlow {
-        0% { transform: translate(0, 0) scale(1); opacity: 0.5; }
-        100% { transform: translate(-30px, 20px) scale(1.1); opacity: 0.8; }
-    }
-
-    @keyframes heroGlow2 {
-        0% { transform: translate(0, 0) scale(1); opacity: 0.3; }
-        100% { transform: translate(20px, -30px) scale(1.15); opacity: 0.5; }
-    }
-
-    /* Grid overlay effect */
+    /* Grid overlay effect - Désactivé sur mobile */
     .hero .grid-overlay {
-        position: absolute;
-        inset: 0;
-        background-image:
-            linear-gradient(rgba(255,85,0,0.03) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255,85,0,0.03) 1px, transparent 1px);
-        background-size: 50px 50px;
-        pointer-events: none;
-        opacity: 0.5;
+        display: none;
+    }
+
+    /* Activer les effets uniquement sur desktop */
+    @media (min-width: 769px) {
+        .hero::before {
+            display: block;
+            top: -50%;
+            right: -30%;
+            width: 80%;
+            height: 150%;
+            background: radial-gradient(ellipse, rgba(255,85,0,0.08) 0%, transparent 60%);
+            filter: blur(60px);
+            animation: heroGlow 8s ease-in-out infinite alternate;
+        }
+
+        .hero::after {
+            display: block;
+            bottom: -30%;
+            left: -20%;
+            width: 60%;
+            height: 100%;
+            background: radial-gradient(ellipse, rgba(86,156,214,0.05) 0%, transparent 60%);
+            filter: blur(80px);
+            animation: heroGlow2 10s ease-in-out infinite alternate;
+        }
+
+        @keyframes heroGlow {
+            0% { transform: translate(0, 0) scale(1); opacity: 0.5; }
+            100% { transform: translate(-30px, 20px) scale(1.1); opacity: 0.8; }
+        }
+
+        @keyframes heroGlow2 {
+            0% { transform: translate(0, 0) scale(1); opacity: 0.3; }
+            100% { transform: translate(20px, -30px) scale(1.15); opacity: 0.5; }
+        }
+
+        .hero .grid-overlay {
+            display: block;
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,85,0,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,85,0,0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            opacity: 0.5;
+        }
     }
 
     /* Code Lines */
@@ -520,6 +533,528 @@
         padding-left: var(--code-gutter);
         opacity: 0;
         transform: translateY(20px);
+    }
+
+    /* ========================================
+       NEW HERO STYLES - CAPTIVATING AGENCY DESIGN
+    ======================================== */
+
+    /* Badge disponibilité */
+    .hero-badge-available {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 16px;
+        background: rgba(34, 197, 94, 0.1);
+        border: 1px solid rgba(34, 197, 94, 0.3);
+        border-radius: 50px;
+        font-size: 0.85rem;
+        color: #22c55e;
+        font-weight: 500;
+        opacity: 0;
+        transform: translate3d(0, 20px, 0);
+    }
+
+    .hero.animate .hero-badge-available {
+        animation: slideIn 0.6s ease forwards;
+        animation-delay: 0.1s;
+    }
+
+    .hero-badge-available .status-dot {
+        margin-left: 0;
+        width: 8px;
+        height: 8px;
+    }
+
+    /* Animation de base - slide in depuis le bas (GPU accelerated) */
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translate3d(0, 20px, 0);
+        }
+        to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+        }
+    }
+
+    /* Optimisation GPU pour les éléments animés */
+    .hero-badge-available,
+    .hero-title-line,
+    .hero-subtitle-main,
+    .hero-stats,
+    .hero-actions-new,
+    .hero-tech-stack,
+    .tech-icon {
+        will-change: transform, opacity;
+        backface-visibility: hidden;
+    }
+
+    /* Après animation, nettoyer will-change */
+    .hero.animate .hero-badge-available,
+    .hero.animate .hero-title-line,
+    .hero.animate .hero-subtitle-main,
+    .hero.animate .hero-stats,
+    .hero.animate .hero-actions-new,
+    .hero.animate .hero-tech-stack {
+        animation-fill-mode: forwards;
+    }
+
+    /* Hero Headline */
+    .hero-headline {
+        margin-bottom: 24px;
+    }
+
+    .hero-title-main {
+        font-size: clamp(1.8rem, 5vw, 3.5rem);
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+        margin: 0;
+    }
+
+    .hero-title-line {
+        display: block;
+        color: #fff;
+        opacity: 0;
+        transform: translate3d(0, 20px, 0);
+    }
+
+    .hero.animate .hero-title-line {
+        animation: slideIn 0.7s ease forwards;
+    }
+
+    .hero.animate .hero-title-line:nth-child(1) {
+        animation-delay: 0.3s;
+    }
+
+    .hero.animate .hero-title-line:nth-child(2) {
+        animation-delay: 0.5s;
+    }
+
+    /* Text Gradient Hero - Orange */
+    .text-gradient-hero {
+        background: linear-gradient(135deg, #ff5500 0%, #ff6a1a 50%, #ff8844 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        display: inline-block;
+    }
+
+    /* Text Gradient Blue */
+    .text-gradient-blue {
+        background: linear-gradient(135deg, #569cd6 0%, #7fb5e8 50%, #a8d4f7 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        display: inline-block;
+    }
+
+    /* Hero Subtitle */
+    .hero-subtitle-main {
+        font-size: clamp(0.95rem, 2vw, 1.15rem);
+        line-height: 1.7;
+        color: #9ca3af;
+        max-width: 550px;
+        margin-bottom: 32px;
+        opacity: 0;
+        transform: translate3d(0, 20px, 0);
+    }
+
+    .hero.animate .hero-subtitle-main {
+        animation: slideIn 0.7s ease forwards;
+        animation-delay: 0.7s;
+    }
+
+    .hero-subtitle-main strong {
+        color: #fff;
+        font-weight: 600;
+    }
+
+    .highlight-text {
+        color: #ff5500;
+        font-weight: 700;
+    }
+
+    /* Hero Stats - Compact style */
+    .hero-stats {
+        display: flex;
+        align-items: center;
+        gap: 0;
+        margin-bottom: 32px;
+        opacity: 0;
+        transform: translate3d(0, 20px, 0);
+    }
+
+    .hero.animate .hero-stats {
+        animation: slideIn 0.7s ease forwards;
+        animation-delay: 0.9s;
+    }
+
+    .hero-stat {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 0 24px;
+    }
+
+    .hero-stat:first-child {
+        padding-left: 0;
+    }
+
+    .hero-stat-number {
+        font-size: clamp(1.5rem, 3vw, 2.2rem);
+        font-weight: 700;
+        color: #fff;
+        line-height: 1;
+        margin-bottom: 4px;
+    }
+
+    .hero-stat:nth-child(1) .hero-stat-number { color: #ff5500; }
+    .hero-stat:nth-child(3) .hero-stat-number { color: #569cd6; }
+    .hero-stat:nth-child(5) .hero-stat-number { color: #4ec9b0; }
+
+    .hero-stat-label {
+        font-size: 0.75rem;
+        color: #6b7280;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .hero-stat-divider {
+        width: 1px;
+        height: 40px;
+        background: linear-gradient(180deg, transparent, #374151, transparent);
+    }
+
+    /* Hero Actions - Compact buttons with animations */
+    .hero-actions-new {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 40px;
+        opacity: 0;
+        transform: translate3d(0, 20px, 0);
+    }
+
+    .hero.animate .hero-actions-new {
+        animation: slideIn 0.7s ease forwards;
+        animation-delay: 1.1s;
+    }
+
+    .btn-hero-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 28px;
+        background: linear-gradient(135deg, #ff5500 0%, #e64a00 100%);
+        color: #fff;
+        font-weight: 600;
+        font-size: 0.95rem;
+        border-radius: 10px;
+        text-decoration: none;
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 8px 30px rgba(255, 85, 0, 0.3);
+    }
+
+    .btn-hero-primary::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, #ff6a1a 0%, #ff5500 100%);
+        opacity: 0;
+        transition: opacity 0.4s ease;
+    }
+
+    /* Shine animation - uniquement sur desktop */
+    @media (min-width: 769px) {
+        .btn-hero-primary::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: btnShine 3s ease-in-out infinite;
+            animation-delay: 2s;
+        }
+
+        @keyframes btnShine {
+            0% { left: -100%; }
+            50%, 100% { left: 100%; }
+        }
+    }
+
+    /* Hover uniquement desktop */
+    @media (min-width: 769px) {
+        .btn-hero-primary:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 15px 45px rgba(255, 85, 0, 0.45);
+        }
+    }
+
+    .btn-hero-primary:hover::before {
+        opacity: 1;
+    }
+
+    .btn-hero-primary span,
+    .btn-hero-primary svg {
+        position: relative;
+        z-index: 1;
+    }
+
+    .btn-hero-primary svg {
+        transition: transform 0.3s ease;
+        width: 18px;
+        height: 18px;
+    }
+
+    .btn-hero-primary:hover svg {
+        transform: translateX(4px);
+    }
+
+    .btn-hero-secondary {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 14px 24px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #fff;
+        font-weight: 500;
+        font-size: 0.9rem;
+        border-radius: 10px;
+        text-decoration: none;
+        transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+    }
+
+    /* Backdrop blur uniquement desktop */
+    @media (min-width: 769px) {
+        .btn-hero-secondary {
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-hero-secondary:hover {
+            background: rgba(86, 156, 214, 0.1);
+            border-color: rgba(86, 156, 214, 0.3);
+            transform: translateY(-2px);
+            color: #569cd6;
+        }
+    }
+
+    .btn-hero-secondary svg {
+        opacity: 0.7;
+        transition: all 0.3s ease;
+        width: 18px;
+        height: 18px;
+    }
+
+    .btn-hero-secondary:hover svg {
+        opacity: 1;
+        color: #569cd6;
+    }
+
+    /* Hero Tech Stack */
+    .hero-tech-stack {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        opacity: 0;
+        transform: translate3d(0, 20px, 0);
+    }
+
+    .hero.animate .hero-tech-stack {
+        animation: slideIn 0.7s ease forwards;
+        animation-delay: 1.3s;
+    }
+
+    .hero-tech-label {
+        font-size: 0.75rem;
+        color: #4b5563;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+    }
+
+    .hero-tech-icons {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .tech-icon {
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 8px;
+        color: #6b7280;
+        transition: color 0.3s ease, border-color 0.3s ease, background 0.3s ease;
+        cursor: pointer;
+        opacity: 0;
+        transform: translate3d(0, 20px, 0);
+    }
+
+    .hero.animate .tech-icon {
+        animation: slideIn 0.5s ease forwards;
+    }
+
+    .hero.animate .tech-icon:nth-child(1) { animation-delay: 1.5s; }
+    .hero.animate .tech-icon:nth-child(2) { animation-delay: 1.6s; }
+    .hero.animate .tech-icon:nth-child(3) { animation-delay: 1.7s; }
+    .hero.animate .tech-icon:nth-child(4) { animation-delay: 1.8s; }
+    .hero.animate .tech-icon:nth-child(5) { animation-delay: 1.9s; }
+    .hero.animate .tech-icon:nth-child(6) { animation-delay: 2.0s; }
+
+    .tech-icon svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    /* Hover effects uniquement sur desktop */
+    @media (min-width: 769px) {
+        .tech-icon:hover {
+            color: #ff5500;
+            border-color: rgba(255, 85, 0, 0.3);
+            background: rgba(255, 85, 0, 0.1);
+        }
+
+        .tech-icon:nth-child(even):hover {
+            color: #569cd6;
+            border-color: rgba(86, 156, 214, 0.3);
+            background: rgba(86, 156, 214, 0.1);
+        }
+    }
+
+    /* Mobile Responsive */
+    @media (max-width: 768px) {
+        .hero-badge-available {
+            font-size: 0.75rem;
+            padding: 6px 14px;
+        }
+
+        .hero-title-main {
+            font-size: clamp(1.5rem, 8vw, 2.2rem);
+        }
+
+        .hero-subtitle-main {
+            font-size: 0.9rem;
+            margin-bottom: 24px;
+        }
+
+        .hero-stats {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 16px;
+        }
+
+        .hero-stat {
+            padding: 0;
+            flex-direction: row;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .hero-stat-divider {
+            display: none;
+        }
+
+        .hero-stat-number {
+            font-size: 1.4rem;
+        }
+
+        .hero-stat-label {
+            font-size: 0.7rem;
+        }
+
+        .hero-actions-new {
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-hero-primary,
+        .btn-hero-secondary {
+            width: 100%;
+            justify-content: center;
+            padding: 12px 20px;
+            font-size: 0.85rem;
+        }
+
+        .hero-tech-stack {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .hero-tech-icons {
+            gap: 6px;
+        }
+
+        .tech-icon {
+            width: 32px;
+            height: 32px;
+        }
+
+        .tech-icon svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Animations plus rapides sur mobile */
+        .hero.animate .hero-badge-available {
+            animation-delay: 0s;
+            animation-duration: 0.4s;
+        }
+
+        .hero.animate .hero-title-line {
+            animation-duration: 0.4s;
+        }
+
+        .hero.animate .hero-title-line:nth-child(1) {
+            animation-delay: 0.1s;
+        }
+
+        .hero.animate .hero-title-line:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .hero.animate .hero-subtitle-main {
+            animation-delay: 0.3s;
+            animation-duration: 0.4s;
+        }
+
+        .hero.animate .hero-stats {
+            animation-delay: 0.4s;
+            animation-duration: 0.4s;
+        }
+
+        .hero.animate .hero-actions-new {
+            animation-delay: 0.5s;
+            animation-duration: 0.4s;
+        }
+
+        .hero.animate .hero-tech-stack {
+            animation-delay: 0.6s;
+            animation-duration: 0.4s;
+        }
+
+        .hero.animate .tech-icon {
+            animation-duration: 0.3s;
+        }
+
+        .hero.animate .tech-icon:nth-child(1) { animation-delay: 0.7s; }
+        .hero.animate .tech-icon:nth-child(2) { animation-delay: 0.75s; }
+        .hero.animate .tech-icon:nth-child(3) { animation-delay: 0.8s; }
+        .hero.animate .tech-icon:nth-child(4) { animation-delay: 0.85s; }
+        .hero.animate .tech-icon:nth-child(5) { animation-delay: 0.9s; }
+        .hero.animate .tech-icon:nth-child(6) { animation-delay: 0.95s; }
     }
 
     /* ========================================
@@ -1456,21 +1991,21 @@
         <span class="intro-particle" style="top: 82%; left: 92%; font-size: 34px; color: #ffd700;">&lt;/&gt;</span>
     </div>
 
-    <!-- PHASE 1: Logo "soufiane.dev_" -->
+    <!-- PHASE 1: Logo "Simova.dev_" -->
     <div class="intro-logo" id="intro-logo">
         <span class="logo-text">
             <span class="logo-char">S</span><span class="logo-char">i</span><span class="logo-char">m</span><span class="logo-char">o</span><span class="logo-char">v</span><span class="logo-char">a</span>
         </span>
         <span class="logo-dot">.</span>
         <span class="logo-dev">
-            <span class="logo-char">d</span><span class="logo-char">e</span><span class="logo-char">v</span>
+            <span class="logo-char">D</span><span class="logo-char">e</span><span class="logo-char">v</span>
         </span>
         <span class="logo-cursor">_</span>
     </div>
 
-    <!-- PHASE 2: Message "vous présente la" + "BIENVENUE" -->
+    <!-- PHASE 2: Message "vous souhaite la" + "BIENVENUE" -->
     <div class="intro-message" id="intro-message">
-        <div class="message-presents">vous présente la</div>
+        <div class="message-presents">vous souhaite la</div>
         <div class="message-welcome">BIENVENUE</div>
     </div>
 
@@ -1482,85 +2017,96 @@
 
 <!-- ==================== HERO ==================== -->
 <section class="hero" id="hero">
+    <div class="grid-overlay"></div>
     <div class="max-w-7xl mx-auto px-6 w-full">
-        <!-- Line 1: Comment disponibilité -->
-        <div class="code-line">
-            <span class="line-num">1</span>
-            <span class="line-content">
-                <span class="c-comment">// Disponible pour nouveaux projets</span>
+
+        <!-- Badge disponibilité -->
+        <div style="margin-bottom: 24px;">
+            <span class="hero-badge-available">
                 <span class="status-dot"></span>
+                <span>Disponible pour nouveaux projets</span>
             </span>
         </div>
 
-        <!-- Line 2: h1 open + name -->
-        <div class="code-line hero-line">
-            <span class="line-num">2</span>
-            <span class="line-content">
-                <span class="c-tag">&lt;h1&gt;</span><span class="hero-name">Soufiane Simmou</span>
-            </span>
+        <!-- Titre Principal - Slogan du flyer -->
+        <div class="hero-headline">
+            <h1 class="hero-title-main">
+                <span class="hero-title-line">Votre site doit <span class="text-gradient-hero">vendre</span>.</span>
+                <span class="hero-title-line">On s'en <span class="text-gradient-blue">charge</span>.</span>
+            </h1>
         </div>
 
-        <!-- Line 3: role + h1 close -->
-        <div class="code-line hero-line">
-            <span class="line-num">3</span>
-            <span class="line-content">
-                <span class="hero-role">Développeur <span class="c-accent">Fullstack</span></span><span class="c-tag">&lt;/h1&gt;</span>
-            </span>
+        <!-- Sous-titre accrocheur -->
+        <p class="hero-subtitle-main">
+            Transformez vos visiteurs en clients avec un site qui <strong>convertit</strong>.
+            Du site vitrine au SaaS complexe, nous créons des solutions web
+            <span class="highlight-text">sur mesure</span>.
+        </p>
+
+        <!-- Stats rapides -->
+        <div class="hero-stats">
+            <div class="hero-stat">
+                <span class="hero-stat-number">15+</span>
+                <span class="hero-stat-label">Projets livrés</span>
+            </div>
+            <div class="hero-stat-divider"></div>
+            <div class="hero-stat">
+                <span class="hero-stat-number">100%</span>
+                <span class="hero-stat-label">Dans les délais</span>
+            </div>
+            <div class="hero-stat-divider"></div>
+            <div class="hero-stat">
+                <span class="hero-stat-number">400€</span>
+                <span class="hero-stat-label">Site vitrine</span>
+            </div>
         </div>
 
-        <!-- Line 4: p open -->
-        <div class="code-line">
-            <span class="line-num">4</span>
-            <span class="line-content">
-                <span class="c-tag">&lt;p&gt;</span>
-            </span>
-        </div>
-
-        <!-- Line 5: description -->
-        <div class="code-line">
-            <span class="line-num">5</span>
-            <span class="line-content hero-desc">
-                Transformez vos visiteurs en clients avec un site qui convertit.
-            </span>
-        </div>
-
-        <!-- Line 6: description suite -->
-        <div class="code-line">
-            <span class="line-num">6</span>
-            <span class="line-content hero-desc">
-                Sites vitrines, boutiques en ligne et applications sur mesure.
-            </span>
-        </div>
-
-        <!-- Line 7: p close -->
-        <div class="code-line">
-            <span class="line-num">7</span>
-            <span class="line-content">
-                <span class="c-tag">&lt;/p&gt;</span>
-            </span>
-        </div>
-
-        <!-- Line 8: stack -->
-        <div class="code-line">
-            <span class="line-num">8</span>
-            <span class="line-content">
-                <span class="c-keyword">const</span> <span class="c-variable">stack</span> <span class="c-text">=</span> <span class="c-bracket">[</span><span class="c-string">"Laravel"</span><span class="c-text">,</span> <span class="c-string">"React"</span><span class="c-text">,</span> <span class="c-string">"Python"</span><span class="c-bracket">]</span>
-            </span>
-        </div>
-
-        <!-- Buttons -->
-        <div class="hero-actions">
-            <a href="{{ route('contact') }}" class="btn btn-accent">
-                Démarrer un projet
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <!-- CTA Buttons -->
+        <div class="hero-actions-new">
+            <a href="{{ route('contact') }}" class="btn-hero-primary">
+                <span>Demander un devis gratuit</span>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
                 </svg>
             </a>
-            <a href="{{ route('projets') }}" class="btn btn-ghost">Voir mes projets</a>
+            <a href="{{ route('projets') }}" class="btn-hero-secondary">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                </svg>
+                <span>Voir nos réalisations</span>
+            </a>
+        </div>
+
+        <!-- Technologies -->
+        <div class="hero-tech-stack">
+            <span class="hero-tech-label">Technologies maîtrisées</span>
+            <div class="hero-tech-icons">
+                <div class="tech-icon" title="Laravel">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.642 5.43a.364.364 0 01.014.1v5.149c0 .135-.073.26-.189.326l-4.323 2.49v4.934a.378.378 0 01-.188.326L9.93 23.949a.316.316 0 01-.066.027c-.008.002-.016.008-.024.01a.348.348 0 01-.192 0c-.011-.002-.02-.008-.03-.012-.02-.008-.042-.014-.062-.025L.533 18.755a.376.376 0 01-.189-.326V2.974c0-.033.005-.066.014-.098.003-.012.01-.02.014-.032a.369.369 0 01.023-.058c.004-.013.015-.022.023-.033l.033-.045c.012-.01.025-.018.037-.027.014-.012.027-.024.041-.034h.001L5.044.05a.375.375 0 01.378 0L9.936 2.646h.002c.015.01.027.021.04.033l.038.027c.013.014.02.03.033.045.008.011.02.021.025.033.01.02.017.038.024.058.003.011.01.021.013.032.01.031.014.064.014.098v9.652l3.76-2.164V5.527c0-.033.004-.066.013-.098.003-.01.01-.02.013-.032a.487.487 0 01.024-.059c.007-.012.018-.02.025-.033.012-.015.021-.03.033-.043.012-.012.025-.02.037-.028.014-.011.026-.023.041-.032h.001l4.513-2.598a.375.375 0 01.38 0l4.513 2.598c.016.01.027.021.042.031.012.01.025.018.036.028.013.014.022.03.034.044.008.012.019.021.024.033.011.02.018.04.024.06.006.01.012.021.015.032zm-.74 5.032V6.179l-1.578.908-2.182 1.256v4.283zm-4.51 7.75v-4.287l-2.147 1.225-6.126 3.498v4.325zM1.093 3.624v14.588l8.273 4.761v-4.325l-4.322-2.445-.002-.003-.002-.002c-.014-.01-.025-.021-.04-.031-.011-.01-.024-.018-.035-.027l-.001-.002c-.013-.012-.021-.025-.031-.04-.01-.011-.021-.022-.028-.036h-.002c-.008-.014-.013-.031-.02-.047-.006-.016-.014-.027-.018-.043a.49.49 0 01-.008-.057c-.002-.014-.006-.027-.006-.041V5.789l-2.18-1.257zM5.23.81L1.47 2.974l3.76 2.164 3.758-2.164zm1.956 13.505l2.182-1.256V3.624l-1.58.91-2.182 1.255v9.435zm11.581-10.95l-3.76 2.163 3.76 2.163 3.759-2.164zm-.376 4.978L16.21 7.087l-1.58-.907v4.283l2.182 1.256 1.58.908zm-8.65 9.654l5.514-3.148 2.756-1.572-3.757-2.163-4.323 2.489-3.941 2.27z"/></svg>
+                </div>
+                <div class="tech-icon" title="React">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14.23 12.004a2.236 2.236 0 0 1-2.235 2.236 2.236 2.236 0 0 1-2.236-2.236 2.236 2.236 0 0 1 2.235-2.236 2.236 2.236 0 0 1 2.236 2.236zm2.648-10.69c-1.346 0-3.107.96-4.888 2.622-1.78-1.653-3.542-2.602-4.887-2.602-.41 0-.783.093-1.106.278-1.375.793-1.683 3.264-.973 6.365C1.98 8.917 0 10.42 0 12.004c0 1.59 1.99 3.097 5.043 4.03-.704 3.113-.39 5.588.988 6.38.32.187.69.275 1.102.275 1.345 0 3.107-.96 4.888-2.624 1.78 1.654 3.542 2.603 4.887 2.603.41 0 .783-.09 1.106-.275 1.374-.792 1.683-3.263.973-6.365C22.02 15.096 24 13.59 24 12.004c0-1.59-1.99-3.097-5.043-4.032.704-3.11.39-5.587-.988-6.38a2.167 2.167 0 0 0-1.092-.278zm-.005 1.09v.006c.225 0 .406.044.558.127.666.382.955 1.835.73 3.704-.054.46-.142.945-.25 1.44a23.476 23.476 0 0 0-3.107-.534A23.892 23.892 0 0 0 12.769 4.7c1.592-1.48 3.087-2.292 4.105-2.295zm-9.77.02c1.012 0 2.514.808 4.11 2.28-.686.72-1.37 1.537-2.02 2.442a22.73 22.73 0 0 0-3.113.538 15.02 15.02 0 0 1-.254-1.42c-.23-1.868.054-3.32.714-3.707.19-.09.4-.127.563-.132zm4.882 3.05c.455.468.91.992 1.36 1.564-.44-.02-.89-.034-1.345-.034-.46 0-.915.01-1.36.034.44-.572.895-1.096 1.345-1.565zM12 8.1c.74 0 1.477.034 2.202.093.406.582.802 1.203 1.183 1.86.372.64.71 1.29 1.018 1.946-.308.655-.646 1.31-1.013 1.95-.38.66-.773 1.288-1.18 1.87a25.64 25.64 0 0 1-4.412.005 26.64 26.64 0 0 1-1.183-1.86c-.372-.64-.71-1.29-1.018-1.946a25.17 25.17 0 0 1 1.013-1.954c.38-.66.773-1.286 1.18-1.868A25.245 25.245 0 0 1 12 8.098zm-3.635.254c-.24.377-.48.763-.704 1.16-.225.39-.435.782-.635 1.174-.265-.656-.49-1.31-.676-1.947.64-.15 1.315-.283 2.015-.386zm7.26 0c.695.103 1.365.23 2.006.387-.18.632-.405 1.282-.66 1.933a25.952 25.952 0 0 0-1.345-2.32zm3.063.675c.484.15.944.317 1.375.498 1.732.74 2.852 1.708 2.852 2.476-.005.768-1.125 1.74-2.857 2.475-.42.18-.88.342-1.355.493a23.966 23.966 0 0 0-1.1-2.98c.45-1.017.81-2.01 1.085-2.964zm-13.395.004c.278.96.645 1.957 1.1 2.98a23.142 23.142 0 0 0-1.086 2.964c-.484-.15-.944-.318-1.37-.5-1.732-.737-2.852-1.706-2.852-2.474 0-.768 1.12-1.742 2.852-2.476.42-.18.88-.342 1.356-.494zm11.678 4.28c.265.657.49 1.312.676 1.948-.64.157-1.316.29-2.016.39a25.819 25.819 0 0 0 1.341-2.338zm-9.945.02c.2.392.41.783.64 1.175.23.39.465.772.705 1.143a22.005 22.005 0 0 1-2.006-.386c.18-.63.406-1.282.66-1.933zM17.92 16.32c.112.493.2.968.254 1.423.23 1.868-.054 3.32-.714 3.708-.147.09-.338.128-.563.128-1.012 0-2.514-.807-4.11-2.28.686-.72 1.37-1.536 2.02-2.44 1.107-.118 2.154-.3 3.113-.54zm-11.83.01c.96.234 2.006.415 3.107.532.66.905 1.345 1.727 2.035 2.446-1.595 1.483-3.092 2.295-4.11 2.295a1.185 1.185 0 0 1-.553-.132c-.666-.38-.955-1.834-.73-3.703.054-.46.142-.944.25-1.438zm4.56.64c.44.02.89.034 1.345.034.46 0 .915-.01 1.36-.034-.44.572-.895 1.095-1.345 1.565-.455-.47-.91-.993-1.36-1.565z"/></svg>
+                </div>
+                <div class="tech-icon" title="PHP">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.01 10.207h-.944l-.515 2.648h.838c.556 0 .97-.105 1.242-.314.272-.21.455-.559.55-1.049.092-.47.05-.802-.124-.995-.175-.193-.523-.29-1.047-.29zM12 5.688C5.373 5.688 0 8.514 0 12s5.373 6.313 12 6.313S24 15.486 24 12c0-3.486-5.373-6.312-12-6.312zm-3.26 7.451c-.261.25-.575.438-.917.551-.336.108-.765.164-1.285.164H5.357l-.327 1.681H3.652l1.23-6.326h2.65c.797 0 1.378.209 1.744.628.366.418.476 1.002.33 1.752a2.836 2.836 0 0 1-.305.847c-.143.255-.33.49-.561.703zm4.024.715l.543-2.799c.063-.318.039-.536-.068-.651-.107-.116-.336-.174-.687-.174H11.46l-.704 3.625H9.388l1.23-6.327h1.367l-.327 1.682h1.218c.767 0 1.295.134 1.586.401s.378.7.263 1.299l-.572 2.944h-1.389zm7.597-2.265a2.782 2.782 0 0 1-.305.847c-.143.255-.33.49-.561.703a2.44 2.44 0 0 1-.917.551c-.336.108-.765.164-1.286.164h-1.18l-.327 1.682h-1.378l1.23-6.326h2.649c.797 0 1.378.209 1.744.628.366.417.477 1.001.331 1.751zM17.766 10.207h-.943l-.516 2.648h.838c.557 0 .971-.105 1.242-.314.272-.21.455-.559.551-1.049.092-.47.049-.802-.125-.995s-.524-.29-1.047-.29z"/></svg>
+                </div>
+                <div class="tech-icon" title="JavaScript">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M0 0h24v24H0V0zm22.034 18.276c-.175-1.095-.888-2.015-3.003-2.873-.736-.345-1.554-.585-1.797-1.14-.091-.33-.105-.51-.046-.705.15-.646.915-.84 1.515-.66.39.12.75.42.976.9 1.034-.676 1.034-.676 1.755-1.125-.27-.42-.404-.601-.586-.78-.63-.705-1.469-1.065-2.834-1.034l-.705.089c-.676.165-1.32.525-1.71 1.005-1.14 1.291-.811 3.541.569 4.471 1.365 1.02 3.361 1.244 3.616 2.205.24 1.17-.87 1.545-1.966 1.41-.811-.18-1.26-.586-1.755-1.336l-1.83 1.051c.21.48.45.689.81 1.109 1.74 1.756 6.09 1.666 6.871-1.004.029-.09.24-.705.074-1.65l.046.067zm-8.983-7.245h-2.248c0 1.938-.009 3.864-.009 5.805 0 1.232.063 2.363-.138 2.711-.33.689-1.18.601-1.566.48-.396-.196-.597-.466-.83-.855-.063-.105-.11-.196-.127-.196l-1.825 1.125c.305.63.75 1.172 1.324 1.517.855.51 2.004.675 3.207.405.783-.226 1.458-.691 1.811-1.411.51-.93.402-2.07.397-3.346.012-2.054 0-4.109 0-6.179l.004-.056z"/></svg>
+                </div>
+                <div class="tech-icon" title="MySQL">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.405 5.501c-.115 0-.193.014-.274.033v.013h.014c.054.104.146.18.214.273.054.107.1.214.154.32l.014-.015c.094-.066.14-.172.14-.333-.04-.047-.046-.094-.08-.14-.04-.067-.126-.1-.18-.153zM5.77 18.695h-.927a50.854 50.854 0 00-.27-4.41h-.008l-1.41 4.41H2.45l-1.4-4.41h-.01a72.892 72.892 0 00-.195 4.41H0c.055-1.966.192-3.81.41-5.53h1.15l1.335 4.064h.008l1.347-4.063h1.095c.242 2.015.384 3.86.428 5.53zm4.017-4.08c-.378 2.045-.876 3.533-1.492 4.46-.482.716-1.01 1.073-1.583 1.073-.153 0-.34-.046-.566-.138v-.494c.11.017.24.026.386.026.268 0 .483-.075.647-.222.197-.18.295-.382.295-.605 0-.155-.077-.47-.23-.944L6.23 14.615h.91l.727 2.36c.164.536.233.91.205 1.123.4-1.064.678-2.227.835-3.483zm12.325 4.08h-2.63v-5.53h.885v4.85h1.745zm-3.32.135l-1.016-.5c.09-.076.177-.158.255-.25.433-.506.648-1.258.648-2.253 0-1.83-.718-2.746-2.155-2.746-.704 0-1.254.232-1.65.697-.43.508-.646 1.256-.646 2.245 0 .972.19 1.686.574 2.14.35.41.877.615 1.583.615.264 0 .506-.033.725-.098l1.325.772.36-.622zM15.5 17.588c-.225-.36-.337-.94-.337-1.736 0-1.393.424-2.09 1.27-2.09.443 0 .77.167.977.5.224.362.336.936.336 1.723 0 1.404-.424 2.108-1.27 2.108-.445 0-.77-.167-.978-.5zm-1.658-.425c0 .47-.172.856-.516 1.156-.344.3-.803.45-1.384.45-.543 0-1.064-.172-1.573-.515l.237-.476c.438.22.833.328 1.19.328.332 0 .593-.073.783-.22a.754.754 0 00.3-.615c0-.33-.23-.61-.69-.835a5.128 5.128 0 01-.207-.096c-.622-.31-.954-.69-.99-1.135l-.01-.092v-.078c0-.448.176-.826.53-1.135.353-.31.794-.465 1.32-.465.492 0 .943.13 1.353.39l-.2.476a2.726 2.726 0 00-1.09-.26c-.309 0-.556.08-.744.243a.795.795 0 00-.283.628c0 .36.267.66.8.9.5.22.852.428 1.053.62.2.19.3.46.3.807zm7.97 0c0 .47-.173.856-.517 1.156-.343.3-.803.45-1.383.45-.543 0-1.064-.172-1.573-.515l.237-.476c.438.22.833.328 1.19.328.332 0 .593-.073.782-.22a.754.754 0 00.3-.615c0-.33-.23-.61-.69-.835-.063-.026-.137-.06-.207-.096-.622-.31-.954-.69-.99-1.135l-.01-.092v-.078c0-.448.177-.826.53-1.135.354-.31.794-.465 1.32-.465.493 0 .944.13 1.354.39l-.2.476a2.726 2.726 0 00-1.09-.26c-.31 0-.557.08-.745.243a.795.795 0 00-.282.628c0 .36.266.66.8.9.5.22.85.428 1.052.62.2.19.3.46.3.807z"/></svg>
+                </div>
+                <div class="tech-icon" title="Tailwind CSS">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.001,4.8c-3.2,0-5.2,1.6-6,4.8c1.2-1.6,2.6-2.2,4.2-1.8c0.913,0.228,1.565,0.89,2.288,1.624 C13.666,10.618,15.027,12,18.001,12c3.2,0,5.2-1.6,6-4.8c-1.2,1.6-2.6,2.2-4.2,1.8c-0.913-0.228-1.565-0.89-2.288-1.624 C16.337,6.182,14.976,4.8,12.001,4.8z M6.001,12c-3.2,0-5.2,1.6-6,4.8c1.2-1.6,2.6-2.2,4.2-1.8c0.913,0.228,1.565,0.89,2.288,1.624 c1.177,1.194,2.538,2.576,5.512,2.576c3.2,0,5.2-1.6,6-4.8c-1.2,1.6-2.6,2.2-4.2,1.8c-0.913-0.228-1.565-0.89-2.288-1.624 C10.337,13.382,8.976,12,6.001,12z"/></svg>
+                </div>
+            </div>
         </div>
     </div>
 </section>
 
+<!-- ==================== VISITOR COUNTER ==================== -->
+@include('components.visitor-counter')
 
 <!-- ==================== SERVICES ==================== -->
 <section id="services">
@@ -1574,7 +2120,7 @@
                 <div class="section-line">
                     <span class="line-num">11</span>
                     <span class="line-content">
-                        <span class="c-tag">&lt;h2&gt;</span><span class="c-text">Ce que je</span> <span class="c-accent">propose</span><span class="c-tag">&lt;/h2&gt;</span>
+                        <span class="c-tag">&lt;h2&gt;</span><span class="c-text">Ce que nous</span> <span class="c-accent">proposons</span><span class="c-tag">&lt;/h2&gt;</span>
                     </span>
                 </div>
             </div>
@@ -1632,7 +2178,7 @@
             <div class="section-code">
                 <div class="section-line">
                     <span class="line-num">12</span>
-                    <span class="line-content"><span class="c-comment">// Portfolio</span></span>
+                    <span class="line-content"><span class="c-comment">// Réalisations</span></span>
                 </div>
                 <div class="section-line">
                     <span class="line-num">13</span>
@@ -1721,7 +2267,7 @@
                     <div class="section-line">
                         <span class="line-num">18</span>
                         <span class="line-content">
-                            <span class="c-tag">&lt;h2&gt;</span><span class="c-text">Téléchargez mon</span> <span class="c-accent">flyer</span><span class="c-tag">&lt;/h2&gt;</span>
+                            <span class="c-tag">&lt;h2&gt;</span><span class="c-text">Téléchargez notre</span> <span class="c-accent">brochure</span><span class="c-tag">&lt;/h2&gt;</span>
                         </span>
                     </div>
                 </div>
@@ -1742,9 +2288,9 @@
                     <!-- Text Content -->
                     <div class="flyer-text-content">
                         <span class="flyer-badge">📄 Document Professionnel</span>
-                        <h3 class="flyer-title">Découvrez mon flyer professionnel</h3>
+                        <h3 class="flyer-title">Découvrez notre brochure</h3>
                         <p class="flyer-description">
-                            Présentation complète de mes services, tarifs et compétences. Format A5 haute qualité, prêt à imprimer ou à partager.
+                            Présentation complète de nos services, tarifs et expertises. Format A5 haute qualité, prêt à imprimer ou à partager.
                         </p>
                         <div class="flyer-features-list">
                             <div class="flyer-feature-item">
@@ -1795,7 +2341,7 @@
                 <div class="section-line">
                     <span class="line-num">19</span>
                     <span class="line-content">
-                        <span class="c-tag">&lt;h2&gt;</span><span class="c-text">Ce que disent mes</span> <span class="c-accent">clients</span><span class="c-tag">&lt;/h2&gt;</span>
+                        <span class="c-tag">&lt;h2&gt;</span><span class="c-text">Ce que disent nos</span> <span class="c-accent">clients</span><span class="c-tag">&lt;/h2&gt;</span>
                     </span>
                 </div>
             </div>
@@ -1818,7 +2364,7 @@
                 <div class="section-line">
                     <span class="line-num">15</span>
                     <span class="line-content">
-                        <span class="c-tag">&lt;h2&gt;</span><span class="c-text">Mon</span> <span class="c-accent">histoire</span><span class="c-tag">&lt;/h2&gt;</span>
+                        <span class="c-tag">&lt;h2&gt;</span><span class="c-text">Notre</span> <span class="c-accent">histoire</span><span class="c-tag">&lt;/h2&gt;</span>
                     </span>
                 </div>
             </div>
@@ -1829,22 +2375,22 @@
                 <div class="timeline-item">
                     <div class="timeline-dot"></div>
                     <div class="timeline-date">2019 - 2021</div>
-                    <div class="timeline-title">BTS SIO SLAM</div>
-                    <p class="timeline-text">Formation développement web : programmation orientée objet, bases de données, architecture MVC.</p>
+                    <div class="timeline-title">Formation Technique</div>
+                    <p class="timeline-text">Acquisition des fondamentaux : programmation orientée objet, bases de données, architecture MVC.</p>
                 </div>
 
                 <div class="timeline-item">
                     <div class="timeline-dot"></div>
                     <div class="timeline-date">2021 - 2023</div>
-                    <div class="timeline-title">Parcours Entrepreneurial</div>
-                    <p class="timeline-text">Expériences multiples : livraison, automobile, trading. Apprentissage terrain de la gestion et des affaires.</p>
+                    <div class="timeline-title">Expérience Terrain</div>
+                    <p class="timeline-text">Apprentissage de la gestion d'entreprise, relation client et compréhension des besoins business.</p>
                 </div>
 
                 <div class="timeline-item">
                     <div class="timeline-dot"></div>
                     <div class="timeline-date">2023 - Aujourd'hui</div>
-                    <div class="timeline-title">Développeur Web Freelance</div>
-                    <p class="timeline-text">Spécialisé Laravel & React. 15+ projets livrés. Vision technique couplée à l'expérience business.</p>
+                    <div class="timeline-title">Création de Simova Dev</div>
+                    <p class="timeline-text">Lancement de l'agence. Expertise Laravel & React. 15+ projets livrés avec satisfaction client.</p>
                 </div>
             </div>
 
@@ -2319,6 +2865,7 @@ function initShortIntroAnimation() {
 function skipIntroAnimation() {
     const introOverlay = document.getElementById('intro-overlay');
     const nav = document.getElementById('main-nav');
+    const hero = document.querySelector('.hero');
 
     console.log('[Intro] Skipping intro animation');
 
@@ -2329,6 +2876,11 @@ function skipIntroAnimation() {
 
     // Ajouter no-intro class - le CSS s'occupe de rendre tout visible
     document.body.classList.add('no-intro');
+
+    // Déclencher les animations du hero
+    if (hero) {
+        hero.classList.add('animate');
+    }
 
     // S'assurer que la nav est visible
     if (nav) nav.classList.remove('nav-hidden');
@@ -2354,8 +2906,13 @@ function initHeroAnimation() {
     if (!gsap) {
         showAllElements();
         if (nav) nav.classList.remove('nav-hidden');
+        // Déclencher les animations CSS du hero
+        if (hero) hero.classList.add('animate');
         return;
     }
+
+    // Déclencher les animations CSS du hero immédiatement
+    if (hero) hero.classList.add('animate');
 
     // Create hero animation timeline
     const heroTL = gsap.timeline({
@@ -2496,6 +3053,10 @@ function showAllElements() {
     // Add no-intro class for hero elements
     document.body.classList.add('no-intro');
 
+    // Déclencher les animations CSS du hero
+    const hero = document.querySelector('.hero');
+    if (hero) hero.classList.add('animate');
+
     // Also add styles for other animated elements
     const style = document.createElement('style');
     style.textContent = `
@@ -2616,6 +3177,139 @@ if (document.readyState === 'loading') {
     setTimeout(initStatsCounter, 500);
 }
 </script>
+
+<!-- Visitor Counter Script -->
+<script>
+/**
+ * Visitor Counter Animation
+ * Fetches data from API and animates the counters
+ */
+
+class VisitorCounter {
+    constructor() {
+        this.counters = {
+            total: document.getElementById('total-visitors'),
+            today: document.getElementById('visitors-today'),
+            month: document.getElementById('visitors-month')
+        };
+
+        this.loadingIndicators = document.querySelectorAll('.loading-indicator');
+        this.errorMessage = document.getElementById('error-message');
+
+        this.init();
+    }
+
+    /**
+     * Initialize the counter
+     */
+    async init() {
+        // Check if we're on the home page
+        if (!this.counters.total) return;
+
+        try {
+            // Fetch data from API
+            const data = await this.fetchVisitorStats();
+
+            if (data && data.success) {
+                // Hide loading indicators
+                this.hideLoadingIndicators();
+
+                // Animate counters
+                this.animateCounter(this.counters.total, data.data.total_visitors);
+                this.animateCounter(this.counters.today, data.data.visitors_today);
+                this.animateCounter(this.counters.month, data.data.visitors_month);
+            } else {
+                this.showError();
+            }
+        } catch (error) {
+            console.error('Error loading visitor stats:', error);
+            this.showError();
+        }
+    }
+
+    /**
+     * Fetch visitor stats from API
+     */
+    async fetchVisitorStats() {
+        try {
+            const response = await fetch('/api/visitor-stats');
+            return await response.json();
+        } catch (error) {
+            console.error('API fetch error:', error);
+            return null;
+        }
+    }
+
+    /**
+     * Animate a counter from 0 to target value
+     */
+    animateCounter(element, target) {
+        if (!element) return;
+
+        const duration = 2000; // 2 seconds
+        const start = 0;
+        const increment = target / (duration / 16); // 60fps
+        let current = start;
+
+        // Format number with thousands separator
+        const formatNumber = (num) => {
+            return Math.floor(num).toLocaleString('fr-FR');
+        };
+
+        const timer = setInterval(() => {
+            current += increment;
+
+            if (current >= target) {
+                element.textContent = formatNumber(target);
+                clearInterval(timer);
+            } else {
+                element.textContent = formatNumber(current);
+            }
+        }, 16);
+
+        // Store target for future reference
+        element.setAttribute('data-target', target);
+    }
+
+    /**
+     * Hide loading indicators
+     */
+    hideLoadingIndicators() {
+        // Remove loading class from stat cards
+        const cards = document.querySelectorAll('.stat-card');
+        cards.forEach(card => {
+            card.classList.remove('loading');
+            card.classList.add('loaded');
+        });
+    }
+
+    /**
+     * Show error message
+     */
+    showError() {
+        this.hideLoadingIndicators();
+
+        if (this.errorMessage) {
+            this.errorMessage.classList.remove('hidden');
+        }
+
+        // Set default values
+        if (this.counters.total) this.counters.total.textContent = '--';
+        if (this.counters.today) this.counters.today.textContent = '--';
+        if (this.counters.month) this.counters.month.textContent = '--';
+    }
+}
+
+// Initialize when DOM is ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+        window.visitorCounter = new VisitorCounter();
+    });
+} else {
+    window.visitorCounter = new VisitorCounter();
+}
+</script>
+
 @endpush
 
 @endsection
