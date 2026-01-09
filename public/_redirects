@@ -1,0 +1,3 @@
+# Redirections Cloudflare/Netlify
+# Redirection www vers non-www
+https://www.simovadev.com/* https://simovadev.com/:splat 301!

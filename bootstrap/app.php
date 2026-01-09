@@ -11,7 +11,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Redirect www to non-www
+        $middleware->web(append: [
+            \App\Http\Middleware\ForceNonWww::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
