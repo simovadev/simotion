@@ -6,10 +6,44 @@
     <title>@yield('title', 'Soufiane Simmou - Développeur Fullstack')</title>
     <meta name="description" content="@yield('description', 'Portfolio de Soufiane Simmou, développeur fullstack spécialisé en Laravel, Python et création de SaaS.')">
 
+    <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:title" content="@yield('title', 'Soufiane Simmou - Développeur Fullstack')">
     <meta property="og:description" content="@yield('description', 'Portfolio de Soufiane Simmou, développeur fullstack.')">
     <meta property="og:image" content="{{ asset('images/og-image.jpg') }}">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="{{ url()->current() }}">
+    <meta name="twitter:title" content="@yield('title', 'Soufiane Simmou - Développeur Fullstack')">
+    <meta name="twitter:description" content="@yield('description', 'Portfolio de Soufiane Simmou, développeur fullstack.')">
+    <meta name="twitter:image" content="{{ asset('images/og-image.jpg') }}">
+
+    <!-- Canonical URL -->
+    <link rel="canonical" href="{{ url()->current() }}">
+
+    <!-- Schema.org JSON-LD -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Soufiane Simmou",
+        "jobTitle": "Développeur Fullstack",
+        "description": "Développeur fullstack spécialisé en Laravel, Python et création de SaaS",
+        "url": "https://simovadev.com",
+        "sameAs": [
+            "https://github.com/soufianesimmou",
+            "https://linkedin.com/in/soufianesimmou"
+        ],
+        "knowsAbout": ["Laravel", "Python", "React", "JavaScript", "PHP", "SaaS", "Web Development"],
+        "hasOccupation": {
+            "@type": "Occupation",
+            "name": "Développeur Fullstack",
+            "skills": "Laravel, Python, React, JavaScript, PHP, MySQL, Git"
+        }
+    }
+    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

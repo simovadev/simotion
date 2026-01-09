@@ -13,7 +13,8 @@ $projects = [
         'challenge' => 'Créer une interface conversationnelle capable d\'interagir avec le système d\'exploitation',
         'status' => 'Fonctionnel',
         'video' => 'videos/kira-demo.mp4',
-        'poster' => 'images/posters/kira-poster.jpg'
+        'poster' => 'images/posters/kira-poster.jpg',
+        'created_at' => '2024-03-15'
     ],
     [
         'id' => 'saas-plan-pro',
@@ -23,7 +24,8 @@ $projects = [
         'challenge' => 'Générer des plans d\'affaires structurés et pertinents basés sur une simple idée',
         'status' => 'Fonctionnel (Non commercialisé)',
         'video' => 'videos/saas-plan-pro-demo.mp4',
-        'poster' => 'images/posters/saas-plan-pro-poster.jpg'
+        'poster' => 'images/posters/saas-plan-pro-poster.jpg',
+        'created_at' => '2024-04-20'
     ],
     [
         'id' => 'saas-annonces',
@@ -33,7 +35,8 @@ $projects = [
         'challenge' => 'Contourner les captchas et respecter les CGU des plateformes',
         'status' => 'Arrêté (Problèmes légaux)',
         'video' => 'videos/saas-annonces-demo.mp4',
-        'poster' => 'images/posters/saas-annonces-poster.jpg'
+        'poster' => 'images/posters/saas-annonces-poster.jpg',
+        'created_at' => '2024-02-10'
     ],
     [
         'id' => 'ecommerce-parfum',
@@ -43,7 +46,8 @@ $projects = [
         'challenge' => 'Créer une expérience d\'achat premium qui reflète le standing des produits',
         'status' => 'Livré et commercialisé',
         'video' => 'videos/ecommerce-parfum-demo.mp4',
-        'poster' => 'images/posters/ecommerce-parfum-poster.jpg'
+        'poster' => 'images/posters/ecommerce-parfum-poster.jpg',
+        'created_at' => '2024-05-25'
     ],
     [
         'id' => 'sites-vitrine',
@@ -53,7 +57,8 @@ $projects = [
         'challenge' => 'Maîtriser les animations CSS avancées et les layouts complexes',
         'status' => 'Portfolio de compétences',
         'video' => 'videos/sites-vitrine-demo.mp4',
-        'poster' => 'images/posters/sites-vitrine-poster.jpg'
+        'poster' => 'images/posters/sites-vitrine-poster.jpg',
+        'created_at' => '2024-06-10'
     ],
     // Sites Vitrine Démo
     [
@@ -65,7 +70,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/auto-revente',
         'poster' => 'images/demo/auto-revente/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-07-05'
     ],
     [
         'id' => 'demo-coach-sportif',
@@ -76,7 +82,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/coach-sportif',
         'poster' => 'images/demo/coach-sportif/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-07-12'
     ],
     [
         'id' => 'demo-lavage-auto',
@@ -87,7 +94,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/lavage-auto',
         'poster' => 'images/demo/lavage-auto/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-07-18'
     ],
     [
         'id' => 'demo-artisan-batiment',
@@ -98,7 +106,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/artisan-batiment',
         'poster' => 'images/demo/artisan-batiment/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-07-25'
     ],
     [
         'id' => 'demo-restaurant',
@@ -109,7 +118,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/restaurant-gastronomique',
         'poster' => 'images/demo/restaurant/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-08-02'
     ],
     [
         'id' => 'demo-yoga',
@@ -120,7 +130,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/studio-yoga',
         'poster' => 'images/demo/yoga/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-08-09'
     ],
     [
         'id' => 'demo-immobilier',
@@ -131,7 +142,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/agence-immobiliere',
         'poster' => 'images/demo/immobilier/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-08-16'
     ],
     [
         'id' => 'demo-salon-coiffure',
@@ -142,7 +154,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/salon-coiffure',
         'poster' => 'images/demo/salon-coiffure/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-08-23'
     ],
     [
         'id' => 'demo-cabinet-avocats',
@@ -153,7 +166,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/cabinet-avocats',
         'poster' => 'images/demo/cabinet-avocats/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-08-30'
     ],
     [
         'id' => 'demo-cafe-artisanal',
@@ -164,7 +178,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/cafe-artisanal',
         'poster' => 'images/demo/cafe-artisanal/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-09-06'
     ],
     [
         'id' => 'demo-location-voiture',
@@ -175,7 +190,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/location-voiture',
         'poster' => 'images/demo/location-voiture/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-09-13'
     ],
     [
         'id' => 'demo-fleuriste',
@@ -186,7 +202,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/fleuriste',
         'poster' => 'images/demo/fleuriste/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-09-20'
     ],
     [
         'id' => 'demo-agence-voyage',
@@ -197,7 +214,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/agence-voyage',
         'poster' => 'images/demo/agence-voyage/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-09-27'
     ],
     [
         'id' => 'demo-architecte-interieur',
@@ -208,7 +226,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/architecte-interieur',
         'poster' => 'images/demo/architecte-interieur/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-10-04'
     ],
     [
         'id' => 'demo-studio-tatouage',
@@ -219,7 +238,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/studio-tatouage',
         'poster' => 'images/demo/studio-tatouage/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-10-11'
     ],
     [
         'id' => 'demo-cave-vin',
@@ -230,7 +250,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/cave-vin',
         'poster' => 'images/demo/cave-vin/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-10-18'
     ],
     [
         'id' => 'demo-agence-creative',
@@ -241,7 +262,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/agence-creative',
         'poster' => 'images/demo/agence-creative/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-10-25'
     ],
     [
         'id' => 'demo-aviation-privee',
@@ -252,7 +274,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/aviation-privee',
         'poster' => 'images/demo/aviation-privee/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-11-01'
     ],
     [
         'id' => 'demo-chauffeur-vtc',
@@ -263,7 +286,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/chauffeur-vtc',
         'poster' => 'images/demo/chauffeur-vtc/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-11-08'
     ],
     [
         'id' => 'demo-yacht-luxe',
@@ -274,7 +298,8 @@ $projects = [
         'status' => 'Template disponible',
         'demo_url' => '/demo/yacht-luxe',
         'poster' => 'images/demo/yacht-luxe/hero-screenshot.jpg',
-        'is_demo' => true
+        'is_demo' => true,
+        'created_at' => '2024-11-15'
     ],
     // Démos Avancées (SaaS, E-commerce, Marketplace)
     [
@@ -287,7 +312,8 @@ $projects = [
         'demo_url' => '/demo/saas-gestion-projet',
         'poster' => 'images/demo/saas-gestion-projet/hero-screenshot.jpg',
         'is_demo' => true,
-        'is_advanced' => true
+        'is_advanced' => true,
+        'created_at' => '2024-11-22'
     ],
     [
         'id' => 'demo-ecommerce-mode',
@@ -299,7 +325,8 @@ $projects = [
         'demo_url' => '/demo/ecommerce-mode',
         'poster' => 'images/demo/ecommerce-mode/hero-screenshot.jpg',
         'is_demo' => true,
-        'is_advanced' => true
+        'is_advanced' => true,
+        'created_at' => '2024-11-29'
     ],
     [
         'id' => 'demo-plateforme-booking',
@@ -311,7 +338,8 @@ $projects = [
         'demo_url' => '/demo/plateforme-booking',
         'poster' => 'images/demo/plateforme-booking/hero-screenshot.jpg',
         'is_demo' => true,
-        'is_advanced' => true
+        'is_advanced' => true,
+        'created_at' => '2024-12-06'
     ],
     [
         'id' => 'demo-dashboard-analytics',
@@ -323,7 +351,8 @@ $projects = [
         'demo_url' => '/demo/dashboard-analytics',
         'poster' => 'images/demo/dashboard-analytics/hero-screenshot.jpg',
         'is_demo' => true,
-        'is_advanced' => true
+        'is_advanced' => true,
+        'created_at' => '2024-12-13'
     ],
     [
         'id' => 'demo-marketplace-multivendeur',
@@ -335,9 +364,15 @@ $projects = [
         'demo_url' => '/demo/marketplace-multivendeur',
         'poster' => 'images/demo/marketplace-multivendeur/hero-screenshot.jpg',
         'is_demo' => true,
-        'is_advanced' => true
+        'is_advanced' => true,
+        'created_at' => '2024-12-20'
     ],
 ];
+
+// Sort projects by date (newest first)
+usort($projects, function($a, $b) {
+    return strtotime($b['created_at']) - strtotime($a['created_at']);
+});
 
 // Home
 Route::get('/', function () use ($projects) {
@@ -386,6 +421,9 @@ Route::get('/contact', [ContactController::class, 'show'])->name('contact');
 Route::post('/contact', [ContactController::class, 'submit'])
     ->middleware('throttle:30,60')
     ->name('contact.submit');
+
+// Sitemap
+Route::get('/sitemap.xml', [\App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap');
 
 // Flyer
 Route::get('/flyer', function () {

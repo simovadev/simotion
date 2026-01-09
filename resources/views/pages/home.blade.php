@@ -750,6 +750,42 @@
         opacity: 1;
     }
 
+    /* Load More Button */
+    .load-more-container {
+        display: flex;
+        justify-content: center;
+    }
+    .btn-load-more {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 32px;
+        background: linear-gradient(135deg, #ff4d00 0%, #ff6b35 100%);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(255,77,0,0.3);
+    }
+    .btn-load-more:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(255,77,0,0.4);
+        background: linear-gradient(135deg, #ff6b35 0%, #ff4d00 100%);
+    }
+    .btn-load-more:active {
+        transform: translateY(0);
+    }
+    .btn-load-more .btn-icon {
+        transition: transform 0.3s ease;
+    }
+    .btn-load-more:hover .btn-icon {
+        transform: translateY(3px);
+    }
+
     .demo-badge {
         background: rgba(255,77,0,0.2) !important;
         color: #ff4d00 !important;
@@ -1657,6 +1693,16 @@
                 </div>
             </a>
             @endforeach
+        </div>
+
+        <!-- Load More Button -->
+        <div class="load-more-container" style="margin-top: 60px; margin-bottom: 40px;">
+            <button id="load-more-projects" class="btn-load-more">
+                <span class="btn-text">Voir plus</span>
+                <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 20px; height: 20px;">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+            </button>
         </div>
     </div>
 </section>
