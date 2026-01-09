@@ -26,8 +26,8 @@
     <!-- Schema.org JSON-LD -->
     <script type="application/ld+json">
     {
-        "@context": "https://schema.org",
-        "@type": "Person",
+        "@@context": "https://schema.org",
+        "@@type": "Person",
         "name": "Soufiane Simmou",
         "jobTitle": "Développeur Fullstack",
         "description": "Développeur fullstack spécialisé en Laravel, Python et création de SaaS",
@@ -38,7 +38,7 @@
         ],
         "knowsAbout": ["Laravel", "Python", "React", "JavaScript", "PHP", "SaaS", "Web Development"],
         "hasOccupation": {
-            "@type": "Occupation",
+            "@@type": "Occupation",
             "name": "Développeur Fullstack",
             "skills": "Laravel, Python, React, JavaScript, PHP, MySQL, Git"
         }
