@@ -51,9 +51,16 @@ class CloudflareAnalyticsController extends Controller
 
         // Si les credentials ne sont pas configurés, retourner des données de démo
         if (!$zoneId || !$apiToken || $apiToken === 'your_cloudflare_api_token_here') {
-            Log::warning('Cloudflare API credentials not configured, using demo data');
+            Log::warning('Cloudflare API credentials not configured, using demo data', [
+                'zone_id_set' => !empty($zoneId),
+                'api_token_set' => !empty($apiToken)
+            ]);
             return $this->getDemoData();
         }
+
+        Log::info('Attempting to fetch Cloudflare analytics', [
+            'zone_id' => substr($zoneId, 0, 8) . '...'
+        ]);
 
         try {
             // Utiliser l'API GraphQL de Cloudflare (la nouvelle API)
@@ -95,7 +102,8 @@ class CloudflareAnalyticsController extends Controller
                     'status' => $response->status(),
                     'body' => $response->body()
                 ]);
-                return null;
+                // Retourner des données de démo au lieu de null
+                return $this->getDemoData();
             }
 
             $data = $response->json();
@@ -138,7 +146,8 @@ class CloudflareAnalyticsController extends Controller
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString()
             ]);
-            return null;
+            // Retourner des données de démo au lieu de null
+            return $this->getDemoData();
         }
     }
 
