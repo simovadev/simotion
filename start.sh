@@ -13,7 +13,7 @@ PORT=${PORT:-8080}
 echo "📍 Port: $PORT"
 echo "📂 Document Root: /app/public"
 
-# Démarrer PHP-FPM en arrière-plan avec routeur Laravel
-php -S 0.0.0.0:${PORT} -t public/ public/index.php
+# Démarrer serveur PHP avec routeur personnalisé pour MIME types corrects
+php -S 0.0.0.0:${PORT} server.php
 
 echo "✅ Application started successfully on port ${PORT}"
