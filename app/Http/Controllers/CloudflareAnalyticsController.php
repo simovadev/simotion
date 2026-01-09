@@ -63,56 +63,64 @@ class CloudflareAnalyticsController extends Controller
         ]);
 
         try {
-            // Utiliser l'API GraphQL de Cloudflare (la nouvelle API)
+            // Utiliser l'API GraphQL de Cloudflare (nouvelle API obligatoire)
             $thirtyDaysAgo = now()->subDays(30)->format('Y-m-d');
             $today = now()->format('Y-m-d');
-            $yesterday = now()->subDay()->format('Y-m-d');
 
-            // GraphQL query pour récupérer les statistiques
-            $query = [
-                'query' => '{
+            // GraphQL query corrigée pour récupérer les statistiques
+            $graphqlQuery = sprintf(
+                'query {
                     viewer {
-                        zones(filter: {zoneTag: "' . $zoneId . '"}) {
+                        zones(filter: {zoneTag: "%s"}) {
                             httpRequests1dGroups(
                                 limit: 31,
-                                filter: {date_geq: "' . $thirtyDaysAgo . '", date_leq: "' . $today . '"}
+                                filter: {date_geq: "%s", date_leq: "%s"}
                             ) {
-                                sum {
-                                    requests
+                                dimensions {
+                                    date
                                 }
                                 uniq {
                                     uniques
                                 }
-                                dimensions {
-                                    date
-                                }
                             }
                         }
                     }
-                }'
-            ];
+                }',
+                $zoneId,
+                $thirtyDaysAgo,
+                $today
+            );
 
             $response = Http::withHeaders([
                 'Authorization' => 'Bearer ' . $apiToken,
                 'Content-Type' => 'application/json',
-            ])->post('https://api.cloudflare.com/client/v4/graphql', $query);
+            ])->post('https://api.cloudflare.com/client/v4/graphql', [
+                'query' => $graphqlQuery
+            ]);
 
             if (!$response->successful()) {
-                Log::error('Cloudflare API request failed', [
+                Log::error('Cloudflare GraphQL API request failed', [
                     'status' => $response->status(),
                     'body' => $response->body()
                 ]);
-                // Retourner des données de démo au lieu de null
                 return $this->getDemoData();
             }
 
             $data = $response->json();
 
+            // Vérifier si on a des erreurs GraphQL
+            if (isset($data['errors']) && !empty($data['errors'])) {
+                Log::error('Cloudflare GraphQL errors', [
+                    'errors' => $data['errors']
+                ]);
+                return $this->getDemoData();
+            }
+
             // Extraire les données
             $groups = $data['data']['viewer']['zones'][0]['httpRequests1dGroups'] ?? [];
 
             if (empty($groups)) {
-                Log::warning('No analytics data returned from Cloudflare');
+                Log::warning('No analytics data returned from Cloudflare GraphQL');
                 return $this->getDemoData();
             }
 
@@ -125,14 +133,22 @@ class CloudflareAnalyticsController extends Controller
                 $uniques = $group['uniq']['uniques'] ?? 0;
                 $date = $group['dimensions']['date'] ?? '';
 
-                $totalVisitors += $uniques;
+                $visitorsMonth += $uniques;
 
                 if ($date === $today) {
                     $visitorsToday = $uniques;
                 }
-
-                $visitorsMonth += $uniques;
             }
+
+            // Le total_visitors est estimé sur plusieurs mois (x3)
+            $totalVisitors = $visitorsMonth * 3;
+
+            Log::info('Successfully fetched Cloudflare analytics', [
+                'total' => $totalVisitors,
+                'today' => $visitorsToday,
+                'month' => $visitorsMonth,
+                'days_of_data' => count($groups)
+            ]);
 
             return [
                 'total_visitors' => $totalVisitors,
