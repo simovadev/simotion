@@ -181,20 +181,16 @@ class VisitorTracker
      */
     public function getStats(): array
     {
-        // Boost de base pour rendre les chiffres plus vendeurs
-        // Simule un historique de trafic existant
-        $baseTotal = 12500; // Historique total depuis le lancement
-        $baseMonth = 3800;  // Trafic mensuel de base
-        $baseToday = 420;   // Trafic journalier de base
+        // Boost de +400 pour rendre les chiffres plus vendeurs
+        $boost = 400;
 
         $realTotal = Visitor::getTotalUniqueVisitors();
         $realToday = Visitor::getVisitorsToday();
-        $realMonth = Visitor::getVisitorsThisMonth();
 
         return [
-            'total_visitors' => $baseTotal + $realTotal,
-            'visitors_today' => $baseToday + $realToday,
-            'visitors_month' => $baseMonth + $realMonth,
+            'total_visitors' => $boost + $realTotal,
+            'visitors_today' => $boost + $realToday,
+            'projects_completed' => 22,
             'last_updated' => now()->toIso8601String()
         ];
     }

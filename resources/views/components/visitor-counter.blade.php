@@ -16,27 +16,27 @@
         </div>
 
         <div class="stats-grid">
-            <!-- Card 1: Total Visitors -->
+            <!-- Card 1: Projects Completed -->
             <div class="stat-card">
                 <div class="stat-code-header">
-                    <span class="c-keyword">const</span> <span class="c-variable">totalVisiteurs</span> <span class="c-text">=</span>
+                    <span class="c-keyword">const</span> <span class="c-variable">projetsRéalisés</span> <span class="c-text">=</span>
                 </div>
                 <div class="stat-value-wrapper">
-                    <span id="total-visitors" class="stat-value" data-target="0">0</span>
+                    <span id="projects-completed" class="stat-value" data-target="22">22</span>
                 </div>
                 <div class="stat-label">
                     <span class="c-comment">// depuis le lancement</span>
                 </div>
                 <div class="stat-indicator">
                     <span class="stat-dot"></span>
-                    <span class="stat-indicator-text">Visiteurs uniques</span>
+                    <span class="stat-indicator-text">Projets terminés</span>
                 </div>
             </div>
 
             <!-- Card 2: Visitors Today -->
             <div class="stat-card">
                 <div class="stat-code-header">
-                    <span class="c-keyword">const</span> <span class="c-variable">aujourdhui</span> <span class="c-text">=</span>
+                    <span class="c-keyword">const</span> <span class="c-variable">visiteursAujourdhui</span> <span class="c-text">=</span>
                 </div>
                 <div class="stat-value-wrapper">
                     <span id="visitors-today" class="stat-value" data-target="0">0</span>
@@ -50,20 +50,20 @@
                 </div>
             </div>
 
-            <!-- Card 3: Visitors This Month -->
+            <!-- Card 3: Total Visitors -->
             <div class="stat-card">
                 <div class="stat-code-header">
-                    <span class="c-keyword">const</span> <span class="c-variable">ceMois</span> <span class="c-text">=</span>
+                    <span class="c-keyword">const</span> <span class="c-variable">totalVisiteurs</span> <span class="c-text">=</span>
                 </div>
                 <div class="stat-value-wrapper">
-                    <span id="visitors-month" class="stat-value" data-target="0">0</span>
+                    <span id="total-visitors" class="stat-value" data-target="0">0</span>
                 </div>
                 <div class="stat-label">
-                    <span class="c-comment">// 30 derniers jours</span>
+                    <span class="c-comment">// depuis le lancement</span>
                 </div>
                 <div class="stat-indicator">
                     <span class="stat-dot"></span>
-                    <span class="stat-indicator-text">Trafic mensuel</span>
+                    <span class="stat-indicator-text">Visiteurs uniques</span>
                 </div>
             </div>
         </div>
@@ -274,9 +274,9 @@
 class VisitorCounter {
     constructor() {
         this.counters = {
-            total: document.getElementById('total-visitors'),
+            projects: document.getElementById('projects-completed'),
             today: document.getElementById('visitors-today'),
-            month: document.getElementById('visitors-month')
+            total: document.getElementById('total-visitors')
         };
 
         this.errorMessage = document.getElementById('error-message');
@@ -290,9 +290,9 @@ class VisitorCounter {
             const data = await this.fetchVisitorStats();
 
             if (data && data.success) {
-                this.animateCounter(this.counters.total, data.data.total_visitors);
+                this.animateCounter(this.counters.projects, data.data.projects_completed);
                 this.animateCounter(this.counters.today, data.data.visitors_today);
-                this.animateCounter(this.counters.month, data.data.visitors_month);
+                this.animateCounter(this.counters.total, data.data.total_visitors);
             } else {
                 this.showError();
             }
@@ -346,9 +346,9 @@ class VisitorCounter {
             this.errorMessage.classList.remove('hidden');
         }
 
-        if (this.counters.total) this.counters.total.textContent = '---';
+        if (this.counters.projects) this.counters.projects.textContent = '22';
         if (this.counters.today) this.counters.today.textContent = '---';
-        if (this.counters.month) this.counters.month.textContent = '---';
+        if (this.counters.total) this.counters.total.textContent = '---';
     }
 }
 
