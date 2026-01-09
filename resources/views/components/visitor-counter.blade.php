@@ -264,3 +264,100 @@
     }
 }
 </style>
+
+<script>
+/**
+ * Visitor Counter Animation
+ * Fetches data from Cloudflare Analytics API and animates the counters
+ */
+
+class VisitorCounter {
+    constructor() {
+        this.counters = {
+            total: document.getElementById('total-visitors'),
+            today: document.getElementById('visitors-today'),
+            month: document.getElementById('visitors-month')
+        };
+
+        this.errorMessage = document.getElementById('error-message');
+        this.init();
+    }
+
+    async init() {
+        if (!this.counters.total) return;
+
+        try {
+            const data = await this.fetchVisitorStats();
+
+            if (data && data.success) {
+                this.animateCounter(this.counters.total, data.data.total_visitors);
+                this.animateCounter(this.counters.today, data.data.visitors_today);
+                this.animateCounter(this.counters.month, data.data.visitors_month);
+            } else {
+                this.showError();
+            }
+        } catch (error) {
+            console.error('Error loading visitor stats:', error);
+            this.showError();
+        }
+    }
+
+    async fetchVisitorStats() {
+        try {
+            const response = await fetch('/api/visitor-stats');
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return await response.json();
+        } catch (error) {
+            console.error('API fetch error:', error);
+            return null;
+        }
+    }
+
+    animateCounter(element, target) {
+        if (!element) return;
+
+        const duration = 2000;
+        const start = 0;
+        const increment = target / (duration / 16);
+        let current = start;
+
+        const formatNumber = (num) => {
+            return Math.floor(num).toLocaleString('fr-FR');
+        };
+
+        const timer = setInterval(() => {
+            current += increment;
+
+            if (current >= target) {
+                element.textContent = formatNumber(target);
+                clearInterval(timer);
+            } else {
+                element.textContent = formatNumber(current);
+            }
+        }, 16);
+
+        element.setAttribute('data-target', target);
+    }
+
+    showError() {
+        if (this.errorMessage) {
+            this.errorMessage.classList.remove('hidden');
+        }
+
+        if (this.counters.total) this.counters.total.textContent = '---';
+        if (this.counters.today) this.counters.today.textContent = '---';
+        if (this.counters.month) this.counters.month.textContent = '---';
+    }
+}
+
+// Initialize when DOM is ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+        window.visitorCounter = new VisitorCounter();
+    });
+} else {
+    window.visitorCounter = new VisitorCounter();
+}
+</script>
