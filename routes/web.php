@@ -554,3 +554,14 @@ Route::prefix('espace-client')->group(function () {
 
 // Stripe Webhook (no auth)
 Route::post('/stripe/webhook', [StripeController::class, 'webhook'])->name('stripe.webhook');
+
+// Debug route (temporaire - à retirer en production)
+Route::get('/debug-admin-config', function () {
+    return response()->json([
+        'admin_token_configured' => config('app.admin_token') ? 'YES' : 'NO',
+        'admin_token_length' => config('app.admin_token') ? strlen(config('app.admin_token')) : 0,
+        'session_driver' => config('session.driver'),
+        'app_env' => config('app.env'),
+        'db_connection' => config('database.default'),
+    ]);
+});
