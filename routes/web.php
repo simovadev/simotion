@@ -565,3 +565,20 @@ Route::get('/debug-admin-config', function () {
         'db_connection' => config('database.default'),
     ]);
 });
+
+// Debug route pour tester le token admin
+Route::get('/debug-admin-token', function (Illuminate\Http\Request $request) {
+    $configToken = config('app.admin_token');
+    $urlToken = $request->query('token');
+
+    return response()->json([
+        'config_token_exists' => !empty($configToken),
+        'config_token_length' => $configToken ? strlen($configToken) : 0,
+        'config_token_preview' => $configToken ? substr($configToken, 0, 10) . '...' : null,
+        'url_token_received' => !empty($urlToken),
+        'url_token_length' => $urlToken ? strlen($urlToken) : 0,
+        'url_token_preview' => $urlToken ? substr($urlToken, 0, 10) . '...' : null,
+        'tokens_match' => $urlToken === $configToken,
+        'session_authenticated' => session('admin_authenticated'),
+    ]);
+});
