@@ -571,6 +571,10 @@ Route::get('/debug-admin-token', function (Illuminate\Http\Request $request) {
     $configToken = config('app.admin_token');
     $urlToken = $request->query('token');
 
+    // Test session write
+    session(['test_key' => 'test_value']);
+    $sessionPath = storage_path('framework/sessions');
+
     return response()->json([
         'config_token_exists' => !empty($configToken),
         'config_token_length' => $configToken ? strlen($configToken) : 0,
@@ -580,5 +584,10 @@ Route::get('/debug-admin-token', function (Illuminate\Http\Request $request) {
         'url_token_preview' => $urlToken ? substr($urlToken, 0, 10) . '...' : null,
         'tokens_match' => $urlToken === $configToken,
         'session_authenticated' => session('admin_authenticated'),
+        'session_test_write' => session('test_key'),
+        'session_path' => $sessionPath,
+        'session_path_exists' => is_dir($sessionPath),
+        'session_path_writable' => is_writable($sessionPath),
+        'session_driver' => config('session.driver'),
     ]);
 });
