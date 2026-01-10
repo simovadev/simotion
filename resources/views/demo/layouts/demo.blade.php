@@ -533,20 +533,25 @@
 
         /* Animations */
         .fade-in {
-            visibility: hidden;
+            opacity: 0;
             transform: translateY(30px);
         }
 
         .fade-in.visible {
-            visibility: visible;
             opacity: 1;
             transform: translateY(0);
             transition: all 0.6s ease;
         }
 
         .stagger-item {
-            visibility: hidden;
+            opacity: 0;
             transform: translateY(40px);
+        }
+
+        .stagger-item.visible {
+            opacity: 1;
+            transform: translateY(0);
+            transition: all 0.6s ease;
         }
     </style>
 

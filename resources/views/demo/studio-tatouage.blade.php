@@ -1399,55 +1399,71 @@
             });
 
             // Artists section
-            gsap.from('.artists-header > *', {
-                scrollTrigger: {
-                    trigger: '.artists',
-                    start: 'top 70%'
-                },
-                opacity: 0,
-                y: 50,
-                duration: 1,
-                stagger: 0.2,
-                ease: 'power3.out'
-            });
+            gsap.fromTo('.artists-header > *',
+                { opacity: 0, y: 50 },
+                {
+                    scrollTrigger: {
+                        trigger: '.artists',
+                        start: 'top 70%',
+                        once: true
+                    },
+                    opacity: 1,
+                    y: 0,
+                    duration: 1,
+                    stagger: 0.2,
+                    ease: 'power3.out'
+                }
+            );
 
             // Artist cards reveal
-            gsap.from('.artist-card', {
-                scrollTrigger: {
-                    trigger: '.artists-carousel',
-                    start: 'top 80%'
-                },
-                opacity: 0,
-                x: 100,
-                duration: 1,
-                stagger: 0.15,
-                ease: 'power3.out'
-            });
+            gsap.fromTo('.artist-card',
+                { opacity: 0, x: 100 },
+                {
+                    scrollTrigger: {
+                        trigger: '.artists-carousel',
+                        start: 'top 80%',
+                        once: true
+                    },
+                    opacity: 1,
+                    x: 0,
+                    duration: 1,
+                    stagger: 0.15,
+                    ease: 'power3.out'
+                }
+            );
 
             // Styles section
-            gsap.from('.styles-header > *', {
-                scrollTrigger: {
-                    trigger: '.styles',
-                    start: 'top 70%'
-                },
-                opacity: 0,
-                y: 50,
-                duration: 1,
-                stagger: 0.2,
-                ease: 'power3.out'
-            });
+            gsap.fromTo('.styles-header > *',
+                { opacity: 0, y: 50 },
+                {
+                    scrollTrigger: {
+                        trigger: '.styles',
+                        start: 'top 70%',
+                        once: true
+                    },
+                    opacity: 1,
+                    y: 0,
+                    duration: 1,
+                    stagger: 0.2,
+                    ease: 'power3.out'
+                }
+            );
 
-            gsap.from('.style-item', {
-                scrollTrigger: {
-                    trigger: '.styles-list',
-                    start: 'top 80%'
-                },
-                opacity: 0,
-                x: -50,
-                duration: 0.8,
-                stagger: 0.1,
-                ease: 'power3.out'
-            });
+            gsap.fromTo('.style-item',
+                { opacity: 0, x: -50 },
+                {
+                    scrollTrigger: {
+                        trigger: '.styles-list',
+                        start: 'top 80%',
+                        once: true
+                    },
+                    opacity: 1,
+                    x: 0,
+                    duration: 0.8,
+                    stagger: 0.1,
+                    ease: 'power3.out'
+                }
+            );
 
             // Background text parallax
             gsap.to('.styles-bg-text', {
@@ -1475,29 +1491,37 @@
             });
 
             // Contact animations
-            gsap.from('.contact-header > *', {
-                scrollTrigger: {
-                    trigger: '.contact',
-                    start: 'top 70%'
-                },
-                opacity: 0,
-                y: 40,
-                duration: 1,
-                stagger: 0.15,
-                ease: 'power3.out'
-            });
+            gsap.fromTo('.contact-header > *',
+                { opacity: 0, y: 40 },
+                {
+                    scrollTrigger: {
+                        trigger: '.contact',
+                        start: 'top 70%',
+                        once: true
+                    },
+                    opacity: 1,
+                    y: 0,
+                    duration: 1,
+                    stagger: 0.15,
+                    ease: 'power3.out'
+                }
+            );
 
-            gsap.from('.contact-form .form-group', {
-                scrollTrigger: {
-                    trigger: '.contact-form',
-                    start: 'top 80%'
-                },
-                opacity: 0,
-                y: 30,
-                duration: 0.8,
-                stagger: 0.1,
-                ease: 'power3.out'
-            });
+            gsap.fromTo('.contact-form .form-group',
+                { opacity: 0, y: 30 },
+                {
+                    scrollTrigger: {
+                        trigger: '.contact-form',
+                        start: 'top 80%',
+                        once: true
+                    },
+                    opacity: 1,
+                    y: 0,
+                    duration: 0.8,
+                    stagger: 0.1,
+                    ease: 'power3.out'
+                }
+            );
 
             // Circular navigation
             const sections = ['hero', 'artists', 'styles', 'process', 'contact'];

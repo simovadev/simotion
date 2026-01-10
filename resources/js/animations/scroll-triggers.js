@@ -11,7 +11,7 @@ export function initScrollTriggers() {
             scrollTrigger: {
                 trigger: code,
                 start: 'top 85%',
-                toggleActions: 'play none none reverse'
+                once: true
             },
             opacity: 1,
             y: 0,
@@ -28,7 +28,8 @@ export function initScrollTriggers() {
     gsap.to(cards, {
         scrollTrigger: {
             trigger: '#services',
-            start: 'top 75%'
+            start: 'top 75%',
+            once: true
         },
         opacity: 1,
         y: 0,
@@ -45,7 +46,8 @@ export function initScrollTriggers() {
     gsap.to(projectCards, {
         scrollTrigger: {
             trigger: '#projets',
-            start: 'top 75%'
+            start: 'top 75%',
+            once: true
         },
         opacity: 1,
         y: 0,
@@ -64,7 +66,7 @@ export function initScrollTriggers() {
             scrollTrigger: {
                 trigger: item,
                 start: 'top 85%',
-                toggleActions: 'play none none reverse'
+                once: true
             },
             opacity: 1,
             x: 0,
@@ -88,7 +90,7 @@ export function initScrollTriggers() {
             scrollTrigger: {
                 trigger: card,
                 start: 'top 85%',
-                toggleActions: 'play none none reverse'
+                once: true
             },
             opacity: 1,
             y: 0,
@@ -119,7 +121,8 @@ export function initScrollTriggers() {
     gsap.to(contactCards, {
         scrollTrigger: {
             trigger: '#contact',
-            start: 'top 75%'
+            start: 'top 75%',
+            once: true
         },
         opacity: 1,
         y: 0,

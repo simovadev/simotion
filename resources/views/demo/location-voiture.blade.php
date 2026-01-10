@@ -1541,7 +1541,7 @@
                     scrollTrigger: {
                         trigger: el,
                         start: 'top 85%',
-                        toggleActions: 'play none none reverse'
+                        once: true
                     },
                     opacity: 1,
                     y: 0,
@@ -1555,7 +1555,8 @@
                 gsap.to(el, {
                     scrollTrigger: {
                         trigger: el,
-                        start: 'top 80%'
+                        start: 'top 80%',
+                        once: true
                     },
                     opacity: 1,
                     scale: 1,
@@ -1583,7 +1584,8 @@
                 gsap.from(step, {
                     scrollTrigger: {
                         trigger: step,
-                        start: 'top 80%'
+                        start: 'top 80%',
+                        once: true
                     },
                     opacity: 0,
                     x: -50,
@@ -1595,7 +1597,8 @@
                 gsap.from(step.querySelector('.process-step-number'), {
                     scrollTrigger: {
                         trigger: step,
-                        start: 'top 80%'
+                        start: 'top 80%',
+                        once: true
                     },
                     scale: 0,
                     duration: 0.6,
@@ -1609,7 +1612,8 @@
                 gsap.from(feature, {
                     scrollTrigger: {
                         trigger: feature,
-                        start: 'top 85%'
+                        start: 'top 85%',
+                        once: true
                     },
                     opacity: 0,
                     y: 50,
@@ -1621,7 +1625,8 @@
                 gsap.from(feature.querySelector('.feature-icon'), {
                     scrollTrigger: {
                         trigger: feature,
-                        start: 'top 85%'
+                        start: 'top 85%',
+                        once: true
                     },
                     scale: 0,
                     rotation: -180,
@@ -1648,7 +1653,8 @@
                 gsap.from(title, {
                     scrollTrigger: {
                         trigger: title,
-                        start: 'top 85%'
+                        start: 'top 85%',
+                        once: true
                     },
                     opacity: 0,
                     y: 80,
@@ -1662,7 +1668,8 @@
                 gsap.from(group, {
                     scrollTrigger: {
                         trigger: '.contact-form',
-                        start: 'top 80%'
+                        start: 'top 80%',
+                        once: true
                     },
                     opacity: 0,
                     y: 30,

@@ -848,7 +848,7 @@
 
             // Site cards stagger
             gsap.from('.demo-site-card', {
-                scrollTrigger: { trigger: '.demo-sites-grid', start: 'top 80%' },
+                scrollTrigger: { trigger: '.demo-sites-grid', start: 'top 80%', once: true },
                 y: 60,
                 opacity: 0,
                 stagger: 0.15,
@@ -858,7 +858,7 @@
 
             // Features stagger
             gsap.from('.feature-item', {
-                scrollTrigger: { trigger: '.features-grid', start: 'top 80%' },
+                scrollTrigger: { trigger: '.features-grid', start: 'top 80%', once: true },
                 y: 40,
                 opacity: 0,
                 stagger: 0.1,

@@ -2514,7 +2514,7 @@
             gsap.fromTo('.about-image-main',
                 { x: -100, opacity: 0, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: '.about-section', start: 'top 70%' },
+                    scrollTrigger: { trigger: '.about-section', start: 'top 70%', once: true },
                     x: 0, opacity: 1, duration: 1.2, ease: 'power3.out'
                 }
             );
@@ -2522,7 +2522,7 @@
             gsap.fromTo('.about-image-secondary',
                 { x: 100, opacity: 0, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: '.about-section', start: 'top 70%' },
+                    scrollTrigger: { trigger: '.about-section', start: 'top 70%', once: true },
                     x: 0, opacity: 1, duration: 1.2, ease: 'power3.out', delay: 0.3
                 }
             );
@@ -2530,7 +2530,7 @@
             gsap.fromTo('.about-badge',
                 { scale: 0, opacity: 0, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: '.about-section', start: 'top 70%' },
+                    scrollTrigger: { trigger: '.about-section', start: 'top 70%', once: true },
                     scale: 1, opacity: 1, duration: 0.8, ease: 'back.out(2)', delay: 0.5
                 }
             );
@@ -2538,7 +2538,7 @@
             gsap.fromTo('.about-content > *',
                 { y: 40, opacity: 0, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: '.about-content', start: 'top 80%' },
+                    scrollTrigger: { trigger: '.about-content', start: 'top 80%', once: true },
                     y: 0, opacity: 1, stagger: 0.15, duration: 0.8, ease: 'power3.out'
                 }
             );
@@ -2547,7 +2547,7 @@
             gsap.fromTo('.menu-item',
                 { y: 60, opacity: 0, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: '.menu-grid', start: 'top 80%' },
+                    scrollTrigger: { trigger: '.menu-grid', start: 'top 80%', once: true },
                     y: 0, opacity: 1, stagger: 0.15, duration: 0.8, ease: 'power3.out'
                 }
             );
@@ -2556,7 +2556,7 @@
             gsap.fromTo('.chef-image-wrapper',
                 { x: -80, opacity: 0, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: '.chef-section', start: 'top 70%' },
+                    scrollTrigger: { trigger: '.chef-section', start: 'top 70%', once: true },
                     x: 0, opacity: 1, duration: 1.2, ease: 'power3.out'
                 }
             );
@@ -2564,7 +2564,7 @@
             gsap.fromTo('.chef-content > *',
                 { y: 40, opacity: 0, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: '.chef-content', start: 'top 80%' },
+                    scrollTrigger: { trigger: '.chef-content', start: 'top 80%', once: true },
                     y: 0, opacity: 1, stagger: 0.1, duration: 0.8, ease: 'power3.out'
                 }
             );
@@ -2573,7 +2573,7 @@
             gsap.fromTo('.ambiance-item',
                 { scale: 0.8, opacity: 0, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: '.ambiance-section', start: 'top 80%' },
+                    scrollTrigger: { trigger: '.ambiance-section', start: 'top 80%', once: true },
                     scale: 1, opacity: 1, stagger: 0.1, duration: 0.8, ease: 'power3.out'
                 }
             );
@@ -2582,7 +2582,7 @@
             gsap.fromTo('.reservation-info > *',
                 { x: -50, opacity: 0, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: '.reservation-section', start: 'top 70%' },
+                    scrollTrigger: { trigger: '.reservation-section', start: 'top 70%', once: true },
                     x: 0, opacity: 1, stagger: 0.1, duration: 0.8, ease: 'power3.out'
                 }
             );
@@ -2590,7 +2590,7 @@
             gsap.fromTo('.reservation-form-wrapper',
                 { x: 50, opacity: 0, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: '.reservation-section', start: 'top 70%' },
+                    scrollTrigger: { trigger: '.reservation-section', start: 'top 70%', once: true },
                     x: 0, opacity: 1, duration: 1, ease: 'power3.out'
                 }
             );
@@ -2599,7 +2599,7 @@
             gsap.fromTo('.testimonials-slider > *',
                 { y: 40, opacity: 0, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: '.testimonials-section', start: 'top 80%' },
+                    scrollTrigger: { trigger: '.testimonials-section', start: 'top 80%', once: true },
                     y: 0, opacity: 1, stagger: 0.15, duration: 0.8, ease: 'power3.out'
                 }
             );

@@ -1399,65 +1399,85 @@
             });
 
             // Services animations
-            gsap.from('.services-header > *', {
-                scrollTrigger: {
-                    trigger: '.services',
-                    start: 'top 70%'
-                },
-                opacity: 0,
-                y: 50,
-                duration: 1,
-                stagger: 0.2,
-                ease: 'power3.out'
-            });
+            gsap.fromTo('.services-header > *',
+                { opacity: 0, y: 50 },
+                {
+                    scrollTrigger: {
+                        trigger: '.services',
+                        start: 'top 70%',
+                        once: true
+                    },
+                    opacity: 1,
+                    y: 0,
+                    duration: 1,
+                    stagger: 0.2,
+                    ease: 'power3.out'
+                }
+            );
 
-            gsap.from('.service-item', {
-                scrollTrigger: {
-                    trigger: '.services-list',
-                    start: 'top 80%'
-                },
-                opacity: 0,
-                x: -50,
-                duration: 0.8,
-                stagger: 0.15,
-                ease: 'power3.out'
-            });
+            gsap.fromTo('.service-item',
+                { opacity: 0, x: -50 },
+                {
+                    scrollTrigger: {
+                        trigger: '.services-list',
+                        start: 'top 80%',
+                        once: true
+                    },
+                    opacity: 1,
+                    x: 0,
+                    duration: 0.8,
+                    stagger: 0.15,
+                    ease: 'power3.out'
+                }
+            );
 
             // Work section animations
-            gsap.from('.work-header > *', {
-                scrollTrigger: {
-                    trigger: '.work',
-                    start: 'top 70%'
-                },
-                opacity: 0,
-                y: 50,
-                duration: 1,
-                stagger: 0.2,
-                ease: 'power3.out'
-            });
+            gsap.fromTo('.work-header > *',
+                { opacity: 0, y: 50 },
+                {
+                    scrollTrigger: {
+                        trigger: '.work',
+                        start: 'top 70%',
+                        once: true
+                    },
+                    opacity: 1,
+                    y: 0,
+                    duration: 1,
+                    stagger: 0.2,
+                    ease: 'power3.out'
+                }
+            );
 
-            gsap.from('.work-main', {
-                scrollTrigger: {
-                    trigger: '.work-showcase',
-                    start: 'top 80%'
-                },
-                opacity: 0,
-                x: -100,
-                duration: 1.2,
-                ease: 'power3.out'
-            });
+            gsap.fromTo('.work-main',
+                { opacity: 0, x: -100 },
+                {
+                    scrollTrigger: {
+                        trigger: '.work-showcase',
+                        start: 'top 80%',
+                        once: true
+                    },
+                    opacity: 1,
+                    x: 0,
+                    duration: 1.2,
+                    ease: 'power3.out'
+                }
+            );
 
-            gsap.from('.work-side-item', {
-                scrollTrigger: {
-                    trigger: '.work-side',
-                    start: 'top 80%'
-                },
-                opacity: 0,
-                y: 50,
-                duration: 0.8,
-                stagger: 0.2,
-                ease: 'power3.out'
-            });
+            gsap.fromTo('.work-side-item',
+                { opacity: 0, y: 50 },
+                {
+                    scrollTrigger: {
+                        trigger: '.work-side',
+                        start: 'top 80%',
+                        once: true
+                    },
+                    opacity: 1,
+                    y: 0,
+                    duration: 0.8,
+                    stagger: 0.2,
+                    ease: 'power3.out'
+                }
+            );
 
             // Stats animation
             const stats = document.querySelectorAll('.stat');
@@ -1474,17 +1494,21 @@
             });
 
             // Contact animations
-            gsap.from('.contact-content > *', {
-                scrollTrigger: {
-                    trigger: '.contact',
-                    start: 'top 70%'
-                },
-                opacity: 0,
-                y: 40,
-                duration: 1,
-                stagger: 0.15,
-                ease: 'power3.out'
-            });
+            gsap.fromTo('.contact-content > *',
+                { opacity: 0, y: 40 },
+                {
+                    scrollTrigger: {
+                        trigger: '.contact',
+                        start: 'top 70%',
+                        once: true
+                    },
+                    opacity: 1,
+                    y: 0,
+                    duration: 1,
+                    stagger: 0.15,
+                    ease: 'power3.out'
+                }
+            );
 
             // Background text parallax
             gsap.to('.contact-bg-text', {

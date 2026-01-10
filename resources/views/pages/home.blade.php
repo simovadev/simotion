@@ -1398,8 +1398,8 @@
     }
 
     .stats-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
+        display: flex;
+        justify-content: center;
         gap: 20px;
     }
 
@@ -2396,20 +2396,8 @@
 
             <div class="stats-grid">
                 <div class="stat-card">
-                    <div class="stat-num" data-target="15" data-suffix="+">0+</div>
-                    <div class="stat-label">projets livrés</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-num" data-target="100" data-suffix="%">0%</div>
-                    <div class="stat-label">dans les délais</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-num" data-target="24" data-suffix="h">0h</div>
-                    <div class="stat-label">réponse garantie</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-num c-accent" data-target="5500" data-suffix="€" data-format="k">0€</div>
-                    <div class="stat-label">plus gros projet</div>
+                    <div class="stat-num" data-target="20" data-suffix="+">0+</div>
+                    <div class="stat-label">projets réalisés</div>
                 </div>
             </div>
         </div>

@@ -1486,7 +1486,8 @@
             gsap.from('.drawers-title-container', {
                 scrollTrigger: {
                     trigger: '.drawers-section',
-                    start: 'top 80%'
+                    start: 'top 80%',
+                    once: true
                 },
                 opacity: 0,
                 y: 50,
@@ -1497,7 +1498,8 @@
             gsap.from('.drawer', {
                 scrollTrigger: {
                     trigger: '.drawers-section',
-                    start: 'top 60%'
+                    start: 'top 60%',
+                    once: true
                 },
                 opacity: 0,
                 y: 30,
@@ -1521,7 +1523,8 @@
             gsap.from('.showcase-content > *', {
                 scrollTrigger: {
                     trigger: '.showcase',
-                    start: 'top 60%'
+                    start: 'top 60%',
+                    once: true
                 },
                 opacity: 0,
                 y: 40,
@@ -1559,7 +1562,8 @@
             gsap.from('.contact-left > *', {
                 scrollTrigger: {
                     trigger: '.contact',
-                    start: 'top 70%'
+                    start: 'top 70%',
+                    once: true
                 },
                 opacity: 0,
                 x: -50,
@@ -1571,7 +1575,8 @@
             gsap.from('.contact-form .form-group, .contact-form .form-row, .contact-form .form-submit', {
                 scrollTrigger: {
                     trigger: '.contact-form',
-                    start: 'top 80%'
+                    start: 'top 80%',
+                    once: true
                 },
                 opacity: 0,
                 y: 30,

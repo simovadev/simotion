@@ -2762,7 +2762,7 @@
             gsap.fromTo('.class-card',
                 { y: 60, opacity: 0, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: '.classes-grid', start: 'top 80%' },
+                    scrollTrigger: { trigger: '.classes-grid', start: 'top 80%', once: true },
                     y: 0, opacity: 1, stagger: 0.15, duration: 0.8, ease: 'power3.out'
                 }
             );
@@ -2771,7 +2771,7 @@
             gsap.fromTo('.benefit-card',
                 { y: 50, opacity: 0, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: '.benefits-section', start: 'top 80%' },
+                    scrollTrigger: { trigger: '.benefits-section', start: 'top 80%', once: true },
                     y: 0, opacity: 1, stagger: 0.1, duration: 0.8, ease: 'power3.out'
                 }
             );
@@ -2780,7 +2780,7 @@
             gsap.fromTo('.schedule-item',
                 { y: 40, opacity: 0, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: '.schedule-grid', start: 'top 85%' },
+                    scrollTrigger: { trigger: '.schedule-grid', start: 'top 85%', once: true },
                     y: 0, opacity: 1, stagger: 0.1, duration: 0.6, ease: 'power3.out'
                 }
             );
@@ -2789,7 +2789,7 @@
             gsap.fromTo('.teacher-card',
                 { y: 60, opacity: 0, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: '.teachers-grid', start: 'top 80%' },
+                    scrollTrigger: { trigger: '.teachers-grid', start: 'top 80%', once: true },
                     y: 0, opacity: 1, stagger: 0.15, duration: 0.8, ease: 'power3.out'
                 }
             );
@@ -2798,7 +2798,7 @@
             gsap.fromTo('.testimonial-card',
                 { y: 50, opacity: 0, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: '.testimonials-grid', start: 'top 80%' },
+                    scrollTrigger: { trigger: '.testimonials-grid', start: 'top 80%', once: true },
                     y: 0, opacity: 1, stagger: 0.15, duration: 0.8, ease: 'power3.out'
                 }
             );
@@ -2807,7 +2807,7 @@
             gsap.fromTo('.contact-info',
                 { x: -50, opacity: 0, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: '.contact-grid', start: 'top 80%' },
+                    scrollTrigger: { trigger: '.contact-grid', start: 'top 80%', once: true },
                     x: 0, opacity: 1, duration: 1, ease: 'power3.out'
                 }
             );
@@ -2815,7 +2815,7 @@
             gsap.fromTo('.contact-form',
                 { x: 50, opacity: 0, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: '.contact-grid', start: 'top 80%' },
+                    scrollTrigger: { trigger: '.contact-grid', start: 'top 80%', once: true },
                     x: 0, opacity: 1, duration: 1, ease: 'power3.out'
                 }
             );

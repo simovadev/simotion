@@ -2954,7 +2954,8 @@
             gsap.from('.service-card', {
                 scrollTrigger: {
                     trigger: '.services-grid',
-                    start: 'top 80%'
+                    start: 'top 80%',
+                    once: true
                 },
                 y: 80,
                 opacity: 0,
@@ -2967,7 +2968,8 @@
             gsap.from('.process-step', {
                 scrollTrigger: {
                     trigger: '.process-steps',
-                    start: 'top 80%'
+                    start: 'top 80%',
+                    once: true
                 },
                 y: 60,
                 opacity: 0,
@@ -3000,7 +3002,8 @@
             gsap.from('.gallery-item', {
                 scrollTrigger: {
                     trigger: '.gallery-grid',
-                    start: 'top 80%'
+                    start: 'top 80%',
+                    once: true
                 },
                 scale: 0.8,
                 opacity: 0,
@@ -3013,7 +3016,8 @@
             gsap.from('.testimonial-card', {
                 scrollTrigger: {
                     trigger: '.testimonials-grid',
-                    start: 'top 80%'
+                    start: 'top 80%',
+                    once: true
                 },
                 y: 60,
                 opacity: 0,
@@ -3026,7 +3030,8 @@
             gsap.from('.cta-container', {
                 scrollTrigger: {
                     trigger: '.cta-section',
-                    start: 'top 80%'
+                    start: 'top 80%',
+                    once: true
                 },
                 y: 60,
                 opacity: 0,
@@ -3038,7 +3043,8 @@
             gsap.from('.contact-info', {
                 scrollTrigger: {
                     trigger: '.contact-grid',
-                    start: 'top 80%'
+                    start: 'top 80%',
+                    once: true
                 },
                 x: -60,
                 opacity: 0,
@@ -3049,7 +3055,8 @@
             gsap.from('.contact-form', {
                 scrollTrigger: {
                     trigger: '.contact-grid',
-                    start: 'top 80%'
+                    start: 'top 80%',
+                    once: true
                 },
                 x: 60,
                 opacity: 0,

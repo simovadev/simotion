@@ -2687,7 +2687,7 @@
             gsap.fromTo(header,
                 { opacity: 0, y: 50, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: header, start: 'top 80%' },
+                    scrollTrigger: { trigger: header, start: 'top 80%', once: true },
                     opacity: 1,
                     y: 0,
                     duration: 1
@@ -2699,7 +2699,7 @@
             gsap.fromTo(card,
                 { opacity: 0, y: 60, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: card, start: 'top 85%' },
+                    scrollTrigger: { trigger: card, start: 'top 85%', once: true },
                     opacity: 1,
                     y: 0,
                     duration: 0.8,
@@ -2712,7 +2712,7 @@
             gsap.fromTo(card,
                 { opacity: 0, y: 50, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: card, start: 'top 85%' },
+                    scrollTrigger: { trigger: card, start: 'top 85%', once: true },
                     opacity: 1,
                     y: 0,
                     duration: 0.8,
@@ -2725,7 +2725,7 @@
             gsap.fromTo(card,
                 { opacity: 0, y: 60, visibility: 'visible' },
                 {
-                    scrollTrigger: { trigger: card, start: 'top 85%' },
+                    scrollTrigger: { trigger: card, start: 'top 85%', once: true },
                     opacity: 1,
                     y: 0,
                     duration: 0.8,

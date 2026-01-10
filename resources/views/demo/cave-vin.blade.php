@@ -1457,7 +1457,8 @@
             gsap.from('.services-header > *', {
                 scrollTrigger: {
                     trigger: '.services',
-                    start: 'top 70%'
+                    start: 'top 70%',
+                    once: true
                 },
                 opacity: 0,
                 y: 50,
@@ -1469,7 +1470,8 @@
             gsap.from('.service-card', {
                 scrollTrigger: {
                     trigger: '.services-grid',
-                    start: 'top 80%'
+                    start: 'top 80%',
+                    once: true
                 },
                 opacity: 0,
                 y: 50,
@@ -1482,7 +1484,8 @@
             gsap.from('.contact-header > *', {
                 scrollTrigger: {
                     trigger: '.contact',
-                    start: 'top 70%'
+                    start: 'top 70%',
+                    once: true
                 },
                 opacity: 0,
                 y: 40,
@@ -1494,7 +1497,8 @@
             gsap.from('.contact-form .form-group', {
                 scrollTrigger: {
                     trigger: '.contact-form',
-                    start: 'top 80%'
+                    start: 'top 80%',
+                    once: true
                 },
                 opacity: 0,
                 y: 30,
