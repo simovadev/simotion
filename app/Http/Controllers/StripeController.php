@@ -45,8 +45,8 @@ class StripeController extends Controller
                     'quantity' => 1,
                 ]],
                 'mode' => 'payment',
-                'success_url' => route('client.payment.success', ['payment' => $paymentRequest->id]) . '?session_id={CHECKOUT_SESSION_ID}',
-                'cancel_url' => route('client.payment.cancel', ['payment' => $paymentRequest->id]),
+                'success_url' => route('client.payment.success', ['paymentRequest' => $paymentRequest->id]) . '?session_id={CHECKOUT_SESSION_ID}',
+                'cancel_url' => route('client.payment.cancel', ['paymentRequest' => $paymentRequest->id]),
                 'customer_email' => $client->email,
                 'metadata' => [
                     'payment_request_id' => $paymentRequest->id,
