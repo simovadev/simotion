@@ -40,4 +40,14 @@ return [
         'api_token' => env('CLOUDFLARE_API_TOKEN'),
     ],
 
+    'stripe' => [
+        'key' => env('STRIPE_KEY'),
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+        'prices' => [
+            'basique' => env('STRIPE_PRICE_BASIQUE'),
+            'premium' => env('STRIPE_PRICE_PREMIUM'),
+        ],
+    ],
+
 ];

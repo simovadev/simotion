@@ -125,4 +125,15 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Admin Dashboard Token
+    |--------------------------------------------------------------------------
+    |
+    | Secret token to access the admin dashboard. Must be set in .env file.
+    |
+    */
+
+    'admin_token' => env('ADMIN_TOKEN'),
+
 ];

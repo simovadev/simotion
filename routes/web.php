@@ -1,6 +1,11 @@
 <?php
 
+use App\Http\Controllers\AdminClientController;
+use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\ClientAuthController;
+use App\Http\Controllers\ClientDashboardController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\StripeController;
 use Illuminate\Support\Facades\Route;
 
 // Projects data (shared)
@@ -491,3 +496,61 @@ Route::prefix('demo')->name('demo.')->group(function () {
     Route::get('/marketplace-multivendeur/vendeur', fn() => view('demo.marketplace-multivendeur.vendeur'))->name('marketplace-multivendeur.vendeur');
     Route::get('/marketplace-multivendeur/produit', fn() => view('demo.marketplace-multivendeur.produit'))->name('marketplace-multivendeur.produit');
 });
+
+// Admin Dashboard (protected by secret token)
+Route::prefix('admin')->middleware('admin')->group(function () {
+    Route::get('/', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
+    Route::patch('/messages/{message}/read', [AdminDashboardController::class, 'markAsRead'])->name('admin.messages.read');
+    Route::delete('/messages/{message}', [AdminDashboardController::class, 'deleteMessage'])->name('admin.messages.delete');
+
+    // Client management
+    Route::get('/clients', [AdminClientController::class, 'index'])->name('admin.clients.index');
+    Route::get('/clients/create', [AdminClientController::class, 'create'])->name('admin.clients.create');
+    Route::post('/clients', [AdminClientController::class, 'store'])->name('admin.clients.store');
+    Route::get('/clients/{client}', [AdminClientController::class, 'show'])->name('admin.clients.show');
+    Route::patch('/clients/{client}/toggle-status', [AdminClientController::class, 'toggleClientStatus'])->name('admin.clients.toggle-status');
+    Route::patch('/clients/{client}/reset-password', [AdminClientController::class, 'resetPassword'])->name('admin.clients.reset-password');
+
+    // Project management
+    Route::get('/clients/{client}/projects/create', [AdminClientController::class, 'createProject'])->name('admin.clients.create-project');
+    Route::post('/clients/{client}/projects', [AdminClientController::class, 'storeProject'])->name('admin.clients.store-project');
+    Route::patch('/projects/{project}/status', [AdminClientController::class, 'updateProjectStatus'])->name('admin.projects.update-status');
+
+    // Payment management
+    Route::get('/clients/{client}/payments/create', [AdminClientController::class, 'createPaymentRequest'])->name('admin.clients.create-payment');
+    Route::post('/clients/{client}/payments', [AdminClientController::class, 'storePaymentRequest'])->name('admin.clients.store-payment');
+    Route::patch('/payments/{paymentRequest}/mark-paid', [AdminClientController::class, 'markPaymentAsPaid'])->name('admin.payments.mark-paid');
+    Route::patch('/payments/{paymentRequest}/cancel', [AdminClientController::class, 'cancelPaymentRequest'])->name('admin.payments.cancel');
+});
+
+Route::get('/admin/logout', fn() => redirect('/')->with(session()->forget('admin_authenticated')))->name('admin.logout');
+
+// Client Dashboard
+Route::prefix('espace-client')->group(function () {
+    // Auth routes
+    Route::get('/login', [ClientAuthController::class, 'showLogin'])->name('client.login');
+    Route::post('/login', [ClientAuthController::class, 'login']);
+    Route::get('/logout', [ClientAuthController::class, 'logout'])->name('client.logout');
+
+    // Protected routes
+    Route::middleware('client')->group(function () {
+        Route::get('/', [ClientDashboardController::class, 'dashboard'])->name('client.dashboard');
+        Route::get('/projets', [ClientDashboardController::class, 'projects'])->name('client.projects');
+        Route::get('/paiements', [ClientDashboardController::class, 'payments'])->name('client.payments');
+        Route::get('/abonnement', [ClientDashboardController::class, 'subscription'])->name('client.subscription');
+        Route::get('/profil', [ClientDashboardController::class, 'profile'])->name('client.profile');
+        Route::patch('/profil', [ClientDashboardController::class, 'updateProfile'])->name('client.profile.update');
+
+        // Stripe payments
+        Route::get('/paiement/{paymentRequest}/checkout', [StripeController::class, 'createCheckoutSession'])->name('client.payment.checkout');
+        Route::get('/paiement/{paymentRequest}/success', [StripeController::class, 'paymentSuccess'])->name('client.payment.success');
+        Route::get('/paiement/{paymentRequest}/cancel', [StripeController::class, 'paymentCancel'])->name('client.payment.cancel');
+
+        // Stripe subscription
+        Route::post('/abonnement/checkout', [StripeController::class, 'createSubscriptionCheckout'])->name('client.subscription.checkout');
+        Route::get('/abonnement/success', [StripeController::class, 'subscriptionSuccess'])->name('client.subscription.success');
+    });
+});
+
+// Stripe Webhook (no auth)
+Route::post('/stripe/webhook', [StripeController::class, 'webhook'])->name('stripe.webhook');

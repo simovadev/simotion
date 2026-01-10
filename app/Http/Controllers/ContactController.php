@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ContactRequest;
 use App\Mail\ContactFormMail;
 use App\Mail\ContactConfirmationMail;
+use App\Models\ContactMessage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
@@ -29,6 +30,16 @@ class ContactController extends Controller
         $validated = $request->validated();
 
         try {
+            // Save to database
+            ContactMessage::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'phone' => $validated['phone'] ?? null,
+                'subject' => $validated['subject'],
+                'message' => $validated['message'],
+                'ip_address' => $request->ip(),
+            ]);
+
             // Send notification email to admin
             Mail::to('simova.dev@gmail.com')
                 ->send(new ContactFormMail($validated));
