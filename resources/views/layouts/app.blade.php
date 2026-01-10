@@ -550,6 +550,15 @@
                     <span>Disponible</span>
                 </div>
 
+                <a href="{{ route('login') }}" class="nav-cv-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                        <polyline points="10 17 15 12 10 7"></polyline>
+                        <line x1="15" y1="12" x2="3" y2="12"></line>
+                    </svg>
+                    <span>Login</span>
+                </a>
+
                 <a href="{{ route('contact') }}" class="nav-cta-btn">
                     <span class="hidden lg:inline">Démarrer un projet</span>
                     <span class="lg:hidden">Projet</span>
@@ -589,6 +598,14 @@
                     Contact
                 </a>
                 <div class="pt-4 mt-2 border-t border-white/5 space-y-3">
+                    <a href="{{ route('login') }}" class="mobile-cv-link">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                            <polyline points="10 17 15 12 10 7"></polyline>
+                            <line x1="15" y1="12" x2="3" y2="12"></line>
+                        </svg>
+                        <span>Login</span>
+                    </a>
                     <a href="{{ route('contact') }}" class="nav-cta-btn w-full justify-center">
                         <span>Démarrer un projet</span>
                         <span class="cta-arrow">→</span>
