@@ -45,10 +45,15 @@ rm -f /app/bootstrap/cache/routes-v7.php 2>/dev/null || true
 rm -f /app/bootstrap/cache/config.php 2>/dev/null || true
 
 echo "Building fresh caches..."
-php artisan config:cache 2>/dev/null || true
+# NE PAS cacher la config en production Railway - les variables d'environnement
+# sont injectées au runtime et le cache peut devenir obsolète
+# php artisan config:cache 2>/dev/null || true
 # NE PAS cacher les routes - cela cause des problèmes avec Railway
 # php artisan route:cache 2>/dev/null || true
 php artisan view:cache 2>/dev/null || true
+
+echo "Checking ADMIN_TOKEN configuration..."
+php -r "echo 'ADMIN_TOKEN is ' . (getenv('ADMIN_TOKEN') ? 'SET' : 'NOT SET') . PHP_EOL;"
 
 echo "Listing API routes (no cache)..."
 php artisan route:list --path=api/visitor 2>&1 | head -10 || echo "Failed to list routes"
