@@ -22,8 +22,15 @@ class AdminAccess
             return $next($request);
         }
 
+        // Get URL token parameter and fix URL encoding issue
+        // The + character in URLs is decoded as space, we need to convert it back
+        $urlToken = $request->query('token');
+        if ($urlToken) {
+            $urlToken = str_replace(' ', '+', $urlToken);
+        }
+
         // Check URL token parameter
-        if ($request->query('token') === $token) {
+        if ($urlToken === $token) {
             session(['admin_authenticated' => true]);
             // Redirect to remove token from URL
             return redirect()->to($request->url());
