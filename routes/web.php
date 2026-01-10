@@ -578,11 +578,12 @@ Route::get('/debug-admin-token', function (Illuminate\Http\Request $request) {
     return response()->json([
         'config_token_exists' => !empty($configToken),
         'config_token_length' => $configToken ? strlen($configToken) : 0,
-        'config_token_preview' => $configToken ? substr($configToken, 0, 10) . '...' : null,
+        'config_token_full' => $configToken, // MONTRER LE TOKEN COMPLET POUR DEBUG
         'url_token_received' => !empty($urlToken),
         'url_token_length' => $urlToken ? strlen($urlToken) : 0,
-        'url_token_preview' => $urlToken ? substr($urlToken, 0, 10) . '...' : null,
+        'url_token_full' => $urlToken, // MONTRER LE TOKEN COMPLET POUR DEBUG
         'tokens_match' => $urlToken === $configToken,
+        'tokens_match_case_insensitive' => strtolower($urlToken) === strtolower($configToken),
         'session_authenticated' => session('admin_authenticated'),
         'session_test_write' => session('test_key'),
         'session_path' => $sessionPath,
