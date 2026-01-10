@@ -2105,9 +2105,6 @@
     </div>
 </section>
 
-<!-- ==================== VISITOR COUNTER ==================== -->
-@include('components.visitor-counter')
-
 <!-- ==================== SERVICES ==================== -->
 <section id="services">
     <div class="max-w-7xl mx-auto px-6">
