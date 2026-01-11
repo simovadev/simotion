@@ -52,6 +52,9 @@ echo "Building fresh caches..."
 # php artisan route:cache 2>/dev/null || true
 php artisan view:cache 2>/dev/null || true
 
+echo "Running database migrations..."
+php artisan migrate --force --no-interaction 2>&1 || echo "Migration failed (might be normal if already migrated)"
+
 echo "Checking ADMIN_TOKEN configuration..."
 php -r "echo 'ADMIN_TOKEN is ' . (getenv('ADMIN_TOKEN') ? 'SET' : 'NOT SET') . PHP_EOL;"
 

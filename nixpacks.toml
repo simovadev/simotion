@@ -1,5 +1,5 @@
 # Nixpacks configuration for Railway deployment
-# Auto-configured for Laravel with SQLite
+# Configured for Laravel with MySQL
 # Assets are pre-compiled in repo (public/build)
 
 [phases.setup]
@@ -13,13 +13,11 @@ cmds = [
 
 [phases.build]
 cmds = [
-    'mkdir -p database storage/framework/sessions storage/framework/views storage/framework/cache storage/logs public/build',
-    'touch database/database.sqlite',
-    'chmod -R 775 storage bootstrap/cache database public/build',
+    'mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache storage/logs public/build',
+    'chmod -R 775 storage bootstrap/cache public/build',
     'php artisan config:clear',
     'php artisan cache:clear',
-    'php artisan route:clear',
-    'php artisan migrate --force --no-interaction'
+    'php artisan route:clear'
 ]
 
 [start]
@@ -28,10 +26,9 @@ cmd = 'bash start.sh'
 [variables]
 APP_ENV = 'production'
 APP_DEBUG = 'false'
-APP_KEY = 'base64:9Llb/Ck1m/U2fpVmGJEtBar3JlIKkrSYl1G5FCphcBg='
 APP_URL = 'https://simovadev.com'
 ASSET_URL = 'https://simovadev.com'
-DB_CONNECTION = 'sqlite'
+DB_CONNECTION = 'mysql'
 SESSION_DRIVER = 'file'
 CACHE_STORE = 'file'
 QUEUE_CONNECTION = 'sync'
