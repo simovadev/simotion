@@ -552,6 +552,7 @@ Route::prefix('espace-client')->group(function () {
         // Stripe subscription
         Route::post('/abonnement/checkout', [StripeController::class, 'createSubscriptionCheckout'])->name('client.subscription.checkout');
         Route::get('/abonnement/success', [StripeController::class, 'subscriptionSuccess'])->name('client.subscription.success');
+        Route::patch('/abonnement/cancel', [ClientDashboardController::class, 'cancelSubscription'])->name('client.subscription.cancel');
     });
 });
 

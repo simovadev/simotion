@@ -30,7 +30,9 @@
                     </div>
                 </div>
                 <div>
-                    <div style="color: var(--text-muted); font-size: 0.85rem;">Prochain renouvellement</div>
+                    <div style="color: var(--text-muted); font-size: 0.85rem;">
+                        {{ $activeSubscription->status === 'cancelled' ? 'Actif jusqu\'au' : 'Prochain renouvellement' }}
+                    </div>
                     <div style="font-size: 1.25rem; font-weight: 600;">{{ $activeSubscription->current_period_end?->format('d/m/Y') ?? 'N/A' }}</div>
                 </div>
             </div>
@@ -48,6 +50,27 @@
                     @endforeach
                 </div>
             </div>
+
+            @if($activeSubscription->status === 'active')
+                <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
+                    <form action="{{ route('client.subscription.cancel') }}" method="POST" onsubmit="return confirm(&quot;Êtes-vous sûr de vouloir résilier votre abonnement ? Vous pourrez continuer à l'utiliser jusqu'au {{ $activeSubscription->current_period_end?->format('d/m/Y') }}.&quot;)">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit" class="btn btn-secondary" style="width: 100%;">
+                            Résilier mon abonnement
+                        </button>
+                        <p style="color: var(--text-muted); font-size: 0.8rem; text-align: center; margin-top: 0.75rem;">
+                            Votre abonnement restera actif jusqu'à la fin de votre période de facturation actuelle.
+                        </p>
+                    </form>
+                </div>
+            @elseif($activeSubscription->status === 'cancelled')
+                <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); text-align: center;">
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">
+                        Votre abonnement a été résilié et prendra fin le {{ $activeSubscription->current_period_end?->format('d/m/Y') }}.
+                    </p>
+                </div>
+            @endif
         </div>
     </div>
 @endif

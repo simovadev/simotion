@@ -7,6 +7,8 @@ use App\Models\PaymentRequest;
 use App\Models\Project;
 use App\Models\Subscription;
 use Illuminate\Http\Request;
+use Stripe\Stripe;
+use Stripe\Subscription as StripeSubscription;
 
 class ClientDashboardController extends Controller
 {
@@ -93,5 +95,42 @@ class ClientDashboardController extends Controller
         $client->update($request->only(['name', 'company', 'phone']));
 
         return back()->with('success', 'Profil mis à jour avec succès.');
+    }
+
+    public function cancelSubscription()
+    {
+        $client = $this->getClient();
+        $subscription = $client->activeSubscription;
+
+        if (!$subscription) {
+            return back()->withErrors(['error' => 'Aucun abonnement actif trouvé.']);
+        }
+
+        if ($subscription->status !== 'active') {
+            return back()->withErrors(['error' => 'Cet abonnement ne peut pas être résilié.']);
+        }
+
+        try {
+            // Initialize Stripe
+            Stripe::setApiKey(config('services.stripe.secret'));
+
+            // Cancel subscription on Stripe if it has a Stripe ID
+            if ($subscription->stripe_subscription_id) {
+                StripeSubscription::update(
+                    $subscription->stripe_subscription_id,
+                    ['cancel_at_period_end' => true]
+                );
+            }
+
+            // Update local subscription status
+            $subscription->update([
+                'status' => 'cancelled',
+                'cancelled_at' => now(),
+            ]);
+
+            return back()->with('success', 'Votre abonnement a été résilié. Vous pourrez continuer à en profiter jusqu\'à la fin de votre période de facturation actuelle.');
+        } catch (\Exception $e) {
+            return back()->withErrors(['error' => 'Erreur lors de la résiliation: ' . $e->getMessage()]);
+        }
     }
 }
