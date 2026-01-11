@@ -8,6 +8,8 @@ use App\Models\Project;
 use App\Models\Subscription;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Stripe\Stripe;
+use Stripe\Subscription as StripeSubscription;
 
 class AdminClientController extends Controller
 {
@@ -154,5 +156,31 @@ class AdminClientController extends Controller
         $client->update(['password' => Hash::make($request->password)]);
 
         return back()->with('success', 'Mot de passe réinitialisé.');
+    }
+
+    public function cancelSubscription(Subscription $subscription)
+    {
+        try {
+            // Initialize Stripe
+            Stripe::setApiKey(config('services.stripe.secret'));
+
+            // Cancel subscription on Stripe if it has a Stripe ID
+            if ($subscription->stripe_subscription_id) {
+                StripeSubscription::update(
+                    $subscription->stripe_subscription_id,
+                    ['cancel_at_period_end' => true]
+                );
+            }
+
+            // Update local subscription status
+            $subscription->update([
+                'status' => 'cancelled',
+                'cancelled_at' => now(),
+            ]);
+
+            return back()->with('success', 'Abonnement résilié avec succès. Il restera actif jusqu\'à la fin de la période payée.');
+        } catch (\Exception $e) {
+            return back()->withErrors(['error' => 'Erreur lors de la résiliation: ' . $e->getMessage()]);
+        }
     }
 }

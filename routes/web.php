@@ -521,6 +521,9 @@ Route::prefix('admin')->middleware('admin')->group(function () {
     Route::post('/clients/{client}/payments', [AdminClientController::class, 'storePaymentRequest'])->name('admin.clients.store-payment');
     Route::patch('/payments/{paymentRequest}/mark-paid', [AdminClientController::class, 'markPaymentAsPaid'])->name('admin.payments.mark-paid');
     Route::patch('/payments/{paymentRequest}/cancel', [AdminClientController::class, 'cancelPaymentRequest'])->name('admin.payments.cancel');
+
+    // Subscription management
+    Route::patch('/subscriptions/{subscription}/cancel', [AdminClientController::class, 'cancelSubscription'])->name('admin.subscriptions.cancel');
 });
 
 Route::get('/admin/logout', fn() => redirect('/')->with(session()->forget('admin_authenticated')))->name('admin.logout');

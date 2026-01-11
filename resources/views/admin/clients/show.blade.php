@@ -250,6 +250,23 @@
                         <div style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.5rem;">
                             Expire le {{ $client->activeSubscription->current_period_end?->format('d/m/Y') }}
                         </div>
+
+                        @if($client->activeSubscription->status === 'active')
+                            <form action="{{ route('admin.subscriptions.cancel', $client->activeSubscription) }}" method="POST" style="margin-top: 1rem;" onsubmit="return confirm('Êtes-vous sûr de vouloir résilier cet abonnement ? Il restera actif jusqu\'à la fin de la période payée.')">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="btn btn-sm btn-secondary" style="width: 100%;">
+                                    Résilier l'abonnement
+                                </button>
+                            </form>
+                        @elseif($client->activeSubscription->status === 'cancelled')
+                            <div style="margin-top: 1rem;">
+                                <span class="badge badge-red">Résilié</span>
+                                <p style="color: var(--text-muted); font-size: 0.75rem; margin-top: 0.5rem;">
+                                    Actif jusqu'au {{ $client->activeSubscription->current_period_end?->format('d/m/Y') }}
+                                </p>
+                            </div>
+                        @endif
                     </div>
                 @else
                     <div class="empty-state" style="padding: 1rem;">
