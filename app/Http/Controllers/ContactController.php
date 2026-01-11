@@ -3,11 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ContactRequest;
-use App\Mail\ContactFormMail;
-use App\Mail\ContactConfirmationMail;
 use App\Models\ContactMessage;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\Log;
 
@@ -30,7 +27,7 @@ class ContactController extends Controller
         $validated = $request->validated();
 
         try {
-            // Save to database
+            // Save to database (message will appear in admin dashboard)
             ContactMessage::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
@@ -40,14 +37,6 @@ class ContactController extends Controller
                 'ip_address' => $request->ip(),
             ]);
 
-            // Send notification email to admin
-            Mail::to('simova.dev@gmail.com')
-                ->send(new ContactFormMail($validated));
-
-            // Send confirmation email to client
-            Mail::to($validated['email'])
-                ->send(new ContactConfirmationMail($validated));
-
             // Log successful submission
             Log::info('Contact form submitted', [
                 'name' => $validated['name'],
@@ -56,7 +45,7 @@ class ContactController extends Controller
             ]);
 
             // Redirect back with success message
-            return back()->with('success', 'Message envoyé avec succès ! Je vous répondrai dans les 24 heures. Vérifiez votre boîte mail pour la confirmation.');
+            return back()->with('success', 'Message envoyé avec succès ! Je vous répondrai dans les 24 heures.');
 
         } catch (\Exception $e) {
             // Log error
