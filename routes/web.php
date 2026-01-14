@@ -464,6 +464,14 @@ Route::prefix('demo')->name('demo.')->group(function () {
     Route::get('/cave-vin', fn() => view('demo.cave-vin'))->name('cave-vin');
     Route::get('/agence-creative', fn() => view('demo.agence-creative'))->name('agence-creative');
 
+    // Fast Food
+    Route::get('/mcdonalds', fn() => view('demo.mcdonalds'))->name('mcdonalds');
+
+    // Éditeur 3D - Serve static Next.js build
+    Route::get('/editeur', function() {
+        return response()->file(public_path('editeur/index.html'));
+    })->name('editeur');
+
     // Sites de luxe premium
     Route::get('/aviation-privee', fn() => view('demo.aviation-privee'))->name('aviation-privee');
     Route::get('/chauffeur-vtc', fn() => view('demo.chauffeur-vtc'))->name('chauffeur-vtc');
@@ -558,6 +566,12 @@ Route::prefix('espace-client')->group(function () {
 
 // Stripe Webhook (no auth)
 Route::post('/stripe/webhook', [StripeController::class, 'webhook'])->name('stripe.webhook');
+
+// 3D Editor API
+Route::prefix('api')->group(function () {
+    Route::get('/scan-models', [\App\Http\Controllers\ModelScannerController::class, 'scanModels'])->name('api.scan-models');
+    Route::get('/model-info', [\App\Http\Controllers\ModelScannerController::class, 'getModelInfo'])->name('api.model-info');
+});
 
 // Debug route (temporaire - à retirer en production)
 Route::get('/debug-admin-config', function () {
