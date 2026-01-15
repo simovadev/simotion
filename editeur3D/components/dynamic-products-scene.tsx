@@ -176,12 +176,13 @@ function ProductModel({ url, config, visible, damping, groupRef, activeGizmoType
   useFrame(() => {
     if (!groupRef.current) return
 
-    // Don't apply position lerp if translate gizmo is active
+    // Si le gizmo translate est actif, ne pas modifier la position
+    // Si le gizmo rotate est actif, ne pas modifier la rotation
+    // Sinon, appliquer le damping normal
     if (activeGizmoType !== "translate") {
       groupRef.current.position.lerp(new THREE.Vector3(config.position.x, config.position.y, config.position.z), damping)
     }
 
-    // Don't apply rotation lerp if rotate gizmo is active
     if (activeGizmoType !== "rotate") {
       // Convert degrees to radians for Three.js
       const targetRotationX = THREE.MathUtils.degToRad(config.rotation.x)
@@ -224,12 +225,14 @@ export function DynamicProductsScene({
   gizmoMode,
   gizmoType,
   onGizmoChange,
+  selectedKeyframeIndex,
 }: {
   scrollProgress: number
   animationConfig: AnimationConfig
   gizmoMode: string | null
   gizmoType: "translate" | "rotate"
   onGizmoChange?: (productId: string, type: "position" | "rotation", value: { x: number; y: number; z: number }) => void
+  selectedKeyframeIndex?: { [productId: string]: number | null }
 }) {
   const damping = 0.1
 
@@ -248,14 +251,30 @@ export function DynamicProductsScene({
       productRefs.current[productId] = { current: null }
     }
 
-    const interp = interpolateProductKeyframes(product.keyframes, scrollProgress)
-    productConfigs[productId] = {
-      position: lerpVec3(interp.prev.position, interp.next.position, interp.t),
-      rotation: lerpVec3(interp.prev.rotation, interp.next.rotation, interp.t),
-      scale: lerp(interp.prev.scale, interp.next.scale, interp.t),
-      opacity: lerp(interp.prev.opacity, interp.next.opacity, interp.t),
+    // Si le gizmo est actif sur ce produit ET qu'une keyframe est sélectionnée,
+    // utiliser les valeurs exactes de la keyframe au lieu de l'interpolation
+    const selectedIdx = selectedKeyframeIndex?.[productId]
+    const isGizmoActiveOnProduct = gizmoMode === productId
+
+    if (isGizmoActiveOnProduct && selectedIdx !== null && selectedIdx !== undefined && product.keyframes[selectedIdx]) {
+      // Utiliser les valeurs exactes de la keyframe sélectionnée
+      const selectedKf = product.keyframes[selectedIdx]
+      productConfigs[productId] = {
+        position: selectedKf.position || { x: 0, y: 0, z: 0 },
+        rotation: selectedKf.rotation || { x: 0, y: 0, z: 0 },
+        scale: selectedKf.scale ?? 1,
+        opacity: selectedKf.opacity ?? 1,
+      }
+    } else {
+      // Comportement normal: interpolation
+      const interp = interpolateProductKeyframes(product.keyframes, scrollProgress)
+      productConfigs[productId] = {
+        position: lerpVec3(interp.prev.position, interp.next.position, interp.t),
+        rotation: lerpVec3(interp.prev.rotation, interp.next.rotation, interp.t),
+        scale: lerp(interp.prev.scale, interp.next.scale, interp.t),
+        opacity: lerp(interp.prev.opacity, interp.next.opacity, interp.t),
+      }
     }
-    console.log(`[DynamicProductsScene] ${productId} config:`, productConfigs[productId])
   })
 
   console.log(`[DynamicProductsScene] Rendering ${Object.keys(productConfigs).length} products`)

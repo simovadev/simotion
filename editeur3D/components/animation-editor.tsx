@@ -119,6 +119,105 @@ export interface LightConfig {
   visible: boolean
 }
 
+// ============== CMS INTERFACES ==============
+
+export type HTMLElementType =
+  | 'navbar' | 'hero' | 'section' | 'footer'
+  | 'div' | 'grid' | 'flex' | 'container' | 'row'
+  | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
+  | 'p' | 'span' | 'a' | 'button' | 'img'
+
+export type ResponsiveBreakpoint = 'mobile' | 'tablet' | 'desktop'
+
+export interface TailwindStyles {
+  // Layout
+  display?: string
+  flexDirection?: string
+  justifyContent?: string
+  alignItems?: string
+  gridCols?: string
+  gap?: string
+  // Spacing
+  padding?: string[]
+  margin?: string[]
+  // Size
+  width?: string
+  height?: string
+  minHeight?: string
+  maxWidth?: string
+  // Colors
+  bgColor?: string
+  textColor?: string
+  borderColor?: string
+  // Typography
+  fontSize?: string
+  fontWeight?: string
+  textAlign?: string
+  // Effects
+  shadow?: string
+  rounded?: string
+  border?: string
+  opacity?: string
+  // Custom classes
+  customClasses?: string[]
+}
+
+export interface ResponsiveStyles {
+  mobile: TailwindStyles
+  tablet: TailwindStyles
+  desktop: TailwindStyles
+}
+
+export interface HTMLKeyframe {
+  id: string
+  scrollPosition: number
+  positionX: number
+  positionY: number
+  width: number | 'auto'
+  height: number | 'auto'
+  opacity: number
+  scale: number
+  rotation2D: number
+  transformOrigin: string
+}
+
+export interface HTMLElementConfig {
+  id: string
+  type: HTMLElementType
+  name: string
+  parentId: string | null
+  children: string[]
+  content?: string
+  href?: string
+  src?: string
+  alt?: string
+  styles: ResponsiveStyles
+  keyframes: HTMLKeyframe[]
+  isAnimatable: boolean
+  isLocked: boolean
+  visible: boolean
+}
+
+export interface CMSPage {
+  id: string
+  name: string
+  slug: string
+  elements: Record<string, HTMLElementConfig>
+  rootElements: string[]
+}
+
+export interface CMSConfig {
+  pages: Record<string, CMSPage>
+  currentPageId: string
+  selectedElementId: string | null
+  hoveredElementId: string | null
+  responsivePreview: ResponsiveBreakpoint
+  showGrid: boolean
+  snapToGrid: boolean
+}
+
+// ============== END CMS INTERFACES ==============
+
 export interface AnimationConfig {
   settings: ProjectSettings
   camera: {
@@ -130,6 +229,7 @@ export interface AnimationConfig {
   }
   textSections: TextSection[]
   lights: LightConfig[]
+  cms: CMSConfig
   globalDamping: number
   useWorldRotation: boolean
 }
@@ -295,6 +395,23 @@ export const defaultConfig: AnimationConfig = {
     },
   ],
   lights: [], // Aucune lumière par défaut (Environment lighting activé)
+  cms: {
+    pages: {
+      'home': {
+        id: 'home',
+        name: 'Accueil',
+        slug: '/',
+        elements: {},
+        rootElements: []
+      }
+    },
+    currentPageId: 'home',
+    selectedElementId: null,
+    hoveredElementId: null,
+    responsivePreview: 'desktop',
+    showGrid: false,
+    snapToGrid: true
+  },
   globalDamping: 0.04,
   useWorldRotation: true,
 }
@@ -337,20 +454,31 @@ interface KeyframeEditorProps {
   onUpdate: (keyframe: CameraKeyframe | ProductKeyframe) => void
   onDelete: () => void
   onDuplicate: () => void
+  isSelected?: boolean
+  onSelect?: () => void
 }
 
-function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate }: KeyframeEditorProps) {
+function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate, isSelected, onSelect }: KeyframeEditorProps) {
   const [expanded, setExpanded] = useState(false)
 
+  const handleClick = () => {
+    // Pour les produits, sélectionner la keyframe au clic
+    if (type === "product" && onSelect) {
+      onSelect()
+    }
+    setExpanded(!expanded)
+  }
+
   return (
-    <div className="border border-border rounded-lg overflow-hidden">
+    <div className={`border rounded-lg overflow-hidden transition-all ${isSelected ? 'border-orange-500 ring-2 ring-orange-500/30 shadow-lg' : 'border-border'}`}>
       <div
-        className="flex items-center justify-between p-3 bg-secondary/50 cursor-pointer"
-        onClick={() => setExpanded(!expanded)}
+        className={`flex items-center justify-between p-3 cursor-pointer transition-colors ${isSelected ? 'bg-orange-500/20' : 'bg-secondary/50'}`}
+        onClick={handleClick}
       >
         <div className="flex items-center gap-3">
-          <div className="w-2 h-2 rounded-full bg-primary" />
+          <div className={`w-2 h-2 rounded-full ${isSelected ? 'bg-orange-500 animate-pulse' : 'bg-primary'}`} />
           <span className="text-sm font-medium">@ {(keyframe.scrollPosition * 100).toFixed(0)}%</span>
+          {isSelected && <span className="text-xs bg-orange-500 text-white px-2 py-0.5 rounded-full">Sélectionné</span>}
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -789,8 +917,8 @@ interface AnimationEditorProps {
   onConfigChange: (config: AnimationConfig) => void
   currentScroll: number
   onScrollChange: (scroll: number) => void
-  grabMode: "watch" | "iphone" | "macbook" | null
-  onGrabModeChange: (mode: "watch" | "iphone" | "macbook" | null) => void
+  grabMode: string | null
+  onGrabModeChange: (mode: string | null) => void
   textGrabMode: string | null
   onTextGrabModeChange: (mode: string | null) => void
   gizmoMode: string | null
@@ -805,6 +933,8 @@ interface AnimationEditorProps {
   onFreeCameraModeChange: (enabled: boolean) => void
   showLightGizmos: boolean
   onShowLightGizmosChange: (show: boolean) => void
+  selectedProductKeyframeIndex: { [productId: string]: number | null }
+  onSelectProductKeyframe: (productId: string, index: number | null) => void
 }
 
 export function AnimationEditor({
@@ -828,6 +958,8 @@ export function AnimationEditor({
   onFreeCameraModeChange,
   showLightGizmos,
   onShowLightGizmosChange,
+  selectedProductKeyframeIndex,
+  onSelectProductKeyframe,
 }: AnimationEditorProps) {
   const [isOpen, setIsOpen] = useState(true)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -1050,17 +1182,19 @@ export function AnimationEditor({
   }
 
   // Auto-play animation
+  const scrollRef = useRef(currentScroll)
+  scrollRef.current = currentScroll
+
   useEffect(() => {
     if (!isPlaying) return
     const interval = setInterval(() => {
-      onScrollChange((prev) => {
-        const next = prev + 0.002
-        if (next >= 1) {
-          setIsPlaying(false)
-          return 1
-        }
-        return next
-      })
+      const next = scrollRef.current + 0.002
+      if (next >= 1) {
+        setIsPlaying(false)
+        onScrollChange(1)
+      } else {
+        onScrollChange(next)
+      }
     }, 16)
     return () => clearInterval(interval)
   }, [isPlaying, onScrollChange])
@@ -1237,11 +1371,7 @@ export function AnimationEditor({
             globalDamping: loadedConfig.globalDamping ?? defaultConfig.globalDamping,
           }
           onConfigChange(mergedConfig)
-          alert(
-            needsConversion
-              ? "Configuration loaded and converted from old format (radians → degrees)!"
-              : "Configuration loaded successfully!",
-          )
+          alert("Configuration loaded successfully!")
         } else {
           alert("Invalid configuration file format")
         }
@@ -2028,6 +2158,8 @@ export function AnimationEditor({
                       onUpdate={(updated) => updateProductKeyframe(productKey, i, updated as ProductKeyframe)}
                       onDelete={() => deleteProductKeyframe(productKey, i)}
                       onDuplicate={() => duplicateProductKeyframe(productKey, i)}
+                      isSelected={selectedProductKeyframeIndex[productKey] === i}
+                      onSelect={() => onSelectProductKeyframe(productKey, selectedProductKeyframeIndex[productKey] === i ? null : i)}
                     />
                   )) || <p className="text-sm text-muted-foreground">Aucun keyframe. Cliquez sur "+ Add" pour en créer un.</p>}
                 </div>

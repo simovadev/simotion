@@ -10,9 +10,6 @@ import {
   defaultConfig,
   type AnimationConfig,
   type CameraKeyframe,
-  type TextKeyframe,
-  type TextModule,
-  type TextSection,
   type LightConfig,
   type LightKeyframe,
 } from "./animation-editor"
@@ -77,42 +74,6 @@ function interpolateCameraKeyframes(
       prevLook.z + (nextLook.z - prevLook.z) * smoothT,
     ),
     fov: prev.fov + (next.fov - prev.fov) * smoothT,
-  }
-}
-
-function interpolateTextKeyframes(
-  keyframes: TextKeyframe[],
-  scrollProgress: number,
-): { opacity: number; positionX: number; positionY: number } {
-  if (keyframes.length === 0) {
-    return { opacity: 0, positionX: 50, positionY: 50 }
-  }
-  if (keyframes.length === 1) {
-    return { opacity: keyframes[0].opacity, positionX: keyframes[0].positionX, positionY: keyframes[0].positionY }
-  }
-
-  let prevIndex = 0
-  for (let i = 0; i < keyframes.length; i++) {
-    if (keyframes[i].scrollPosition <= scrollProgress) {
-      prevIndex = i
-    }
-  }
-
-  const nextIndex = Math.min(prevIndex + 1, keyframes.length - 1)
-  const prev = keyframes[prevIndex]
-  const next = keyframes[nextIndex]
-
-  if (prevIndex === nextIndex) {
-    return { opacity: prev.opacity, positionX: prev.positionX, positionY: prev.positionY }
-  }
-
-  const t = (scrollProgress - prev.scrollPosition) / (next.scrollPosition - prev.scrollPosition)
-  const smoothT = t * t * (3 - 2 * t)
-
-  return {
-    opacity: prev.opacity + (next.opacity - prev.opacity) * smoothT,
-    positionX: prev.positionX + (next.positionX - prev.positionX) * smoothT,
-    positionY: prev.positionY + (next.positionY - prev.positionY) * smoothT,
   }
 }
 
@@ -740,11 +701,12 @@ function Scene({
   onLightRotationChange,
   freeCameraMode,
   showLightGizmos,
+  selectedProductKeyframeIndex,
 }: {
   scrollProgress: number
   animationConfig: AnimationConfig
-  grabMode: "watch" | "iphone" | "macbook" | null
-  onPositionChange: (product: "watch" | "iphone" | "macbook", position: { x: number; y: number; z: number }) => void
+  grabMode: string | null
+  onPositionChange: (product: string, position: { x: number; y: number; z: number }) => void
   gizmoMode: string | null
   gizmoType: "translate" | "rotate"
   onGizmoChange: (productId: string, type: "position" | "rotation", value: { x: number; y: number; z: number }) => void
@@ -754,6 +716,7 @@ function Scene({
   onLightRotationChange: (lightId: string, rotation: { x: number; y: number; z: number }) => void
   freeCameraMode: boolean
   showLightGizmos: boolean
+  selectedProductKeyframeIndex?: { [productId: string]: number | null }
 }) {
   return (
     <>
@@ -847,6 +810,7 @@ function Scene({
         gizmoMode={gizmoMode}
         gizmoType={gizmoType}
         onGizmoChange={onGizmoChange}
+        selectedKeyframeIndex={selectedProductKeyframeIndex}
       />
 
       {/* Ground plane and shadows - controlled by project settings */}
@@ -891,319 +855,103 @@ function Scene({
         </>
       )}
 
-      {/* Add text grab helper */}
-      <TextGrabHelper
-        textGrabMode={null} // Placeholder for textGrabMode
-        onTextPositionChange={null} // Placeholder for onTextPositionChange
-        animationConfig={animationConfig}
-        scrollProgress={scrollProgress}
-      />
     </>
   )
 }
 
+// ContentOverlay for text sections
 function ContentOverlay({
   scrollProgress,
   animationConfig,
-  textGrabMode,
-  onTextPositionChange,
 }: {
   scrollProgress: number
   animationConfig: AnimationConfig
-  textGrabMode: string | null
-  onTextPositionChange: (sectionId: string, position: { positionX: number; positionY: number }) => void
 }) {
-  const isDraggingText = useRef(false)
-  const lastMousePos = useRef({ x: 0, y: 0 })
+  // Legacy text sections support (deprecated but kept for backward compatibility)
+  const textSections = animationConfig.textSections || []
 
-  useEffect(() => {
-    if (!textGrabMode) return
+  if (textSections.length === 0) return null
 
-    const handleMouseDown = (e: MouseEvent) => {
-      isDraggingText.current = true
-      lastMousePos.current = { x: e.clientX, y: e.clientY }
+  // Legacy text sections interpolation
+  const interpolateTextKeyframes = (keyframes: any[], scrollProgress: number) => {
+    if (!keyframes || keyframes.length === 0) {
+      return { opacity: 1, positionX: 50, positionY: 50 }
     }
-
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!isDraggingText.current || !textGrabMode) return
-
-      const deltaX = e.clientX - lastMousePos.current.x
-      const deltaY = e.clientY - lastMousePos.current.y
-
-      // Convert pixel deltas to percentage based on window size
-      const deltaPercentX = (deltaX / window.innerWidth) * 100
-      const deltaPercentY = (deltaY / window.innerHeight) * 100
-
-      // Find the module in any section
-      let foundModule: TextModule | null = null
-      let foundSection: TextSection | null = null
-
-      for (const section of animationConfig.textSections) {
-        const module = (section.modules || []).find((m) => m.id === textGrabMode)
-        if (module) {
-          foundModule = module
-          foundSection = section
-          break
-        }
+    if (keyframes.length === 1) {
+      return {
+        opacity: keyframes[0].opacity,
+        positionX: keyframes[0].positionX,
+        positionY: keyframes[0].positionY
       }
+    }
 
-      if (foundModule && foundModule.keyframes && foundModule.keyframes.length > 0) {
-        let currentKeyframeIndex = 0
-        for (let i = 0; i < foundModule.keyframes.length; i++) {
-          if (foundModule.keyframes[i].scrollPosition <= scrollProgress) {
-            currentKeyframeIndex = i
-          }
-        }
-
-        const currentKeyframe = foundModule.keyframes[currentKeyframeIndex]
-        if (currentKeyframe) {
-          onTextPositionChange(textGrabMode, {
-            positionX: Math.max(0, Math.min(100, currentKeyframe.positionX + deltaPercentX)),
-            positionY: Math.max(0, Math.min(100, currentKeyframe.positionY + deltaPercentY)),
-          })
-        }
+    let prevIndex = 0
+    for (let i = 0; i < keyframes.length; i++) {
+      if (keyframes[i].scrollPosition <= scrollProgress) {
+        prevIndex = i
       }
-
-      lastMousePos.current = { x: e.clientX, y: e.clientY }
     }
 
-    const handleMouseUp = () => {
-      isDraggingText.current = false
+    const nextIndex = Math.min(prevIndex + 1, keyframes.length - 1)
+    const prev = keyframes[prevIndex]
+    const next = keyframes[nextIndex]
+
+    if (prevIndex === nextIndex) {
+      return {
+        opacity: prev.opacity,
+        positionX: prev.positionX,
+        positionY: prev.positionY
+      }
     }
 
-    window.addEventListener("mousedown", handleMouseDown)
-    window.addEventListener("mousemove", handleMouseMove)
-    window.addEventListener("mouseup", handleMouseUp)
+    const t = (scrollProgress - prev.scrollPosition) / (next.scrollPosition - prev.scrollPosition)
+    const smoothT = t * t * (3 - 2 * t)
 
-    return () => {
-      window.removeEventListener("mousedown", handleMouseDown)
-      window.removeEventListener("mousemove", handleMouseMove)
-      window.removeEventListener("mouseup", handleMouseUp)
+    return {
+      opacity: prev.opacity + (next.opacity - prev.opacity) * smoothT,
+      positionX: prev.positionX + (next.positionX - prev.positionX) * smoothT,
+      positionY: prev.positionY + (next.positionY - prev.positionY) * smoothT,
     }
-  }, [textGrabMode, animationConfig.textSections, scrollProgress, onTextPositionChange])
+  }
 
   return (
-    <div className="fixed inset-0 pointer-events-none z-40" style={{ cursor: textGrabMode ? "grab" : "auto" }}>
-      <header className="absolute top-0 left-0 right-0 p-6 md:p-8 flex justify-between items-center">
-        <div className="text-xl font-semibold tracking-tight text-foreground">
-          <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.81.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
-          </svg>
-        </div>
-        <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-muted-foreground">
-          <span className="hover:text-foreground transition-colors cursor-pointer pointer-events-auto">Watch</span>
-          <span className="hover:text-foreground transition-colors cursor-pointer pointer-events-auto">iPhone</span>
-          <span className="hover:text-foreground transition-colors cursor-pointer pointer-events-auto">Mac</span>
-          <span className="hover:text-foreground transition-colors cursor-pointer pointer-events-auto">Compare</span>
-        </nav>
-        <button className="pointer-events-auto px-5 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-full hover:bg-primary/90 transition-colors">
-          Shop
-        </button>
-      </header>
-
-      {animationConfig.textSections.map((section) => {
+    <div className="fixed inset-0 pointer-events-none z-30">
+      {/* Legacy Text Sections */}
+      {textSections.map(section => {
         if (!section.visible) return null
 
-        return (section.modules || []).map((module) => {
-          if (!module.visible) return null
-          if (!module.keyframes || module.keyframes.length === 0) return null
+        return (
+          <div key={section.id}>
+            {section.modules?.map(module => {
+              if (!module.visible) return null
 
-          const { opacity, positionX, positionY } = interpolateTextKeyframes(module.keyframes, scrollProgress)
+              const { opacity, positionX, positionY } = interpolateTextKeyframes(module.keyframes, scrollProgress)
+              if (opacity < 0.01) return null
 
-          if (opacity < 0.01) return null
-
-          const isGrabbing = textGrabMode === module.id
-
-          // Determine styling based on module type
-          let contentElement
-          if (module.type === "title") {
-            contentElement = (
-              <h1 className={`text-foreground text-center ${module.fontSize || "text-6xl"} ${module.fontWeight || "font-semibold"} ${module.className || ""}`}>
-                {module.content}
-              </h1>
-            )
-          } else if (module.type === "subtitle") {
-            contentElement = (
-              <p className={`text-muted-foreground text-center ${module.fontSize || "text-sm"} ${module.fontWeight || "font-medium"} ${module.className || ""}`}>
-                {module.content}
-              </p>
-            )
-          } else if (module.type === "description") {
-            contentElement = (
-              <p className={`text-muted-foreground text-center ${module.fontSize || "text-xl"} ${module.fontWeight || "font-normal"} ${module.className || ""}`}>
-                {module.content}
-              </p>
-            )
-          } else {
-            // custom type
-            contentElement = (
-              <div className={`text-foreground text-center ${module.fontSize || "text-base"} ${module.fontWeight || "font-normal"} ${module.className || ""}`}>
-                {module.content}
-              </div>
-            )
-          }
-
-          return (
-            <div
-              key={module.id}
-              className={`absolute max-w-xl transition-none px-8 ${isGrabbing ? "ring-2 ring-primary ring-offset-2 rounded-lg" : ""}`}
-              style={{
-                opacity: Math.max(0, Math.min(1, opacity)),
-                left: `${positionX}%`,
-                top: `${positionY}%`,
-                transform: `translate(-50%, -50%)`,
-              }}
-            >
-              {contentElement}
-            </div>
-          )
-        })
+              return (
+                <div
+                  key={module.id}
+                  className={`absolute ${module.className || ''}`}
+                  style={{
+                    opacity: Math.max(0, Math.min(1, opacity)),
+                    left: `${positionX}%`,
+                    top: `${positionY}%`,
+                    transform: 'translate(-50%, -50%)',
+                  }}
+                >
+                  <span className={`${module.fontSize || ''} ${module.fontWeight || ''}`}>
+                    {module.content}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        )
       })}
-
-      {scrollProgress < 0.06 && (
-        <div
-          className="absolute bottom-12 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 animate-bounce"
-          style={{ opacity: 1 - scrollProgress * 16 }}
-        >
-          <span className="text-xs tracking-widest text-muted-foreground font-medium uppercase">Scroll to explore</span>
-          <svg className="w-5 h-5 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-          </svg>
-        </div>
-      )}
-
-      <div className="absolute bottom-10 left-10">
-        <span className="text-3xl font-semibold text-foreground tabular-nums">
-          0
-          {Math.min(
-            Math.floor(scrollProgress * animationConfig.textSections.length) + 1,
-            animationConfig.textSections.length,
-          )}
-        </span>
-        <span className="text-muted-foreground text-sm ml-1">/0{animationConfig.textSections.length}</span>
-      </div>
     </div>
   )
 }
 
-function ScrollIndicator({ progress, sections }: { progress: number; sections: string[] }) {
-  const currentSection = Math.min(Math.floor(progress * sections.length), sections.length - 1)
-
-  return (
-    <div className="fixed right-8 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-4">
-      {sections.map((name, i) => (
-        <div key={i} className="flex items-center gap-3">
-          <span
-            className={`text-xs font-medium transition-all duration-500 ${
-              i === currentSection ? "text-foreground opacity-100" : "text-muted-foreground opacity-0"
-            }`}
-          >
-            {name}
-          </span>
-          <div
-            className={`w-2 h-2 rounded-full transition-all duration-500 ${
-              progress >= i / sections.length ? "bg-foreground scale-110" : "bg-muted-foreground/30"
-            }`}
-          />
-        </div>
-      ))}
-    </div>
-  )
-}
-
-// Define TextGrabHelper component
-function TextGrabHelper({
-  textGrabMode,
-  onTextPositionChange,
-  animationConfig,
-  scrollProgress,
-}: {
-  textGrabMode: string | null
-  onTextPositionChange: ((sectionId: string, position: { positionX: number; positionY: number }) => void) | null
-  animationConfig: AnimationConfig
-  scrollProgress: number
-}) {
-  const { camera, gl, raycaster, pointer } = useThree()
-  const planeRef = useRef(new THREE.Plane(new THREE.Vector3(0, 0, 1), 0))
-  const intersectionPoint = useRef(new THREE.Vector3())
-  const isDragging = useRef(false)
-  const lastPosition = useRef(new THREE.Vector3())
-
-  useEffect(() => {
-    if (!textGrabMode) return
-
-    const handlePointerDown = (e: PointerEvent) => {
-      if (e.button !== 0) return
-      isDragging.current = true
-
-      const cameraDirection = new THREE.Vector3()
-      camera.getWorldDirection(cameraDirection)
-      planeRef.current.setFromNormalAndCoplanarPoint(cameraDirection.negate(), new THREE.Vector3(0, 0, 0))
-
-      raycaster.setFromCamera(pointer, camera)
-      raycaster.ray.intersectPlane(planeRef.current, lastPosition.current)
-    }
-
-    const handlePointerMove = (e: PointerEvent) => {
-      if (!isDragging.current || !textGrabMode) return
-
-      const rect = gl.domElement.getBoundingClientRect()
-      const x = ((e.clientX - rect.left) / rect.width) * 2 - 1
-      const y = -((e.clientY - rect.top) / rect.height) * 2 + 1
-
-      raycaster.setFromCamera(new THREE.Vector2(x, y), camera)
-
-      if (raycaster.ray.intersectPlane(planeRef.current, intersectionPoint.current)) {
-        const delta = intersectionPoint.current.clone().sub(lastPosition.current)
-
-        // Find module in any section
-        let foundModule: TextModule | null = null
-        for (const section of animationConfig.textSections) {
-          const module = (section.modules || []).find((m) => m.id === textGrabMode)
-          if (module) {
-            foundModule = module
-            break
-          }
-        }
-
-        if (foundModule && foundModule.keyframes && foundModule.keyframes.length > 0 && onTextPositionChange) {
-          let currentKeyframeIndex = 0
-          for (let i = 0; i < foundModule.keyframes.length; i++) {
-            if (foundModule.keyframes[i].scrollPosition <= scrollProgress) {
-              currentKeyframeIndex = i
-            }
-          }
-
-          const currentKeyframe = foundModule.keyframes[currentKeyframeIndex]
-          if (currentKeyframe) {
-            onTextPositionChange(textGrabMode, {
-              positionX: currentKeyframe.positionX,
-              positionY: currentKeyframe.positionY + delta.y * 10, // Scale delta for better control
-            })
-          }
-        }
-
-        lastPosition.current.copy(intersectionPoint.current)
-      }
-    }
-
-    const handlePointerUp = () => {
-      isDragging.current = false
-    }
-
-    gl.domElement.addEventListener("pointerdown", handlePointerDown)
-    window.addEventListener("pointermove", handlePointerMove)
-    window.addEventListener("pointerup", handlePointerUp)
-
-    return () => {
-      gl.domElement.removeEventListener("pointerdown", handlePointerDown)
-      window.removeEventListener("pointermove", handlePointerMove)
-      window.removeEventListener("pointerup", handlePointerUp)
-    }
-  }, [textGrabMode, camera, gl, raycaster, pointer, animationConfig, scrollProgress, onTextPositionChange])
-
-  return null
-}
 
 export function ScrollExperience() {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -1233,13 +981,13 @@ export function ScrollExperience() {
   const [editorScroll, setEditorScroll] = useState(0)
   const [useEditorScroll, setUseEditorScroll] = useState(false)
   const [grabMode, setGrabMode] = useState<string | null>(null)
-  const [textGrabMode, setTextGrabMode] = useState<string | null>(null)
   const [gizmoMode, setGizmoMode] = useState<string | null>(null)
   const [gizmoType, setGizmoType] = useState<"translate" | "rotate">("translate")
   const [lightGizmoMode, setLightGizmoMode] = useState<string | null>(null)
   const [lightGizmoType, setLightGizmoType] = useState<"translate" | "rotate">("translate")
   const [freeCameraMode, setFreeCameraMode] = useState(false)
   const [showLightGizmos, setShowLightGizmos] = useState(true)
+  const [selectedProductKeyframeIndex, setSelectedProductKeyframeIndex] = useState<{ [productId: string]: number | null }>({})
 
   // Auto-scan models on mount if products are empty
   useEffect(() => {
@@ -1329,6 +1077,22 @@ export function ScrollExperience() {
     return () => window.removeEventListener("wheel", handleWheel)
   }, [])
 
+  // Déplacer la timeline vers la keyframe sélectionnée quand le gizmo est activé
+  useEffect(() => {
+    if (!gizmoMode) return
+
+    const selectedIdx = selectedProductKeyframeIndex[gizmoMode]
+    if (selectedIdx !== null && selectedIdx !== undefined) {
+      const product = animationConfig.products[gizmoMode]
+      if (product?.keyframes?.[selectedIdx]) {
+        const keyframePosition = product.keyframes[selectedIdx].scrollPosition
+        setScrollProgress(keyframePosition)
+        setEditorScroll(keyframePosition)
+        setUseEditorScroll(true)
+      }
+    }
+  }, [gizmoMode, gizmoType, selectedProductKeyframeIndex, animationConfig.products])
+
   const handleGrabPositionChange = useCallback(
     (product: string, position: { x: number; y: number; z: number }) => {
       setAnimationConfig((prev) => {
@@ -1336,15 +1100,26 @@ export function ScrollExperience() {
 
         const keyframes = [...prev.products[product].keyframes]
 
-        let currentKeyframeIndex = 0
-        for (let i = 0; i < keyframes.length; i++) {
-          if (keyframes[i].scrollPosition <= scrollProgress) {
-            currentKeyframeIndex = i
+        // Utiliser l'index de la keyframe sélectionnée si disponible
+        let targetKeyframeIndex = selectedProductKeyframeIndex[product]
+
+        if (targetKeyframeIndex === null || targetKeyframeIndex === undefined) {
+          // Fallback: trouver la keyframe basée sur scrollProgress
+          targetKeyframeIndex = 0
+          for (let i = 0; i < keyframes.length; i++) {
+            if (keyframes[i].scrollPosition <= scrollProgress) {
+              targetKeyframeIndex = i
+            }
           }
         }
 
-        keyframes[currentKeyframeIndex] = {
-          ...keyframes[currentKeyframeIndex],
+        // Vérifier que l'index est valide
+        if (targetKeyframeIndex < 0 || targetKeyframeIndex >= keyframes.length) {
+          return prev
+        }
+
+        keyframes[targetKeyframeIndex] = {
+          ...keyframes[targetKeyframeIndex],
           position,
         }
 
@@ -1360,52 +1135,7 @@ export function ScrollExperience() {
         }
       })
     },
-    [scrollProgress],
-  )
-
-  const handleTextPositionChange = useCallback(
-    (moduleId: string, position: { positionX: number; positionY: number }) => {
-      setAnimationConfig((prev) => {
-        // Find the module in sections
-        const newSections = prev.textSections.map((section) => {
-          const moduleIndex = (section.modules || []).findIndex((m) => m.id === moduleId)
-          if (moduleIndex === -1) return section
-
-          const module = section.modules![moduleIndex]
-          const keyframes = [...module.keyframes]
-
-          let currentKeyframeIndex = 0
-          for (let i = 0; i < keyframes.length; i++) {
-            if (keyframes[i].scrollPosition <= scrollProgress) {
-              currentKeyframeIndex = i
-            }
-          }
-
-          keyframes[currentKeyframeIndex] = {
-            ...keyframes[currentKeyframeIndex],
-            positionX: position.positionX,
-            positionY: position.positionY,
-          }
-
-          const newModules = [...section.modules!]
-          newModules[moduleIndex] = {
-            ...module,
-            keyframes,
-          }
-
-          return {
-            ...section,
-            modules: newModules,
-          }
-        })
-
-        return {
-          ...prev,
-          textSections: newSections,
-        }
-      })
-    },
-    [scrollProgress],
+    [scrollProgress, selectedProductKeyframeIndex],
   )
 
   const handleGizmoChange = useCallback(
@@ -1415,21 +1145,35 @@ export function ScrollExperience() {
         if (!product) return prev
 
         const keyframes = [...product.keyframes]
-        let currentKeyframeIndex = 0
-        for (let i = 0; i < keyframes.length; i++) {
-          if (keyframes[i].scrollPosition <= scrollProgress) {
-            currentKeyframeIndex = i
+
+        // Utiliser l'index de la keyframe sélectionnée si disponible
+        // Sinon, utiliser l'ancienne logique basée sur scrollProgress
+        let targetKeyframeIndex = selectedProductKeyframeIndex[productId]
+
+        if (targetKeyframeIndex === null || targetKeyframeIndex === undefined) {
+          // Fallback: trouver la keyframe basée sur scrollProgress
+          targetKeyframeIndex = 0
+          for (let i = 0; i < keyframes.length; i++) {
+            if (keyframes[i].scrollPosition <= scrollProgress) {
+              targetKeyframeIndex = i
+            }
           }
         }
 
+        // Vérifier que l'index est valide
+        if (targetKeyframeIndex < 0 || targetKeyframeIndex >= keyframes.length) {
+          console.warn(`[Gizmo] Invalid keyframe index: ${targetKeyframeIndex}`)
+          return prev
+        }
+
         if (type === "position") {
-          keyframes[currentKeyframeIndex] = {
-            ...keyframes[currentKeyframeIndex],
+          keyframes[targetKeyframeIndex] = {
+            ...keyframes[targetKeyframeIndex],
             position: value,
           }
         } else {
-          keyframes[currentKeyframeIndex] = {
-            ...keyframes[currentKeyframeIndex],
+          keyframes[targetKeyframeIndex] = {
+            ...keyframes[targetKeyframeIndex],
             rotation: value,
           }
         }
@@ -1446,7 +1190,7 @@ export function ScrollExperience() {
         }
       })
     },
-    [scrollProgress],
+    [scrollProgress, selectedProductKeyframeIndex],
   )
 
   const handleLightGizmoChange = useCallback(
@@ -1517,11 +1261,17 @@ export function ScrollExperience() {
     [scrollProgress],
   )
 
-  const sectionNames = animationConfig.textSections.filter((s) => s.visible).map((s) => s.name)
-
   return (
     <div ref={containerRef} className="h-[600vh] relative">
-      <div className="fixed inset-0 z-0" style={{ cursor: grabMode ? "grab" : "auto" }}>
+      {animationConfig.settings?.backgroundPageUrl && (
+        <iframe
+          src={animationConfig.settings.backgroundPageUrl}
+          className="fixed inset-0 w-full h-full border-0"
+          style={{ zIndex: 0, pointerEvents: 'auto' }}
+          title="Background Page"
+        />
+      )}
+      <div className="fixed inset-0 z-10" style={{ cursor: grabMode ? "grab" : "auto", pointerEvents: 'none' }}>
         <Canvas camera={{ position: [0, 8, 55], fov: 28 }} dpr={[1, 2]}>
           <color attach="background" args={["#fafafa"]} />
           <Scene
@@ -1538,6 +1288,7 @@ export function ScrollExperience() {
             onLightRotationChange={handleLightRotationChange}
             freeCameraMode={freeCameraMode}
             showLightGizmos={showLightGizmos}
+            selectedProductKeyframeIndex={selectedProductKeyframeIndex}
           />
         </Canvas>
       </div>
@@ -1549,8 +1300,8 @@ export function ScrollExperience() {
         onScrollChange={handleEditorScrollChange}
         grabMode={grabMode}
         onGrabModeChange={setGrabMode}
-        textGrabMode={textGrabMode}
-        onTextGrabModeChange={setTextGrabMode}
+        textGrabMode={null}
+        onTextGrabModeChange={() => {}}
         gizmoMode={gizmoMode}
         onGizmoModeChange={setGizmoMode}
         gizmoType={gizmoType}
@@ -1563,27 +1314,31 @@ export function ScrollExperience() {
         onFreeCameraModeChange={setFreeCameraMode}
         showLightGizmos={showLightGizmos}
         onShowLightGizmosChange={setShowLightGizmos}
+        selectedProductKeyframeIndex={selectedProductKeyframeIndex}
+        onSelectProductKeyframe={(productId, index) => {
+          setSelectedProductKeyframeIndex(prev => ({
+            ...prev,
+            [productId]: index
+          }))
+
+          // Déplacer automatiquement la timeline vers la position de la keyframe sélectionnée
+          if (index !== null && index !== undefined) {
+            const product = animationConfig.products[productId]
+            if (product?.keyframes?.[index]) {
+              const keyframePosition = product.keyframes[index].scrollPosition
+              setScrollProgress(keyframePosition)
+              setEditorScroll(keyframePosition)
+              setUseEditorScroll(true)
+            }
+          }
+        }}
       />
 
+      {/* Text Sections Overlay */}
       <ContentOverlay
         scrollProgress={scrollProgress}
         animationConfig={animationConfig}
-        textGrabMode={textGrabMode}
-        onTextPositionChange={handleTextPositionChange}
       />
-      <ScrollIndicator progress={scrollProgress} sections={sectionNames} />
-
-      {grabMode && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[101] bg-primary text-primary-foreground px-4 py-2 rounded-full text-sm font-medium shadow-lg">
-          Grab mode: {grabMode} - Click and drag to move
-        </div>
-      )}
-
-      {textGrabMode && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[101] bg-cyan-500 text-white px-4 py-2 rounded-full text-sm font-medium shadow-lg">
-          Text grab mode - Click and drag to move text
-        </div>
-      )}
     </div>
   )
 }
