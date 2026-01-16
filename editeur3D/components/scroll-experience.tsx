@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState, useEffect, useCallback } from "react"
+import { useRef, useState, useEffect, useCallback, useMemo } from "react"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { Environment, ContactShadows, TransformControls, Html } from "@react-three/drei"
 import * as THREE from "three"
@@ -12,7 +12,17 @@ import {
   type CameraKeyframe,
   type LightConfig,
   type LightKeyframe,
+  type ScannedElement,
+  type HTMLElementConfig,
+  type HTMLElementKeyframe,
 } from "./animation-editor"
+import {
+  useDOMScanner,
+  HTMLElementOverlay,
+  ContextualMenu,
+  HTMLElementRenderer,
+  HTMLElementGizmo,
+} from "./simotion"
 
 // Interpolate between camera keyframes
 function interpolateCameraKeyframes(
@@ -859,100 +869,6 @@ function Scene({
   )
 }
 
-// ContentOverlay for text sections
-function ContentOverlay({
-  scrollProgress,
-  animationConfig,
-}: {
-  scrollProgress: number
-  animationConfig: AnimationConfig
-}) {
-  // Legacy text sections support (deprecated but kept for backward compatibility)
-  const textSections = animationConfig.textSections || []
-
-  if (textSections.length === 0) return null
-
-  // Legacy text sections interpolation
-  const interpolateTextKeyframes = (keyframes: any[], scrollProgress: number) => {
-    if (!keyframes || keyframes.length === 0) {
-      return { opacity: 1, positionX: 50, positionY: 50 }
-    }
-    if (keyframes.length === 1) {
-      return {
-        opacity: keyframes[0].opacity,
-        positionX: keyframes[0].positionX,
-        positionY: keyframes[0].positionY
-      }
-    }
-
-    let prevIndex = 0
-    for (let i = 0; i < keyframes.length; i++) {
-      if (keyframes[i].scrollPosition <= scrollProgress) {
-        prevIndex = i
-      }
-    }
-
-    const nextIndex = Math.min(prevIndex + 1, keyframes.length - 1)
-    const prev = keyframes[prevIndex]
-    const next = keyframes[nextIndex]
-
-    if (prevIndex === nextIndex) {
-      return {
-        opacity: prev.opacity,
-        positionX: prev.positionX,
-        positionY: prev.positionY
-      }
-    }
-
-    const t = (scrollProgress - prev.scrollPosition) / (next.scrollPosition - prev.scrollPosition)
-    const smoothT = t * t * (3 - 2 * t)
-
-    return {
-      opacity: prev.opacity + (next.opacity - prev.opacity) * smoothT,
-      positionX: prev.positionX + (next.positionX - prev.positionX) * smoothT,
-      positionY: prev.positionY + (next.positionY - prev.positionY) * smoothT,
-    }
-  }
-
-  return (
-    <div className="fixed inset-0 pointer-events-none z-30">
-      {/* Legacy Text Sections */}
-      {textSections.map(section => {
-        if (!section.visible) return null
-
-        return (
-          <div key={section.id}>
-            {section.modules?.map(module => {
-              if (!module.visible) return null
-
-              const { opacity, positionX, positionY } = interpolateTextKeyframes(module.keyframes, scrollProgress)
-              if (opacity < 0.01) return null
-
-              return (
-                <div
-                  key={module.id}
-                  className={`absolute ${module.className || ''}`}
-                  style={{
-                    opacity: Math.max(0, Math.min(1, opacity)),
-                    left: `${positionX}%`,
-                    top: `${positionY}%`,
-                    transform: 'translate(-50%, -50%)',
-                  }}
-                >
-                  <span className={`${module.fontSize || ''} ${module.fontWeight || ''}`}>
-                    {module.content}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-
 export function ScrollExperience() {
   const containerRef = useRef<HTMLDivElement>(null)
   const [scrollProgress, setScrollProgress] = useState(0)
@@ -976,6 +892,15 @@ export function ScrollExperience() {
       }
       return light
     })
+
+    // Migration: Set inFrontOf3D to false by default for existing HTML elements
+    if (config.htmlElements) {
+      config.htmlElements = config.htmlElements.map((element) => ({
+        ...element,
+        inFrontOf3D: element.inFrontOf3D !== undefined ? element.inFrontOf3D : false
+      }))
+    }
+
     return config
   })
   const [editorScroll, setEditorScroll] = useState(0)
@@ -988,6 +913,224 @@ export function ScrollExperience() {
   const [freeCameraMode, setFreeCameraMode] = useState(false)
   const [showLightGizmos, setShowLightGizmos] = useState(true)
   const [selectedProductKeyframeIndex, setSelectedProductKeyframeIndex] = useState<{ [productId: string]: number | null }>({})
+
+  // Simotion - HTML Element Animation States
+  const [simotionEnabled, setSimotionEnabled] = useState(false)
+  const [selectedHTMLElement, setSelectedHTMLElement] = useState<ScannedElement | null>(null)
+  const [hoveredHTMLElement, setHoveredHTMLElement] = useState<ScannedElement | null>(null)
+  const [isGizmoDragging, setIsGizmoDragging] = useState(false)
+  const [selectedHTMLKeyframeId, setSelectedHTMLKeyframeId] = useState<{ [elementId: string]: string | null }>({})
+  const preGizmoDragScrollRef = useRef<number>(0)
+
+  // Preview iframe URL (for external sites)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [htmlLoadError, setHtmlLoadError] = useState<string | null>(null)
+  const iframeRef = useRef<HTMLIFrameElement>(null) // Iframe "derrière" (z-index: 5)
+  const iframeFrontRef = useRef<HTMLIFrameElement>(null) // Iframe "devant" (z-index: 15)
+
+  // Use DOM scanner when Simotion is enabled
+  const { elements: scannedElements, rescan: rescanDOM } = useDOMScanner({
+    iframeRef: iframeRef,
+    continuous: simotionEnabled,
+  })
+
+  // Injected HTML content (fetched via proxy for external sites)
+  const [injectedHtml, setInjectedHtml] = useState<string | null>(null)
+  const [injectedStyles, setInjectedStyles] = useState<string | null>(null)
+
+  // Sync both iframes scroll with editor scroll
+  useEffect(() => {
+    if ((!iframeRef.current && !iframeFrontRef.current) || (!previewUrl && !injectedHtml)) return
+
+    // Sync function for a single iframe
+    const syncIframe = (iframe: HTMLIFrameElement | null) => {
+      if (!iframe) return
+      const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document
+      if (!iframeDoc || !iframeDoc.documentElement) return
+
+      const iframeMaxScroll = iframeDoc.documentElement.scrollHeight - iframe.clientHeight
+      const targetScrollTop = scrollProgress * iframeMaxScroll
+      iframeDoc.documentElement.scrollTop = targetScrollTop
+      iframeDoc.body.scrollTop = targetScrollTop
+    }
+
+    // Sync both iframes
+    syncIframe(iframeRef.current)
+    syncIframe(iframeFrontRef.current)
+
+    return () => {}
+  }, [scrollProgress, previewUrl, injectedHtml])
+
+  // Send postMessage to iframes when htmlElements config changes
+  useEffect(() => {
+    if (!iframeRef.current && !iframeFrontRef.current) return
+
+    // Notify both iframes to update visibility with new config
+    const message = {
+      type: 'UPDATE_VISIBILITY',
+      config: animationConfig.htmlElements || []
+    }
+
+    console.log('[ScrollExperience] Sending postMessage to iframes:', message)
+    console.log('[ScrollExperience] htmlElements:', animationConfig.htmlElements)
+
+    if (iframeRef.current?.contentWindow) {
+      console.log('[ScrollExperience] Sending to iframe BEHIND')
+      iframeRef.current.contentWindow.postMessage(message, '*')
+    }
+    if (iframeFrontRef.current?.contentWindow) {
+      console.log('[ScrollExperience] Sending to iframe FRONT')
+      iframeFrontRef.current.contentWindow.postMessage(message, '*')
+    }
+  }, [animationConfig.htmlElements])
+
+  // Load preview URL when backgroundPageUrl changes
+  useEffect(() => {
+    const url = animationConfig.settings?.backgroundPageUrl
+    if (!url) {
+      setPreviewUrl(null)
+      setInjectedHtml(null)
+      setInjectedStyles(null)
+      setHtmlLoadError(null)
+      return
+    }
+
+    console.log('[Simotion] Loading URL:', url)
+
+    // Check if external URL (needs proxy) or local URL (can fetch directly)
+    const isExternal = url.startsWith('http://') || url.startsWith('https://')
+
+    // IMPORTANT: Always fetch and use srcDoc (not src)
+    // Reason: We need to inject our visibility script into the iframe
+    console.log('[Simotion] Fetching HTML:', isExternal ? 'via proxy' : 'directly')
+    setPreviewUrl(null)
+    setHtmlLoadError(null)
+
+    const fetchHtml = async () => {
+      try {
+        const fetchUrl = isExternal
+          ? `/api/simotion/proxy-html?url=${encodeURIComponent(url)}`
+          : url
+        console.log('[Simotion] Fetching from:', fetchUrl)
+
+        const response = await fetch(fetchUrl)
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`)
+        }
+
+        const html = await response.text()
+        console.log('[Simotion] HTML loaded, length:', html.length)
+
+        // Parse HTML to extract styles and rewrite relative URLs
+        const parser = new DOMParser()
+        const doc = parser.parseFromString(html, 'text/html')
+
+        // Get base URL for rewriting relative paths
+        const baseUrl = isExternal ? new URL(url) : new URL(url, window.location.origin)
+        const baseHref = baseUrl.origin
+
+        // Rewrite relative URLs in images, scripts, links
+        doc.querySelectorAll('img[src], script[src], link[href], a[href]').forEach(el => {
+          const attr = el.hasAttribute('src') ? 'src' : 'href'
+          const value = el.getAttribute(attr)
+          if (value && !value.startsWith('http') && !value.startsWith('data:') && !value.startsWith('#')) {
+            const absoluteUrl = value.startsWith('/')
+              ? baseHref + value
+              : baseHref + '/' + value
+            el.setAttribute(attr, absoluteUrl)
+          }
+        })
+
+        // Extract inline styles
+        let styles = ''
+        doc.querySelectorAll('style').forEach(style => {
+          styles += style.innerHTML + '\n'
+        })
+
+        // Rewrite url() in CSS
+        styles = styles.replace(/url\(['"]?(?!data:|http)([^'")]+)['"]?\)/g, (match, path) => {
+          const absolutePath = path.startsWith('/') ? baseHref + path : baseHref + '/' + path
+          return `url('${absolutePath}')`
+        })
+
+        setInjectedHtml(doc.body.innerHTML)
+        setInjectedStyles(styles)
+
+        // Don't rescan here - we'll do it in a separate useEffect when iframe is ready
+
+      } catch (error) {
+        console.error('[Simotion] Fetch failed:', error)
+        setHtmlLoadError(error instanceof Error ? error.message : 'Erreur de chargement')
+      }
+    }
+
+    fetchHtml()
+
+    // Rescan DOM after iframe loads
+    const handleIframeLoad = () => {
+      console.log('[Simotion] Iframe loaded, rescanning DOM...')
+
+      // Inject CSS to hide scrollbars in the iframe
+      if (iframeRef.current) {
+        try {
+          const iframeDoc = iframeRef.current.contentDocument || iframeRef.current.contentWindow?.document
+          if (iframeDoc) {
+            const style = iframeDoc.createElement('style')
+            style.textContent = `
+              html, body {
+                scrollbar-width: none !important; /* Firefox */
+                -ms-overflow-style: none !important; /* IE/Edge */
+              }
+              html::-webkit-scrollbar,
+              body::-webkit-scrollbar,
+              *::-webkit-scrollbar {
+                display: none !important;
+              }
+            `
+            iframeDoc.head.appendChild(style)
+          }
+        } catch (error) {
+          console.warn('[Simotion] Could not inject scrollbar styles:', error)
+        }
+      }
+
+      setTimeout(() => {
+        rescanDOM()
+      }, 500)
+    }
+
+    if (iframeRef.current) {
+      iframeRef.current.addEventListener('load', handleIframeLoad)
+      return () => {
+        iframeRef.current?.removeEventListener('load', handleIframeLoad)
+      }
+    }
+  }, [animationConfig.settings?.backgroundPageUrl, rescanDOM])
+
+  // Rescan when srcDoc content is injected
+  useEffect(() => {
+    if (!injectedHtml) return
+
+    console.log('[Simotion] srcDoc content injected, waiting for iframe to be ready...')
+
+    // Wait for iframe to be ready and scan multiple times
+    const scanAttempts = [100, 300, 600, 1000, 2000]
+    const timeouts: NodeJS.Timeout[] = []
+
+    scanAttempts.forEach(delay => {
+      const timeout = setTimeout(() => {
+        if (iframeRef.current?.contentDocument?.body) {
+          console.log('[Simotion] Rescanning srcDoc iframe after', delay, 'ms')
+          rescanDOM()
+        }
+      }, delay)
+      timeouts.push(timeout)
+    })
+
+    return () => {
+      timeouts.forEach(t => clearTimeout(t))
+    }
+  }, [injectedHtml, rescanDOM])
 
   // Auto-scan models on mount if products are empty
   useEffect(() => {
@@ -1092,6 +1235,25 @@ export function ScrollExperience() {
       }
     }
   }, [gizmoMode, gizmoType, selectedProductKeyframeIndex, animationConfig.products])
+
+  // Déplacer la timeline vers la keyframe HTML sélectionnée
+  useEffect(() => {
+    if (!selectedHTMLElement) return
+
+    const elementConfig = animationConfig.htmlElements.find(el => el.selector === selectedHTMLElement.selector)
+    if (!elementConfig) return
+
+    const selectedKfId = selectedHTMLKeyframeId[elementConfig.id]
+    if (!selectedKfId) return
+
+    const keyframe = elementConfig.keyframes.find(kf => kf.id === selectedKfId)
+    if (!keyframe) return
+
+    console.log('[Timeline Sync] Syncing scroll to HTML keyframe:', keyframe.scrollPosition)
+    setScrollProgress(keyframe.scrollPosition)
+    setEditorScroll(keyframe.scrollPosition)
+    setUseEditorScroll(true)
+  }, [selectedHTMLElement, selectedHTMLKeyframeId, animationConfig.htmlElements])
 
   const handleGrabPositionChange = useCallback(
     (product: string, position: { x: number; y: number; z: number }) => {
@@ -1261,19 +1423,664 @@ export function ScrollExperience() {
     [scrollProgress],
   )
 
+  // Simotion handlers
+  const handleHTMLElementSelect = (element: ScannedElement) => {
+    setSelectedHTMLElement(element)
+  }
+
+  const handleHTMLElementHover = (element: ScannedElement | null) => {
+    setHoveredHTMLElement(element)
+  }
+
+  const handleAddHTMLElement = (element: ScannedElement, name: string) => {
+    const computedStyle = window.getComputedStyle(element.element)
+
+    const newElement: HTMLElementConfig = {
+      id: `html-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+      name,
+      selector: element.selector,
+      originalStyles: {
+        position: computedStyle.position,
+        transform: computedStyle.transform,
+        opacity: computedStyle.opacity,
+        width: computedStyle.width,
+        height: computedStyle.height,
+      },
+      visible: true,
+      inFrontOf3D: false, // Par défaut derrière la 3D
+      keyframes: [{
+        id: `hkf-${Date.now()}`,
+        scrollPosition: scrollProgress,
+        positionX: 0,
+        positionY: 0,
+        width: 'auto',
+        height: 'auto',
+        opacity: 1,
+        scale: 1,
+        rotation2D: 0,
+        transformOrigin: 'center center',
+        zIndex: 5,
+      }],
+    }
+
+    setAnimationConfig(prev => ({
+      ...prev,
+      htmlElements: [...prev.htmlElements, newElement],
+    }))
+
+    // Auto-select the first keyframe
+    setSelectedHTMLKeyframeId(prev => ({
+      ...prev,
+      [newElement.id]: newElement.keyframes[0].id
+    }))
+
+    setSelectedHTMLElement(null)
+  }
+
+  const handleRemoveHTMLElement = (elementId: string) => {
+    setAnimationConfig(prev => ({
+      ...prev,
+      htmlElements: prev.htmlElements.filter(el => el.id !== elementId),
+    }))
+    setSelectedHTMLElement(null)
+  }
+
+  const handleUpdateHTMLKeyframe = (elementId: string, keyframe: any) => {
+    console.log('[ScrollExperience] handleUpdateHTMLKeyframe called:', {
+      elementId,
+      keyframe,
+      keyframeId: keyframe.id
+    })
+
+    setAnimationConfig(prev => {
+      const updatedConfig = {
+        ...prev,
+        htmlElements: prev.htmlElements.map(el => {
+          if (el.id === elementId) {
+            const updatedKeyframes = el.keyframes.map(kf => {
+              const isMatch = kf.id === keyframe.id
+              console.log('[ScrollExperience] Comparing keyframes:', {
+                existingId: kf.id,
+                newId: keyframe.id,
+                isMatch
+              })
+              return isMatch ? keyframe : kf
+            })
+            console.log('[ScrollExperience] Updated keyframes:', updatedKeyframes)
+            return {
+              ...el,
+              keyframes: updatedKeyframes.sort((a, b) => a.scrollPosition - b.scrollPosition)
+            }
+          }
+          return el
+        })
+      }
+      console.log('[ScrollExperience] New config:', updatedConfig)
+      return updatedConfig
+    })
+  }
+
+  const handleAddHTMLKeyframe = (elementId: string) => {
+    // Find element config to get existing keyframes
+    const elementConfig = animationConfig.htmlElements.find(el => el.id === elementId)
+
+    // Find the keyframe BEFORE current scroll position to copy its values
+    let baseKeyframe: HTMLElementKeyframe | null = null
+    if (elementConfig && elementConfig.keyframes.length > 0) {
+      // Sort keyframes by scroll position
+      const sortedKeyframes = [...elementConfig.keyframes].sort((a, b) => a.scrollPosition - b.scrollPosition)
+
+      // Find last keyframe before or at current scroll position
+      for (let i = sortedKeyframes.length - 1; i >= 0; i--) {
+        if (sortedKeyframes[i].scrollPosition <= scrollProgress) {
+          baseKeyframe = sortedKeyframes[i]
+          break
+        }
+      }
+
+      // If no keyframe before, use the first one
+      if (!baseKeyframe && sortedKeyframes.length > 0) {
+        baseKeyframe = sortedKeyframes[0]
+      }
+    }
+
+    const newKeyframe: HTMLElementKeyframe = {
+      id: `hkf-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+      scrollPosition: scrollProgress,
+      // Copy values from previous keyframe if exists, otherwise use defaults
+      positionX: baseKeyframe?.positionX ?? 0,
+      positionY: baseKeyframe?.positionY ?? 0,
+      width: baseKeyframe?.width ?? ('auto' as const),
+      height: baseKeyframe?.height ?? ('auto' as const),
+      opacity: baseKeyframe?.opacity ?? 1,
+      scale: baseKeyframe?.scale ?? 1,
+      rotation2D: baseKeyframe?.rotation2D ?? 0,
+      transformOrigin: baseKeyframe?.transformOrigin ?? 'center center',
+      zIndex: baseKeyframe?.zIndex ?? 5, // Derrière 3D par défaut (Canvas 3D = z-index 10)
+    }
+
+    console.log('[AddKeyframe] Creating new keyframe at', scrollProgress, 'based on:', baseKeyframe)
+
+    setAnimationConfig(prev => ({
+      ...prev,
+      htmlElements: prev.htmlElements.map(el =>
+        el.id === elementId
+          ? {
+              ...el,
+              keyframes: [...el.keyframes, newKeyframe].sort((a, b) => a.scrollPosition - b.scrollPosition),
+            }
+          : el
+      ),
+    }))
+
+    // Auto-select the newly created keyframe
+    setSelectedHTMLKeyframeId(prev => ({
+      ...prev,
+      [elementId]: newKeyframe.id
+    }))
+  }
+
+  const handleDeleteHTMLKeyframe = (elementId: string, keyframeId: string) => {
+    setAnimationConfig(prev => ({
+      ...prev,
+      htmlElements: prev.htmlElements.map(el =>
+        el.id === elementId
+          ? { ...el, keyframes: el.keyframes.filter(kf => kf.id !== keyframeId) }
+          : el
+      ),
+    }))
+  }
+
+  const handleToggleHTMLVisibility = (elementId: string) => {
+    setAnimationConfig(prev => ({
+      ...prev,
+      htmlElements: prev.htmlElements.map(el =>
+        el.id === elementId ? { ...el, visible: !el.visible } : el
+      ),
+    }))
+  }
+
+  const handleUpdateHTMLName = (elementId: string, name: string) => {
+    setAnimationConfig(prev => ({
+      ...prev,
+      htmlElements: prev.htmlElements.map(el =>
+        el.id === elementId ? { ...el, name } : el
+      ),
+    }))
+  }
+
+  const handleToggleInFrontOf3D = (elementId: string) => {
+    setAnimationConfig(prev => ({
+      ...prev,
+      htmlElements: prev.htmlElements.map(el =>
+        el.id === elementId ? { ...el, inFrontOf3D: !el.inFrontOf3D } : el
+      )
+    }))
+  }
+
+  // Gizmo handlers for HTML elements
+  const handleGizmoTranslate = (deltaX: number, deltaY: number) => {
+    if (!selectedElementConfig || !iframeRef.current) return
+
+    // Get selected keyframe ID (strict check)
+    const selectedKfId = selectedHTMLKeyframeId[selectedElementConfig.id]
+    console.log('[Gizmo] Selected keyframe ID:', selectedKfId, 'for element:', selectedElementConfig.id)
+
+    // If NO explicit selection, use fallback (closest to scroll)
+    let targetKfId = selectedKfId
+    if (!targetKfId) {
+      if (selectedElementConfig.keyframes.length === 0) return
+
+      const closest = selectedElementConfig.keyframes.reduce((prev, curr) =>
+        Math.abs(curr.scrollPosition - scrollProgress) < Math.abs(prev.scrollPosition - scrollProgress)
+          ? curr
+          : prev
+      )
+      targetKfId = closest.id
+      console.log('[Gizmo] Using fallback keyframe:', targetKfId)
+
+      // Auto-select for consistency
+      setSelectedHTMLKeyframeId(prev => ({ ...prev, [selectedElementConfig.id]: targetKfId }))
+    }
+
+    // Find keyframe by ID (stable across sorts)
+    const targetKeyframe = selectedElementConfig.keyframes.find(kf => kf.id === targetKfId)
+    if (!targetKeyframe) {
+      console.warn('[Gizmo] Target keyframe not found:', targetKfId)
+      return
+    }
+
+    console.log('[Gizmo] Translating keyframe:', targetKfId, 'delta:', { deltaX, deltaY })
+    console.log('[Gizmo] Current position:', { x: targetKeyframe.positionX, y: targetKeyframe.positionY })
+
+    // Get VIEWPORT dimensions from iframe (for vw/vh units)
+    // ALWAYS use iframeRef (back) - front iframe is just a visual duplicate
+    const viewportWidth = iframeRef.current.clientWidth
+    const viewportHeight = iframeRef.current.clientHeight
+
+    // Convert pixels to vw/vh percentages (relative to viewport)
+    const deltaXPercent = (deltaX / viewportWidth) * 100
+    const deltaYPercent = (deltaY / viewportHeight) * 100
+
+    console.log('[Gizmo] Delta in percent:', { deltaXPercent, deltaYPercent })
+
+    setAnimationConfig(prev => ({
+      ...prev,
+      htmlElements: prev.htmlElements.map(el =>
+        el.id === selectedElementConfig.id
+          ? {
+              ...el,
+              keyframes: el.keyframes.map(kf =>
+                kf.id === targetKeyframe.id
+                  ? { ...kf, positionX: kf.positionX + deltaXPercent, positionY: kf.positionY + deltaYPercent }
+                  : kf
+              ),
+            }
+          : el
+      ),
+    }))
+  }
+
+  const handleGizmoRotate = (deltaAngle: number) => {
+    if (!selectedElementConfig) return
+
+    // Get selected keyframe ID (strict check)
+    const selectedKfId = selectedHTMLKeyframeId[selectedElementConfig.id]
+
+    // If NO explicit selection, use fallback (closest to scroll)
+    let targetKfId = selectedKfId
+    if (!targetKfId) {
+      if (selectedElementConfig.keyframes.length === 0) return
+
+      const closest = selectedElementConfig.keyframes.reduce((prev, curr) =>
+        Math.abs(curr.scrollPosition - scrollProgress) < Math.abs(prev.scrollPosition - scrollProgress)
+          ? curr
+          : prev
+      )
+      targetKfId = closest.id
+
+      // Auto-select for consistency
+      setSelectedHTMLKeyframeId(prev => ({ ...prev, [selectedElementConfig.id]: targetKfId }))
+    }
+
+    // Find keyframe by ID (stable across sorts)
+    const targetKeyframe = selectedElementConfig.keyframes.find(kf => kf.id === targetKfId)
+    if (!targetKeyframe) {
+      console.warn('[Gizmo] Target keyframe not found:', targetKfId)
+      return
+    }
+
+    setAnimationConfig(prev => ({
+      ...prev,
+      htmlElements: prev.htmlElements.map(el =>
+        el.id === selectedElementConfig.id
+          ? {
+              ...el,
+              keyframes: el.keyframes.map(kf =>
+                kf.id === targetKeyframe.id ? { ...kf, rotation2D: kf.rotation2D + deltaAngle } : kf
+              ),
+            }
+          : el
+      ),
+    }))
+  }
+
+  // Handle gizmo drag start - force scroll to selected keyframe position
+  const handleGizmoDragStart = () => {
+    if (!selectedElementConfig) return
+
+    // Get selected keyframe ID
+    const selectedKfId = selectedHTMLKeyframeId[selectedElementConfig.id]
+
+    let targetKeyframe: HTMLElementKeyframe | undefined
+
+    if (selectedKfId) {
+      // Use explicitly selected keyframe
+      targetKeyframe = selectedElementConfig.keyframes.find(kf => kf.id === selectedKfId)
+    } else if (selectedElementConfig.keyframes.length > 0) {
+      // Fallback: use closest keyframe to current scroll
+      targetKeyframe = selectedElementConfig.keyframes.reduce((prev, curr) =>
+        Math.abs(curr.scrollPosition - scrollProgress) < Math.abs(prev.scrollPosition - scrollProgress)
+          ? curr
+          : prev
+      )
+    }
+
+    if (!targetKeyframe) {
+      console.warn('[Gizmo] No keyframe to drag')
+      return
+    }
+
+    console.log('[Gizmo] Drag START - Forcing scroll to keyframe position:', targetKeyframe.scrollPosition)
+    console.log('[Gizmo] Current scroll:', scrollProgress)
+
+    // Save current scroll position
+    preGizmoDragScrollRef.current = scrollProgress
+
+    // Force scroll to the selected keyframe position to disable interpolation
+    setScrollProgress(targetKeyframe.scrollPosition)
+    setEditorScroll(targetKeyframe.scrollPosition)
+    setUseEditorScroll(true)
+    setIsGizmoDragging(true)
+  }
+
+  // Handle gizmo drag end - restore original scroll position
+  const handleGizmoDragEnd = () => {
+    console.log('[Gizmo] Drag END - Restoring scroll to:', preGizmoDragScrollRef.current)
+
+    // Restore original scroll position
+    setScrollProgress(preGizmoDragScrollRef.current)
+    setEditorScroll(preGizmoDragScrollRef.current)
+    setUseEditorScroll(true)
+    setIsGizmoDragging(false)
+  }
+
+  // Get config for selected element
+  const selectedElementConfig = selectedHTMLElement
+    ? animationConfig.htmlElements.find(el => el.selector === selectedHTMLElement.selector)
+    : null
+
+  // Get selected keyframe for gizmo positioning
+  const selectedKeyframe = selectedElementConfig && selectedHTMLKeyframeId[selectedElementConfig.id]
+    ? selectedElementConfig.keyframes.find(kf => kf.id === selectedHTMLKeyframeId[selectedElementConfig.id])
+    : null
+
+  // Generate iframe srcDoc with selective element visibility
+  // This is a function declaration so it can be called by useMemo below
+  function generateIframeSrcDoc(showFrontElements: boolean) {
+    if (!injectedHtml) return ''
+
+    // Generate script to hide/show elements based on inFrontOf3D
+    const hideScript = `
+      <script>
+        // Store config globally so it can be updated via postMessage
+        // IMPORTANT: Start with empty array, real config will be sent via postMessage
+        window.simotionConfig = [];
+        window.simotionMode = '${showFrontElements ? 'front' : 'behind'}';
+
+        function applyVisibility() {
+          const config = window.simotionConfig;
+          const isFront = window.simotionMode === 'front';
+
+          console.log('[Simotion Debug] applyVisibility called');
+          console.log('[Simotion Debug] Mode:', isFront ? 'FRONT' : 'BEHIND');
+          console.log('[Simotion Debug] Config:', config);
+
+          if (isFront) {
+            // IFRAME FRONT: Hide everything, show ONLY inFrontOf3D elements
+            console.log('[Simotion Debug] IFRAME FRONT - Hiding everything first');
+
+            // First, hide everything including body
+            document.body.style.visibility = 'hidden';
+            let hiddenCount = 0;
+            document.querySelectorAll('body *').forEach(el => {
+              el.style.visibility = 'hidden';
+              hiddenCount++;
+            });
+            console.log('[Simotion Debug] Hidden', hiddenCount, 'elements');
+
+            // Then show ONLY the target elements (no need to show parents!)
+            let shownCount = 0;
+            config.forEach(el => {
+              console.log('[Simotion Debug] Checking element:', el.selector, 'inFrontOf3D:', el.inFrontOf3D);
+              const element = document.querySelector(el.selector);
+              if (element && el.inFrontOf3D) {
+                console.log('[Simotion Debug] Found element to show:', el.selector, element);
+                // Show the element itself
+                element.style.visibility = 'visible';
+                shownCount++;
+
+                // Show all its children (if any)
+                const children = element.querySelectorAll('*');
+                console.log('[Simotion Debug] Showing', children.length, 'children of', el.selector);
+                children.forEach(child => {
+                  child.style.visibility = 'visible';
+                });
+
+                // DO NOT show parents - visibility:visible on child works even if parent is hidden!
+              } else if (element) {
+                console.log('[Simotion Debug] Element found but inFrontOf3D=false:', el.selector);
+              } else {
+                console.log('[Simotion Debug] Element NOT found:', el.selector);
+              }
+            });
+            console.log('[Simotion Debug] Shown', shownCount, 'elements in FRONT iframe');
+          } else {
+            // IFRAME BEHIND: Show everything by default, hide only inFrontOf3D elements
+            // Reset all elements first
+            document.body.style.visibility = 'visible';
+            document.querySelectorAll('*').forEach(el => {
+              if (el.style.visibility === 'hidden') {
+                el.style.visibility = 'visible';
+              }
+            });
+
+            // Then hide only inFrontOf3D elements
+            config.forEach(el => {
+              const element = document.querySelector(el.selector);
+              if (element && el.inFrontOf3D) {
+                element.style.visibility = 'hidden';
+              }
+            });
+          }
+        }
+
+        // Listen for config updates via postMessage (MUST be registered immediately, not in DOMContentLoaded!)
+        console.log('[Simotion Debug] Script loaded - registering message listener');
+        window.addEventListener('message', (event) => {
+          console.log('[Simotion Debug] Received message:', event.data);
+          if (event.data.type === 'UPDATE_VISIBILITY' && event.data.config) {
+            console.log('[Simotion Debug] Updating config via postMessage');
+            window.simotionConfig = event.data.config;
+            applyVisibility();
+          }
+        });
+
+        // Apply on load
+        window.addEventListener('DOMContentLoaded', () => {
+          console.log('[Simotion Debug] DOMContentLoaded - Initial applyVisibility');
+          applyVisibility();
+        });
+      </script>
+    `
+
+    return `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <base href="${animationConfig.settings?.backgroundPageUrl || ''}">
+        <style>
+          * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            /* Force hide scrollbars on all elements */
+            scrollbar-width: none !important; /* Firefox */
+            -ms-overflow-style: none !important; /* IE/Edge */
+            /* Force z-index low to stay behind 3D Canvas */
+            z-index: 1 !important;
+          }
+          *::-webkit-scrollbar {
+            display: none !important;
+            width: 0 !important;
+            height: 0 !important;
+          }
+          html, body {
+            width: 100%;
+            min-height: 100vh;
+            overflow-y: auto !important; /* Allow vertical scroll */
+            overflow-x: hidden !important; /* Hide horizontal scroll */
+            ${showFrontElements ? 'background: transparent !important;' : ''}
+            /* Force z-index even lower for html/body */
+            z-index: 0 !important;
+          }
+          ${injectedStyles || ''}
+        </style>
+      </head>
+      <body>
+        ${injectedHtml}
+        ${hideScript}
+      </body>
+      </html>
+    `
+  }
+
+  // Memoize srcDoc to prevent iframe reload on every render
+  // CRITICAL: Only regenerate when injectedHtml/injectedStyles change, NOT when htmlElements change!
+  // We use postMessage to update visibility dynamically, not srcDoc regeneration
+  const srcDocBehind = useMemo(() => {
+    console.log('[ScrollExperience] Regenerating srcDocBehind')
+    return generateIframeSrcDoc(false)
+  }, [injectedHtml, injectedStyles])
+
+  const srcDocFront = useMemo(() => {
+    console.log('[ScrollExperience] Regenerating srcDocFront')
+    return generateIframeSrcDoc(true)
+  }, [injectedHtml, injectedStyles])
+
   return (
     <div ref={containerRef} className="h-[600vh] relative">
-      {animationConfig.settings?.backgroundPageUrl && (
+      {/* Simotion - HTML Element Renderer (anime dans les 2 iframes) */}
+      <HTMLElementRenderer
+        elements={animationConfig.htmlElements || []}
+        scrollProgress={scrollProgress}
+        enabled={true}
+        iframeRef={iframeRef}
+        iframeFrontRef={iframeFrontRef}
+      />
+
+      {/* Simotion - Overlay for element selection */}
+      <HTMLElementOverlay
+        elements={scannedElements}
+        configuredElements={animationConfig.htmlElements || []}
+        onElementSelect={handleHTMLElementSelect}
+        onElementHover={handleHTMLElementHover}
+        enabled={simotionEnabled && !isGizmoDragging}
+        selectedElement={selectedHTMLElement}
+        iframeRef={iframeRef}
+        iframeFrontRef={iframeFrontRef}
+      />
+
+      {/* Simotion - Contextual Menu */}
+      <ContextualMenu
+        element={selectedHTMLElement}
+        config={selectedElementConfig || null}
+        currentScrollPosition={scrollProgress}
+        iframeRef={iframeRef}
+        selectedKeyframeId={selectedElementConfig ? selectedHTMLKeyframeId[selectedElementConfig.id] : null}
+        onSelectKeyframe={(elementId, keyframeId) => {
+          console.log('[Menu] Selecting keyframe:', keyframeId, 'for element:', elementId)
+
+          setSelectedHTMLKeyframeId(prev => ({
+            ...prev,
+            [elementId]: keyframeId
+          }))
+
+          // Lookup FRAIS depuis animationConfig (pas de closure stale)
+          const element = animationConfig.htmlElements.find(el => el.id === elementId)
+          const keyframe = element?.keyframes.find(kf => kf.id === keyframeId)
+
+          if (keyframe) {
+            console.log('[Menu] Auto-scrolling to:', keyframe.scrollPosition)
+            setScrollProgress(keyframe.scrollPosition)
+            setEditorScroll(keyframe.scrollPosition)
+            setUseEditorScroll(true)
+          }
+        }}
+        onClose={() => setSelectedHTMLElement(null)}
+        onAddElement={handleAddHTMLElement}
+        onRemoveElement={handleRemoveHTMLElement}
+        onUpdateKeyframe={handleUpdateHTMLKeyframe}
+        onAddKeyframe={handleAddHTMLKeyframe}
+        onDeleteKeyframe={handleDeleteHTMLKeyframe}
+        onToggleVisibility={handleToggleHTMLVisibility}
+        onUpdateName={handleUpdateHTMLName}
+        onToggleInFrontOf3D={handleToggleInFrontOf3D}
+      />
+
+      {/* Simotion - 2D Gizmo for HTML elements */}
+      <HTMLElementGizmo
+        element={selectedHTMLElement}
+        iframeRef={iframeRef}
+        selectedKeyframe={selectedKeyframe}
+        elementConfig={selectedElementConfig}
+        onTranslate={handleGizmoTranslate}
+        onRotate={handleGizmoRotate}
+        onDragStart={handleGizmoDragStart}
+        onDragEnd={handleGizmoDragEnd}
+        enabled={simotionEnabled && selectedElementConfig !== null}
+      />
+
+      {/* Dual iframe system for z-index control */}
+
+      {/* Iframe BEHIND (z-index: 5) - Shows elements with inFrontOf3D=false */}
+      {injectedHtml && (
         <iframe
-          src={animationConfig.settings.backgroundPageUrl}
-          className="fixed inset-0 w-full h-full border-0"
-          style={{ zIndex: 0, pointerEvents: 'auto' }}
-          title="Background Page"
+          ref={iframeRef}
+          id="simotion-preview-frame-behind"
+          className="simotion-injected-content"
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            border: 'none',
+            zIndex: 5,
+            pointerEvents: 'none', // Always none to allow page scroll
+            background: '#fff',
+          }}
+          srcDoc={srcDocBehind}
+          title="Simotion Preview Behind"
         />
       )}
-      <div className="fixed inset-0 z-10" style={{ cursor: grabMode ? "grab" : "auto", pointerEvents: 'none' }}>
-        <Canvas camera={{ position: [0, 8, 55], fov: 28 }} dpr={[1, 2]}>
-          <color attach="background" args={["#fafafa"]} />
+
+      {/* Iframe FRONT (z-index: 15) - Shows elements with inFrontOf3D=true */}
+      {/* Always render to prevent reload, but hide when no elements are in front */}
+      {injectedHtml && (
+        <iframe
+          ref={iframeFrontRef}
+          id="simotion-preview-frame-front"
+          className="simotion-injected-content"
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            border: 'none',
+            zIndex: 15,
+            pointerEvents: 'none', // Always none for front iframe
+            background: 'transparent',
+            display: animationConfig.htmlElements?.some(el => el.inFrontOf3D) ? 'block' : 'none',
+          }}
+          srcDoc={srcDocFront}
+          title="Simotion Preview Front"
+        />
+      )}
+      {htmlLoadError && (
+        <div className="fixed top-4 left-4 bg-red-500/90 text-white px-4 py-2 rounded-lg z-50 max-w-md simotion-ui">
+          <p className="font-semibold">Erreur de chargement HTML</p>
+          <p className="text-sm opacity-90">{htmlLoadError}</p>
+        </div>
+      )}
+      <div
+        className="fixed inset-0 z-10"
+        style={{
+          cursor: grabMode ? "grab" : "auto",
+          pointerEvents: 'none',
+        }}
+      >
+        <Canvas
+          camera={{ position: [0, 8, 55], fov: 28 }}
+          dpr={[1, 2]}
+          style={{ background: 'transparent' }}
+          gl={{ alpha: true }}
+        >
+          {/* Transparent background when preview is active, otherwise light gray */}
+          {!previewUrl && !injectedHtml && <color attach="background" args={["#fafafa"]} />}
           <Scene
             scrollProgress={scrollProgress}
             animationConfig={animationConfig}
@@ -1300,8 +2107,6 @@ export function ScrollExperience() {
         onScrollChange={handleEditorScrollChange}
         grabMode={grabMode}
         onGrabModeChange={setGrabMode}
-        textGrabMode={null}
-        onTextGrabModeChange={() => {}}
         gizmoMode={gizmoMode}
         onGizmoModeChange={setGizmoMode}
         gizmoType={gizmoType}
@@ -1332,12 +2137,27 @@ export function ScrollExperience() {
             }
           }
         }}
-      />
+        selectedHTMLKeyframeId={selectedHTMLKeyframeId}
+        onSelectHTMLKeyframe={(elementId, keyframeId) => {
+          setSelectedHTMLKeyframeId(prev => ({
+            ...prev,
+            [elementId]: keyframeId
+          }))
 
-      {/* Text Sections Overlay */}
-      <ContentOverlay
-        scrollProgress={scrollProgress}
-        animationConfig={animationConfig}
+          // Déplacer automatiquement la timeline vers la position de la keyframe sélectionnée
+          if (keyframeId) {
+            const element = animationConfig.htmlElements.find(el => el.id === elementId)
+            const keyframe = element?.keyframes.find(kf => kf.id === keyframeId)
+            if (keyframe) {
+              const keyframePosition = keyframe.scrollPosition
+              setScrollProgress(keyframePosition)
+              setEditorScroll(keyframePosition)
+              setUseEditorScroll(true)
+            }
+          }
+        }}
+        simotionEnabled={simotionEnabled}
+        onSimotionEnabledChange={setSimotionEnabled}
       />
     </div>
   )

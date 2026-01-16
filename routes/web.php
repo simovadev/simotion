@@ -467,7 +467,10 @@ Route::prefix('demo')->name('demo.')->group(function () {
     // Fast Food
     Route::get('/mcdonalds', fn() => view('demo.mcdonalds'))->name('mcdonalds');
 
-    // Éditeur 3D - Serve static Next.js build
+    // Simotion - Scroll Animation Engine Demo
+    Route::get('/simotion', fn() => view('demo.simotion'))->name('simotion');
+
+    // Éditeur 3D - Serve static Next.js build (legacy)
     Route::get('/editeur', function() {
         return response()->file(public_path('editeur/index.html'));
     })->name('editeur');
@@ -571,6 +574,47 @@ Route::post('/stripe/webhook', [StripeController::class, 'webhook'])->name('stri
 Route::prefix('api')->group(function () {
     Route::get('/scan-models', [\App\Http\Controllers\ModelScannerController::class, 'scanModels'])->name('api.scan-models');
     Route::get('/model-info', [\App\Http\Controllers\ModelScannerController::class, 'getModelInfo'])->name('api.model-info');
+
+    // Simotion - Proxy HTML pour contourner CORS
+    Route::get('/proxy-html', function (Illuminate\Http\Request $request) {
+        $url = $request->query('url');
+
+        if (!$url) {
+            return response()->json(['error' => 'URL parameter required'], 400);
+        }
+
+        // Validate URL
+        if (!filter_var($url, FILTER_VALIDATE_URL)) {
+            return response()->json(['error' => 'Invalid URL'], 400);
+        }
+
+        try {
+            // Use file_get_contents with context for timeout
+            $context = stream_context_create([
+                'http' => [
+                    'timeout' => 30,
+                    'user_agent' => 'Simotion/1.0 (HTML Proxy)'
+                ],
+                'ssl' => [
+                    'verify_peer' => false,
+                    'verify_peer_name' => false,
+                ]
+            ]);
+
+            $html = @file_get_contents($url, false, $context);
+
+            if ($html === false) {
+                return response()->json(['error' => 'Failed to fetch URL'], 500);
+            }
+
+            return response($html, 200)
+                ->header('Content-Type', 'text/html; charset=utf-8')
+                ->header('Access-Control-Allow-Origin', '*');
+
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'Error fetching URL: ' . $e->getMessage()], 500);
+        }
+    })->name('api.proxy-html');
 });
 
 // Debug route (temporaire - à retirer en production)

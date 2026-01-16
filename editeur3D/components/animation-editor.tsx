@@ -70,33 +70,12 @@ export interface ProjectSettings {
   projectDescription: string
   useEnvironmentLighting?: boolean // Enable/disable Environment preset for ambient lighting
   showGround?: boolean // Enable/disable ground plane and shadows
+  backgroundPageUrl?: string // URL of HTML page to load and animate
+  loadedHtmlFile?: string // Name of loaded HTML file (for display)
+  loadedHtmlContent?: string // Body content of loaded HTML file
+  loadedHtmlStyles?: string // Extracted styles from loaded HTML file
 }
 
-export interface TextKeyframe {
-  id: string
-  scrollPosition: number
-  opacity: number
-  positionX: number // percentage from left (0-100)
-  positionY: number // percentage from top (0-100)
-}
-
-export interface TextModule {
-  id: string
-  type: "title" | "subtitle" | "description" | "custom"
-  content: string
-  fontSize?: string // e.g., "text-4xl", "text-lg"
-  fontWeight?: string // e.g., "font-bold", "font-normal"
-  className?: string // Additional CSS classes
-  keyframes: TextKeyframe[]
-  visible: boolean
-}
-
-export interface TextSection {
-  id: string
-  name: string // Section name for organization
-  modules: TextModule[] // Multiple text modules in this section
-  visible: boolean
-}
 
 export interface LightKeyframe {
   id: string
@@ -119,104 +98,48 @@ export interface LightConfig {
   visible: boolean
 }
 
-// ============== CMS INTERFACES ==============
+// ============================================
+// SIMOTION - HTML Element Animation Interfaces
+// ============================================
 
-export type HTMLElementType =
-  | 'navbar' | 'hero' | 'section' | 'footer'
-  | 'div' | 'grid' | 'flex' | 'container' | 'row'
-  | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
-  | 'p' | 'span' | 'a' | 'button' | 'img'
-
-export type ResponsiveBreakpoint = 'mobile' | 'tablet' | 'desktop'
-
-export interface TailwindStyles {
-  // Layout
-  display?: string
-  flexDirection?: string
-  justifyContent?: string
-  alignItems?: string
-  gridCols?: string
-  gap?: string
-  // Spacing
-  padding?: string[]
-  margin?: string[]
-  // Size
-  width?: string
-  height?: string
-  minHeight?: string
-  maxWidth?: string
-  // Colors
-  bgColor?: string
-  textColor?: string
-  borderColor?: string
-  // Typography
-  fontSize?: string
-  fontWeight?: string
-  textAlign?: string
-  // Effects
-  shadow?: string
-  rounded?: string
-  border?: string
-  opacity?: string
-  // Custom classes
-  customClasses?: string[]
-}
-
-export interface ResponsiveStyles {
-  mobile: TailwindStyles
-  tablet: TailwindStyles
-  desktop: TailwindStyles
-}
-
-export interface HTMLKeyframe {
+export interface HTMLElementKeyframe {
   id: string
-  scrollPosition: number
-  positionX: number
-  positionY: number
-  width: number | 'auto'
-  height: number | 'auto'
-  opacity: number
-  scale: number
-  rotation2D: number
-  transformOrigin: string
+  scrollPosition: number     // 0-1 normalized
+  positionX: number          // percentage (0-100)
+  positionY: number          // percentage (0-100)
+  width: number | 'auto'     // pixels or auto
+  height: number | 'auto'    // pixels or auto
+  opacity: number            // 0-1
+  scale: number              // 1 = 100%
+  rotation2D: number         // degrees
+  transformOrigin: string    // e.g. "center center"
+  zIndex: number             // z-index (< 10 = derrière 3D, > 10 = devant 3D)
 }
 
 export interface HTMLElementConfig {
   id: string
-  type: HTMLElementType
-  name: string
-  parentId: string | null
-  children: string[]
-  content?: string
-  href?: string
-  src?: string
-  alt?: string
-  styles: ResponsiveStyles
-  keyframes: HTMLKeyframe[]
-  isAnimatable: boolean
-  isLocked: boolean
+  name: string               // Display name (e.g. "Hero Title")
+  selector: string           // Stable CSS selector
+  originalStyles: {          // Original styles for reset
+    position: string
+    transform: string
+    opacity: string
+    width: string
+    height: string
+  }
   visible: boolean
+  inFrontOf3D: boolean       // If true, element is cloned and rendered in front of 3D scene
+  keyframes: HTMLElementKeyframe[]
 }
 
-export interface CMSPage {
-  id: string
-  name: string
-  slug: string
-  elements: Record<string, HTMLElementConfig>
-  rootElements: string[]
+export interface ScannedElement {
+  element: HTMLElement
+  selector: string
+  tagName: string
+  id?: string
+  classes: string[]
+  boundingRect: DOMRect
 }
-
-export interface CMSConfig {
-  pages: Record<string, CMSPage>
-  currentPageId: string
-  selectedElementId: string | null
-  hoveredElementId: string | null
-  responsivePreview: ResponsiveBreakpoint
-  showGrid: boolean
-  snapToGrid: boolean
-}
-
-// ============== END CMS INTERFACES ==============
 
 export interface AnimationConfig {
   settings: ProjectSettings
@@ -227,9 +150,8 @@ export interface AnimationConfig {
   products: {
     [key: string]: ProductConfig // Dynamic products instead of fixed watch/iphone/macbook
   }
-  textSections: TextSection[]
   lights: LightConfig[]
-  cms: CMSConfig
+  htmlElements: HTMLElementConfig[] // Simotion - animated HTML elements
   globalDamping: number
   useWorldRotation: boolean
 }
@@ -248,170 +170,8 @@ export const defaultConfig: AnimationConfig = {
     damping: 0.035,
   },
   products: {}, // Empty - will be populated by scanning
-  textSections: [
-    {
-      id: "section-1",
-      name: "Apple Watch Introduction",
-      visible: true,
-      modules: [
-        {
-          id: "module-1-subtitle",
-          type: "subtitle",
-          content: "Series 11",
-          fontSize: "text-sm",
-          fontWeight: "font-medium",
-          className: "tracking-widest uppercase",
-          visible: true,
-          keyframes: [
-            { id: "m1s-1", scrollPosition: 0, opacity: 1, positionX: 50, positionY: 45 },
-            { id: "m1s-2", scrollPosition: 0.15, opacity: 0, positionX: 50, positionY: 35 },
-          ],
-        },
-        {
-          id: "module-1-title",
-          type: "title",
-          content: "Apple Watch",
-          fontSize: "text-6xl",
-          fontWeight: "font-semibold",
-          className: "tracking-tight leading-none",
-          visible: true,
-          keyframes: [
-            { id: "m1t-1", scrollPosition: 0, opacity: 1, positionX: 50, positionY: 50 },
-            { id: "m1t-2", scrollPosition: 0.15, opacity: 0, positionX: 50, positionY: 30 },
-          ],
-        },
-        {
-          id: "module-1-description",
-          type: "description",
-          content: "The ultimate device for a healthy life. Now with breakthrough health features.",
-          fontSize: "text-xl",
-          fontWeight: "font-normal",
-          className: "leading-relaxed",
-          visible: true,
-          keyframes: [
-            { id: "m1d-1", scrollPosition: 0, opacity: 1, positionX: 50, positionY: 58 },
-            { id: "m1d-2", scrollPosition: 0.15, opacity: 0, positionX: 50, positionY: 48 },
-          ],
-        },
-      ],
-    },
-    {
-      id: "section-2",
-      name: "Health Features",
-      visible: true,
-      modules: [
-        {
-          id: "module-2-subtitle",
-          type: "subtitle",
-          content: "Advanced Sensors",
-          fontSize: "text-sm",
-          fontWeight: "font-medium",
-          className: "tracking-widest uppercase",
-          visible: true,
-          keyframes: [
-            { id: "m2s-1", scrollPosition: 0.15, opacity: 0, positionX: 20, positionY: 55 },
-            { id: "m2s-2", scrollPosition: 0.25, opacity: 1, positionX: 20, positionY: 45 },
-            { id: "m2s-3", scrollPosition: 0.35, opacity: 0, positionX: 20, positionY: 35 },
-          ],
-        },
-        {
-          id: "module-2-title",
-          type: "title",
-          content: "Health",
-          fontSize: "text-6xl",
-          fontWeight: "font-semibold",
-          className: "tracking-tight leading-none",
-          visible: true,
-          keyframes: [
-            { id: "m2t-1", scrollPosition: 0.15, opacity: 0, positionX: 20, positionY: 60 },
-            { id: "m2t-2", scrollPosition: 0.25, opacity: 1, positionX: 20, positionY: 50 },
-            { id: "m2t-3", scrollPosition: 0.35, opacity: 0, positionX: 20, positionY: 40 },
-          ],
-        },
-        {
-          id: "module-2-description",
-          type: "description",
-          content: "Blood oxygen. Heart rate. Sleep tracking. ECG. Temperature sensing. All on your wrist.",
-          fontSize: "text-xl",
-          fontWeight: "font-normal",
-          className: "leading-relaxed",
-          visible: true,
-          keyframes: [
-            { id: "m2d-1", scrollPosition: 0.15, opacity: 0, positionX: 20, positionY: 65 },
-            { id: "m2d-2", scrollPosition: 0.25, opacity: 1, positionX: 20, positionY: 58 },
-            { id: "m2d-3", scrollPosition: 0.35, opacity: 0, positionX: 20, positionY: 48 },
-          ],
-        },
-      ],
-    },
-    {
-      id: "section-3",
-      name: "iPhone 17 Air",
-      visible: true,
-      modules: [
-        {
-          id: "module-3-subtitle",
-          type: "subtitle",
-          content: "Thinner. Lighter. Powerful.",
-          fontSize: "text-sm",
-          fontWeight: "font-medium",
-          className: "tracking-widest uppercase",
-          visible: true,
-          keyframes: [
-            { id: "m3s-1", scrollPosition: 0.4, opacity: 0, positionX: 50, positionY: 55 },
-            { id: "m3s-2", scrollPosition: 0.5, opacity: 1, positionX: 50, positionY: 45 },
-            { id: "m3s-3", scrollPosition: 0.6, opacity: 0, positionX: 50, positionY: 35 },
-          ],
-        },
-        {
-          id: "module-3-title",
-          type: "title",
-          content: "iPhone 17 Air",
-          fontSize: "text-6xl",
-          fontWeight: "font-semibold",
-          className: "tracking-tight leading-none",
-          visible: true,
-          keyframes: [
-            { id: "m3t-1", scrollPosition: 0.4, opacity: 0, positionX: 50, positionY: 60 },
-            { id: "m3t-2", scrollPosition: 0.5, opacity: 1, positionX: 50, positionY: 50 },
-            { id: "m3t-3", scrollPosition: 0.6, opacity: 0, positionX: 50, positionY: 40 },
-          ],
-        },
-        {
-          id: "module-3-description",
-          type: "description",
-          content: "The thinnest iPhone ever. A17 Pro chip. Titanium design. Camera redefined.",
-          fontSize: "text-xl",
-          fontWeight: "font-normal",
-          className: "leading-relaxed",
-          visible: true,
-          keyframes: [
-            { id: "m3d-1", scrollPosition: 0.4, opacity: 0, positionX: 50, positionY: 65 },
-            { id: "m3d-2", scrollPosition: 0.5, opacity: 1, positionX: 50, positionY: 58 },
-            { id: "m3d-3", scrollPosition: 0.6, opacity: 0, positionX: 50, positionY: 48 },
-          ],
-        },
-      ],
-    },
-  ],
   lights: [], // Aucune lumière par défaut (Environment lighting activé)
-  cms: {
-    pages: {
-      'home': {
-        id: 'home',
-        name: 'Accueil',
-        slug: '/',
-        elements: {},
-        rootElements: []
-      }
-    },
-    currentPageId: 'home',
-    selectedElementId: null,
-    hoveredElementId: null,
-    responsivePreview: 'desktop',
-    showGrid: false,
-    snapToGrid: true
-  },
+  htmlElements: [], // Simotion - no HTML elements by default
   globalDamping: 0.04,
   useWorldRotation: true,
 }
@@ -593,169 +353,6 @@ function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate, isSel
   )
 }
 
-interface TextKeyframeEditorProps {
-  keyframe: TextKeyframe
-  onUpdate: (keyframe: TextKeyframe) => void
-  onDelete: () => void
-  onDuplicate: () => void
-}
-
-function TextKeyframeEditor({ keyframe, onUpdate, onDelete, onDuplicate }: TextKeyframeEditorProps) {
-  const [expanded, setExpanded] = useState(false)
-
-  return (
-    <div className="border border-border rounded-lg overflow-hidden">
-      <div
-        className="flex items-center justify-between p-2 bg-secondary/50 cursor-pointer"
-        onClick={() => setExpanded(!expanded)}
-      >
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-cyan-500" />
-          <span className="text-xs font-medium">@ {(keyframe.scrollPosition * 100).toFixed(0)}%</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6"
-            onClick={(e) => {
-              e.stopPropagation()
-              onDuplicate()
-            }}
-          >
-            <CopyPlus className="w-3 h-3 text-muted-foreground" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6"
-            onClick={(e) => {
-              e.stopPropagation()
-              onDelete()
-            }}
-          >
-            <Trash2 className="w-3 h-3 text-destructive" />
-          </Button>
-          {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-        </div>
-      </div>
-
-      {expanded && (
-        <div className="p-2 space-y-3 bg-background">
-          <div className="grid grid-cols-3 gap-2">
-            <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Scroll</Label>
-              <Input
-                type="number"
-                step={0.01}
-                value={keyframe.scrollPosition}
-                onChange={(e) => onUpdate({ ...keyframe, scrollPosition: Number.parseFloat(e.target.value) || 0 })}
-                className="h-6 text-xs"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Opacity</Label>
-              <Input
-                type="number"
-                step={0.1}
-                value={keyframe.opacity}
-                onChange={(e) => onUpdate({ ...keyframe, opacity: Number.parseFloat(e.target.value) || 0 })}
-                className="h-6 text-xs"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Offset Y</Label>
-              <Input
-                type="number"
-                step={5}
-                value={keyframe.positionY}
-                onChange={(e) => onUpdate({ ...keyframe, positionY: Number.parseFloat(e.target.value) || 0 })}
-                className="h-6 text-xs"
-              />
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
-
-interface TextSectionEditorProps {
-  section: TextSection
-  onUpdate: (section: TextSection) => void
-  onDelete: () => void
-  onDuplicate: () => void
-}
-
-function TextSectionEditor({ section, onUpdate, onDelete, onDuplicate }: TextSectionEditorProps) {
-  const [expanded, setExpanded] = useState(false)
-
-  return (
-    <div className="border border-border rounded-lg overflow-hidden">
-      <div
-        className="flex items-center justify-between p-3 bg-secondary/50 cursor-pointer"
-        onClick={() => setExpanded(!expanded)}
-      >
-        <div className="flex items-center gap-3">
-          <Switch
-            checked={section.visible}
-            onCheckedChange={(checked) => onUpdate({ ...section, visible: checked })}
-            onClick={(e) => e.stopPropagation()}
-            className="scale-75"
-          />
-          <span className="text-sm font-medium truncate max-w-32">{section.name || "Untitled"}</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6"
-            onClick={(e) => {
-              e.stopPropagation()
-              onDuplicate()
-            }}
-          >
-            <CopyPlus className="w-3 h-3 text-muted-foreground" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6"
-            onClick={(e) => {
-              e.stopPropagation()
-              onDelete()
-            }}
-          >
-            <Trash2 className="w-3 h-3 text-destructive" />
-          </Button>
-          {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-        </div>
-      </div>
-
-      {expanded && (
-        <div className="p-3 space-y-3 bg-background">
-          <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground">Nom de la section</Label>
-            <Input
-              value={section.name}
-              onChange={(e) => onUpdate({ ...section, name: e.target.value })}
-              className="h-7 text-xs"
-            />
-          </div>
-
-          <div className="border-t pt-3 space-y-2">
-            <Label className="text-xs text-muted-foreground">Modules de texte</Label>
-            <div className="text-xs text-muted-foreground p-2 bg-secondary/30 rounded">
-              Cette section contient {section.modules?.length || 0} module(s) de texte.
-              <br />
-              Utilisez le mode grabbing ou éditez la configuration JSON pour modifier les modules.
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
 
 function isLikelyRadians(rotation: { x: number; y: number; z: number }): boolean {
   // If any rotation value is between -7 and 7 (but not 0), it's likely radians
@@ -819,95 +416,10 @@ export function convertOldConfigFormat(loadedConfig: any): AnimationConfig {
     })
   }
 
-  // Convert old text section format to new module-based format
-  if (converted.textSections) {
-    converted.textSections = converted.textSections.map((section: any) => {
-      // If section doesn't have modules, create them from old properties
-      if (!section.modules || section.modules.length === 0) {
-        const modules = []
-
-        // Create subtitle module if exists
-        if (section.subtitle) {
-          modules.push({
-            id: `module-${Date.now()}-subtitle`,
-            type: "subtitle",
-            content: section.subtitle,
-            fontSize: "text-sm",
-            fontWeight: "font-medium",
-            className: "tracking-widest uppercase",
-            visible: true,
-            keyframes: section.keyframes || [
-              {
-                id: `tk-${Date.now()}-1`,
-                scrollPosition: 0,
-                opacity: 1,
-                positionX: 50,
-                positionY: 45,
-              },
-            ],
-          })
-        }
-
-        // Create title module if exists
-        if (section.title) {
-          modules.push({
-            id: `module-${Date.now()}-title`,
-            type: "title",
-            content: section.title,
-            fontSize: "text-6xl",
-            fontWeight: "font-semibold",
-            className: "tracking-tight leading-none",
-            visible: true,
-            keyframes: section.keyframes || [
-              {
-                id: `tk-${Date.now()}-2`,
-                scrollPosition: 0,
-                opacity: 1,
-                positionX: 50,
-                positionY: 50,
-              },
-            ],
-          })
-        }
-
-        // Create description module if exists
-        if (section.description) {
-          modules.push({
-            id: `module-${Date.now()}-description`,
-            type: "description",
-            content: section.description,
-            fontSize: "text-xl",
-            fontWeight: "font-normal",
-            className: "leading-relaxed",
-            visible: true,
-            keyframes: section.keyframes || [
-              {
-                id: `tk-${Date.now()}-3`,
-                scrollPosition: 0,
-                opacity: 1,
-                positionX: 50,
-                positionY: 58,
-              },
-            ],
-          })
-        }
-
-        return {
-          id: section.id,
-          name: section.title || section.name || "Section sans nom",
-          modules: modules,
-          visible: section.visible ?? true,
-        }
-      }
-
-      // Make sure section has name property
-      if (!section.name && section.title) {
-        section.name = section.title
-      }
-
-      return section
-    })
-  }
+  // Remove any textSections from old configs (deprecated)
+  delete converted.textSections
+  // Remove any cms from old configs (deprecated)
+  delete converted.cms
 
   return converted
 }
@@ -919,8 +431,6 @@ interface AnimationEditorProps {
   onScrollChange: (scroll: number) => void
   grabMode: string | null
   onGrabModeChange: (mode: string | null) => void
-  textGrabMode: string | null
-  onTextGrabModeChange: (mode: string | null) => void
   gizmoMode: string | null
   onGizmoModeChange: (mode: string | null) => void
   gizmoType: "translate" | "rotate"
@@ -935,6 +445,11 @@ interface AnimationEditorProps {
   onShowLightGizmosChange: (show: boolean) => void
   selectedProductKeyframeIndex: { [productId: string]: number | null }
   onSelectProductKeyframe: (productId: string, index: number | null) => void
+  selectedHTMLKeyframeId: { [elementId: string]: string | null }
+  onSelectHTMLKeyframe: (elementId: string, keyframeId: string | null) => void
+  // Simotion props
+  simotionEnabled?: boolean
+  onSimotionEnabledChange?: (enabled: boolean) => void
 }
 
 export function AnimationEditor({
@@ -944,8 +459,6 @@ export function AnimationEditor({
   onScrollChange,
   grabMode,
   onGrabModeChange,
-  textGrabMode,
-  onTextGrabModeChange,
   gizmoMode,
   onGizmoModeChange,
   gizmoType,
@@ -960,10 +473,14 @@ export function AnimationEditor({
   onShowLightGizmosChange,
   selectedProductKeyframeIndex,
   onSelectProductKeyframe,
+  selectedHTMLKeyframeId,
+  onSelectHTMLKeyframe,
+  simotionEnabled = false,
+  onSimotionEnabledChange,
 }: AnimationEditorProps) {
   const [isOpen, setIsOpen] = useState(true)
   const [isPlaying, setIsPlaying] = useState(false)
-  const [mainTab, setMainTab] = useState<"3d" | "text" | "lights" | "settings">("3d")
+  const [mainTab, setMainTab] = useState<"3d" | "html" | "lights" | "settings">("3d")
   const [panelWidth, setPanelWidth] = useState(480) // Wider default (was 320px)
   const [isResizing, setIsResizing] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -975,7 +492,6 @@ export function AnimationEditor({
   const resizeStartX = useRef(0)
   const resizeStartWidth = useRef(0)
   const hasMigratedLights = useRef(false)
-  const hasMigratedTextSections = useRef(false)
 
   const SNAP_THRESHOLD = 30
 
@@ -1015,76 +531,6 @@ export function AnimationEditor({
       })
     }
   }, [config.lights])
-
-  // Auto-migrate text sections without modules
-  useEffect(() => {
-    if (hasMigratedTextSections.current) return
-
-    const needsMigration = config.textSections.some(
-      (section) => !section.modules || section.modules.length === 0
-    )
-
-    if (needsMigration) {
-      console.log("[v0] Auto-migrating text sections without modules...")
-      hasMigratedTextSections.current = true
-
-      const migratedSections = config.textSections.map((section: any) => {
-        if (!section.modules || section.modules.length === 0) {
-          const modules = []
-          // Create modules from old format if available
-          if (section.subtitle) {
-            modules.push({
-              id: `module-${Date.now()}-subtitle-${Math.random()}`,
-              type: "subtitle",
-              content: section.subtitle,
-              fontSize: "text-sm",
-              fontWeight: "font-medium",
-              className: "tracking-widest uppercase",
-              visible: true,
-              keyframes: section.keyframes || [],
-            })
-          }
-          if (section.title) {
-            modules.push({
-              id: `module-${Date.now()}-title-${Math.random()}`,
-              type: "title",
-              content: section.title,
-              fontSize: "text-6xl",
-              fontWeight: "font-semibold",
-              className: "tracking-tight leading-none",
-              visible: true,
-              keyframes: section.keyframes || [],
-            })
-          }
-          if (section.description) {
-            modules.push({
-              id: `module-${Date.now()}-description-${Math.random()}`,
-              type: "description",
-              content: section.description,
-              fontSize: "text-xl",
-              fontWeight: "font-normal",
-              className: "leading-relaxed",
-              visible: true,
-              keyframes: section.keyframes || [],
-            })
-          }
-
-          return {
-            id: section.id,
-            name: section.title || section.name || "Section sans nom",
-            modules: modules,
-            visible: section.visible ?? true,
-          }
-        }
-        return section
-      })
-
-      onConfigChange({
-        ...config,
-        textSections: migratedSections,
-      })
-    }
-  }, [config.textSections])
 
   useEffect(() => {
     if (!isDragging) return
@@ -1308,6 +754,130 @@ export function AnimationEditor({
     })
   }
 
+  // ============================================
+  // SIMOTION - HTML Element CRUD Functions
+  // ============================================
+
+  const addHTMLElement = (element: ScannedElement, name: string) => {
+    const domElement = element.element
+    const computedStyle = window.getComputedStyle(domElement)
+
+    const newElement: HTMLElementConfig = {
+      id: `html-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+      name,
+      selector: element.selector,
+      originalStyles: {
+        position: computedStyle.position,
+        transform: computedStyle.transform,
+        opacity: computedStyle.opacity,
+        width: computedStyle.width,
+        height: computedStyle.height,
+      },
+      visible: true,
+      keyframes: [{
+        id: `hkf-${Date.now()}`,
+        scrollPosition: currentScroll,
+        positionX: 0,
+        positionY: 0,
+        width: 'auto',
+        height: 'auto',
+        opacity: 1,
+        scale: 1,
+        rotation2D: 0,
+        transformOrigin: 'center center',
+      }],
+    }
+
+    onConfigChange({
+      ...config,
+      htmlElements: [...config.htmlElements, newElement],
+    })
+  }
+
+  const removeHTMLElement = (elementId: string) => {
+    onConfigChange({
+      ...config,
+      htmlElements: config.htmlElements.filter(el => el.id !== elementId),
+    })
+  }
+
+  const updateHTMLElementName = (elementId: string, name: string) => {
+    onConfigChange({
+      ...config,
+      htmlElements: config.htmlElements.map(el =>
+        el.id === elementId ? { ...el, name } : el
+      ),
+    })
+  }
+
+  const toggleHTMLElementVisibility = (elementId: string) => {
+    onConfigChange({
+      ...config,
+      htmlElements: config.htmlElements.map(el =>
+        el.id === elementId ? { ...el, visible: !el.visible } : el
+      ),
+    })
+  }
+
+  const addHTMLElementKeyframe = (elementId: string, scrollPosition?: number) => {
+    const element = config.htmlElements.find(el => el.id === elementId)
+    if (!element) return
+
+    const newKeyframe: HTMLElementKeyframe = {
+      id: `hkf-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+      scrollPosition: scrollPosition ?? currentScroll,
+      positionX: 0,
+      positionY: 0,
+      width: 'auto',
+      height: 'auto',
+      opacity: 1,
+      scale: 1,
+      rotation2D: 0,
+      transformOrigin: 'center center',
+    }
+
+    onConfigChange({
+      ...config,
+      htmlElements: config.htmlElements.map(el =>
+        el.id === elementId
+          ? {
+              ...el,
+              keyframes: [...el.keyframes, newKeyframe].sort(
+                (a, b) => a.scrollPosition - b.scrollPosition
+              ),
+            }
+          : el
+      ),
+    })
+  }
+
+  const updateHTMLElementKeyframe = (elementId: string, keyframe: HTMLElementKeyframe) => {
+    onConfigChange({
+      ...config,
+      htmlElements: config.htmlElements.map(el =>
+        el.id === elementId
+          ? {
+              ...el,
+              keyframes: el.keyframes
+                .map(kf => kf.id === keyframe.id ? keyframe : kf)
+                .sort((a, b) => a.scrollPosition - b.scrollPosition),
+            }
+          : el
+      ),
+    })
+  }
+
+  const deleteHTMLElementKeyframe = (elementId: string, keyframeId: string) => {
+    onConfigChange({
+      ...config,
+      htmlElements: config.htmlElements.map(el =>
+        el.id === elementId
+          ? { ...el, keyframes: el.keyframes.filter(kf => kf.id !== keyframeId) }
+          : el
+      ),
+    })
+  }
+
   const exportConfig = () => {
     const json = JSON.stringify(config, null, 2)
     navigator.clipboard.writeText(json)
@@ -1323,6 +893,84 @@ export function AnimationEditor({
     a.download = "animation-config.json"
     a.click()
     URL.revokeObjectURL(url)
+  }
+
+  // Production Build - Generate deployable package
+  const handleProductionBuild = async () => {
+    try {
+      // 1. Get injected HTML content
+      const injectedContent = document.querySelector('.simotion-injected-content')
+      const injectedHtml = injectedContent?.innerHTML || ''
+
+      // 2. Get injected styles
+      const styleElements = document.querySelectorAll('style')
+      let extractedStyles = ''
+      styleElements.forEach(style => {
+        // Only include styles that are not from Simotion UI
+        if (!style.innerHTML.includes('simotion-')) {
+          extractedStyles += style.innerHTML + '\n'
+        }
+      })
+
+      // 3. Generate config JSON
+      const configJson = JSON.stringify(config, null, 2)
+
+      // 4. Create the final HTML with embedded player
+      const finalHtml = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${config.settings.projectName || 'Simotion Project'}</title>
+  <style>
+${extractedStyles}
+  </style>
+</head>
+<body>
+${injectedHtml}
+
+<!-- Simotion Player -->
+<script src="simotion-player.js"></script>
+<script>
+  // Animation Configuration
+  const SIMOTION_CONFIG = ${configJson};
+
+  // Initialize Simotion Player
+  document.addEventListener('DOMContentLoaded', function() {
+    if (window.SimotionPlayer) {
+      SimotionPlayer.init(SIMOTION_CONFIG);
+    }
+  });
+</script>
+</body>
+</html>`
+
+      // 5. Create ZIP file with JSZip (or download files separately)
+      // For now, let's download as separate files
+      const downloadFile = (content: string, filename: string, type: string) => {
+        const blob = new Blob([content], { type })
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement("a")
+        a.href = url
+        a.download = filename
+        a.click()
+        URL.revokeObjectURL(url)
+      }
+
+      // Download HTML
+      downloadFile(finalHtml, 'index.html', 'text/html')
+
+      // Download config separately
+      setTimeout(() => {
+        downloadFile(configJson, 'simotion-config.json', 'application/json')
+      }, 500)
+
+      alert('Production Build créé ! Fichiers téléchargés :\n- index.html (page finale)\n- simotion-config.json (configuration)\n\nN\'oubliez pas d\'inclure simotion-player.js dans le même dossier.')
+
+    } catch (error) {
+      console.error('[Simotion] Production build error:', error)
+      alert('Erreur lors de la création du build de production')
+    }
   }
 
   const loadConfig = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -1429,111 +1077,6 @@ export function AnimationEditor({
     })
   }
 
-  const addTextSection = () => {
-    const sectionId = `text-${Date.now()}`
-    const newSection: TextSection = {
-      id: sectionId,
-      name: "Nouvelle Section",
-      visible: true,
-      modules: [
-        {
-          id: `module-${Date.now()}-subtitle`,
-          type: "subtitle",
-          content: "NOUVEAU",
-          fontSize: "text-sm",
-          fontWeight: "font-medium",
-          className: "tracking-widest uppercase",
-          visible: true,
-          keyframes: [
-            { id: `tk-${Date.now()}-1`, scrollPosition: currentScroll, opacity: 0, positionX: 50, positionY: 55 },
-            { id: `tk-${Date.now()}-2`, scrollPosition: currentScroll + 0.1, opacity: 1, positionX: 50, positionY: 45 },
-            { id: `tk-${Date.now()}-3`, scrollPosition: currentScroll + 0.2, opacity: 0, positionX: 50, positionY: 35 },
-          ],
-        },
-        {
-          id: `module-${Date.now()}-title`,
-          type: "title",
-          content: "Nouvelle Section",
-          fontSize: "text-6xl",
-          fontWeight: "font-semibold",
-          className: "tracking-tight leading-none",
-          visible: true,
-          keyframes: [
-            { id: `tk-${Date.now()}-4`, scrollPosition: currentScroll, opacity: 0, positionX: 50, positionY: 60 },
-            { id: `tk-${Date.now()}-5`, scrollPosition: currentScroll + 0.1, opacity: 1, positionX: 50, positionY: 50 },
-            { id: `tk-${Date.now()}-6`, scrollPosition: currentScroll + 0.2, opacity: 0, positionX: 50, positionY: 40 },
-          ],
-        },
-        {
-          id: `module-${Date.now()}-description`,
-          type: "description",
-          content: "Description de votre nouvelle section.",
-          fontSize: "text-xl",
-          fontWeight: "font-normal",
-          className: "leading-relaxed",
-          visible: true,
-          keyframes: [
-            { id: `tk-${Date.now()}-7`, scrollPosition: currentScroll, opacity: 0, positionX: 50, positionY: 65 },
-            { id: `tk-${Date.now()}-8`, scrollPosition: currentScroll + 0.1, opacity: 1, positionX: 50, positionY: 58 },
-            { id: `tk-${Date.now()}-9`, scrollPosition: currentScroll + 0.2, opacity: 0, positionX: 50, positionY: 48 },
-          ],
-        },
-      ],
-    }
-    onConfigChange({
-      ...config,
-      textSections: [...config.textSections, newSection],
-    })
-  }
-
-  const updateTextSection = (index: number, section: TextSection) => {
-    const newSections = [...config.textSections]
-    newSections[index] = section
-    onConfigChange({
-      ...config,
-      textSections: newSections,
-    })
-  }
-
-  const deleteTextSection = (index: number) => {
-    onConfigChange({
-      ...config,
-      textSections: config.textSections.filter((_, i) => i !== index),
-    })
-  }
-
-  const duplicateTextSection = (index: number) => {
-    const original = config.textSections[index]
-    const newSection: TextSection = {
-      ...original,
-      id: `text-${Date.now()}`,
-      name: `${original.name} (Copy)`,
-      modules: original.modules.map((module) => ({
-        ...module,
-        id: `module-${Date.now()}-${Math.random()}`,
-        keyframes: (module.keyframes || []).map((kf, i) => ({
-          ...kf,
-          id: `tk-${Date.now() + i}-${Math.random()}`,
-        })),
-      })),
-    }
-    const newSections = [...config.textSections]
-    newSections.splice(index + 1, 0, newSection)
-    onConfigChange({
-      ...config,
-      textSections: newSections,
-    })
-  }
-
-  const toggleTextGrab = (sectionId: string) => {
-    if (textGrabMode === sectionId) {
-      onTextGrabModeChange(null)
-    } else {
-      onTextGrabModeChange(sectionId)
-      onGrabModeChange(null) // Disable product grab
-    }
-  }
-
   if (!isOpen) {
     return (
       <Button
@@ -1550,7 +1093,7 @@ export function AnimationEditor({
   return (
     <div
       ref={panelRef}
-      className="fixed z-[100] max-h-[90vh] overflow-hidden flex flex-col bg-background border border-border rounded-xl shadow-2xl transition-[left,top] duration-150"
+      className="simotion-editor fixed z-[100] max-h-[90vh] overflow-hidden flex flex-col bg-background border border-border rounded-xl shadow-2xl transition-[left,top] duration-150"
       style={{
         left: panelPosition.x,
         top: panelPosition.y,
@@ -1581,12 +1124,13 @@ export function AnimationEditor({
               Scène 3D
             </Button>
             <Button
-              variant={mainTab === "text" ? "default" : "ghost"}
+              variant={mainTab === "html" ? "default" : "ghost"}
               size="sm"
               className="h-7 text-xs px-3"
-              onClick={() => setMainTab("text")}
+              onClick={() => setMainTab("html")}
+              title="Simotion - Animation HTML"
             >
-              Texte
+              HTML
             </Button>
             <Button
               variant={mainTab === "lights" ? "default" : "ghost"}
@@ -1655,46 +1199,54 @@ export function AnimationEditor({
                   );
                 }) || [],
               )}
+              {/* HTML Elements keyframes (Simotion) */}
+              {config.htmlElements?.map((el) =>
+                el.keyframes?.map((kf) => {
+                  const isSelected = selectedHTMLKeyframeId[el.id] === kf.id
+                  return (
+                    <div
+                      key={kf.id}
+                      className={`absolute top-0 w-1 h-2 rounded-full -translate-x-1/2 cursor-pointer hover:scale-150 transition-transform ${
+                        isSelected ? 'bg-orange-500 h-3 ring-2 ring-orange-300' : 'bg-violet-500'
+                      }`}
+                      style={{ left: `${kf.scrollPosition * 100}%` }}
+                      title={`${el.name} @ ${(kf.scrollPosition * 100).toFixed(0)}%`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onSelectHTMLKeyframe(el.id, isSelected ? null : kf.id)
+                      }}
+                    />
+                  )
+                }) || []
+              )}
             </>
           )}
-          {mainTab === "text" &&
-            config.textSections.map((section) =>
-              section.modules.flatMap((module) =>
-                (module.keyframes || []).map((kf) => (
-                  <div
-                    key={kf.id}
-                    className="absolute top-0 w-1 h-2 bg-cyan-500 rounded-full -translate-x-1/2"
-                    style={{ left: `${kf.scrollPosition * 100}%` }}
-                    title={`${section.name} - ${module.type} @ ${(kf.scrollPosition * 100).toFixed(0)}%`}
-                  />
-                )),
-              ),
-            )}
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
-          {mainTab === "3d" ? (
-            <>
-              <span className="flex items-center gap-1">
-                <span className="w-2 h-2 bg-blue-500 rounded-full" /> Cam
-              </span>
-              {Object.entries(config.products).map(([key, product], productIndex) => {
-                const colors = ["bg-green-500", "bg-orange-500", "bg-purple-500", "bg-pink-500", "bg-yellow-500", "bg-red-500", "bg-indigo-500", "bg-teal-500"];
-                const colorClass = colors[productIndex % colors.length];
-                // Extract short name (max 12 chars)
-                const shortName = product.name.length > 12 ? product.name.substring(0, 12) + "..." : product.name;
+          <span className="flex items-center gap-1">
+            <span className="w-2 h-2 bg-blue-500 rounded-full" /> Cam
+          </span>
+          {Object.entries(config.products).map(([key, product], productIndex) => {
+            const colors = ["bg-green-500", "bg-orange-500", "bg-purple-500", "bg-pink-500", "bg-yellow-500", "bg-red-500", "bg-indigo-500", "bg-teal-500"];
+            const colorClass = colors[productIndex % colors.length];
+            // Extract short name (max 12 chars)
+            const shortName = product.name.length > 12 ? product.name.substring(0, 12) + "..." : product.name;
 
-                return (
-                  <span key={key} className="flex items-center gap-1">
-                    <span className={`w-2 h-2 ${colorClass} rounded-full`} /> {shortName}
-                  </span>
-                );
-              })}
-            </>
-          ) : (
-            <span className="flex items-center gap-1">
-              <span className="w-2 h-2 bg-cyan-500 rounded-full" /> Text Sections
-            </span>
-          )}
+            return (
+              <span key={key} className="flex items-center gap-1">
+                <span className={`w-2 h-2 ${colorClass} rounded-full`} /> {shortName}
+              </span>
+            );
+          })}
+          {/* HTML Elements legend (Simotion) */}
+          {config.htmlElements?.map((el) => {
+            const shortName = el.name.length > 12 ? el.name.substring(0, 12) + "..." : el.name;
+            return (
+              <span key={el.id} className="flex items-center gap-1">
+                <span className="w-2 h-2 bg-violet-500 rounded-full" /> {shortName}
+              </span>
+            );
+          })}
         </div>
       </div>
 
@@ -2004,7 +1556,122 @@ export function AnimationEditor({
               )
             })}
           </div>
-        ) : mainTab === "3d" ? (
+        ) : mainTab === "html" ? (
+          // Simotion - HTML Elements Panel
+          <div className="p-4 space-y-4">
+            <div className="flex items-center justify-between">
+              <Label className="text-sm font-semibold">Simotion - Éléments HTML</Label>
+              <span className="text-xs text-muted-foreground">
+                {config.htmlElements?.length || 0} élément(s)
+              </span>
+            </div>
+
+            {/* URL Loading Section */}
+            <div className="space-y-3 p-3 bg-card rounded-lg border border-border">
+              <Label className="text-sm">Site cible</Label>
+              <div className="flex gap-2">
+                <Input
+                  type="url"
+                  placeholder="https://example.com"
+                  value={config.settings?.backgroundPageUrl || ''}
+                  onChange={(e) => {
+                    onConfigChange({
+                      ...config,
+                      settings: { ...config.settings, backgroundPageUrl: e.target.value }
+                    })
+                  }}
+                  className="flex-1 h-8 text-sm"
+                />
+                <Button
+                  size="sm"
+                  variant="default"
+                  className="h-8 bg-blue-600 hover:bg-blue-700"
+                  disabled={!config.settings?.backgroundPageUrl}
+                >
+                  Charger
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Entrez l'URL du site que vous souhaitez animer
+              </p>
+              {config.settings?.backgroundPageUrl && (
+                <div className="flex items-center gap-2 p-2 bg-green-900/20 border border-green-800 rounded-md">
+                  <div className="w-2 h-2 bg-green-500 rounded-full" />
+                  <span className="text-xs text-green-400">Site chargé</span>
+                </div>
+              )}
+            </div>
+
+            {/* Scanner Mode Toggle */}
+            <div className="flex items-center justify-between p-3 bg-card rounded-lg border border-border">
+              <div className="space-y-1">
+                <Label className="text-sm">Mode Scanner</Label>
+                <p className="text-xs text-muted-foreground">
+                  {simotionEnabled
+                    ? "Cliquez sur un élément pour l'ajouter"
+                    : "Activez pour sélectionner des éléments"}
+                </p>
+              </div>
+              <Button
+                variant={simotionEnabled ? "default" : "outline"}
+                size="sm"
+                className={simotionEnabled ? "bg-violet-600 hover:bg-violet-700" : ""}
+                onClick={() => onSimotionEnabledChange?.(!simotionEnabled)}
+              >
+                {simotionEnabled ? "Actif" : "Inactif"}
+              </Button>
+            </div>
+
+            <div className="bg-muted rounded-lg p-3 text-xs text-muted-foreground space-y-1">
+              <p>Les éléments ajoutés apparaissent dans la timeline avec une couleur <span className="text-violet-400">violette</span>.</p>
+            </div>
+
+            {/* List of configured HTML elements */}
+            {config.htmlElements?.length > 0 ? (
+              <div className="space-y-2">
+                <Label className="text-xs text-muted-foreground">Éléments configurés</Label>
+                {config.htmlElements.map((element) => (
+                  <div
+                    key={element.id}
+                    className="flex items-center justify-between p-2 bg-white rounded-lg border border-border shadow-sm"
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-violet-500 rounded-full" />
+                      <span className="text-sm text-foreground">{element.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        ({element.keyframes.length} keyframe{element.keyframes.length > 1 ? 's' : ''})
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6"
+                        onClick={() => toggleHTMLElementVisibility(element.id)}
+                      >
+                        {element.visible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3 text-muted-foreground" />}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 text-red-400 hover:text-red-300"
+                        onClick={() => removeHTMLElement(element.id)}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8 text-muted-foreground text-sm">
+                Aucun élément HTML configuré.
+                <br />
+                <span className="text-xs">Activez le mode scanner pour commencer.</span>
+              </div>
+            )}
+          </div>
+        ) : mainTab === "3d" && (
           // 3D Scene Editor
           <Tabs defaultValue="camera" className="w-full">
             <TabsList className="w-full justify-start px-4 pt-2 flex-wrap h-auto gap-1">
@@ -2166,39 +1833,6 @@ export function AnimationEditor({
               </TabsContent>
             ))}
           </Tabs>
-        ) : (
-          // Text Sections Editor
-          <div className="p-4 space-y-4">
-            <div className="flex items-center justify-between">
-              <Label className="text-sm">Text Sections</Label>
-              <Button variant="outline" size="sm" onClick={addTextSection}>
-                + Add Section
-              </Button>
-            </div>
-            <div className="space-y-3">
-              {config.textSections.map((section, i) => (
-                <div key={section.id} className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant={textGrabMode === section.id ? "default" : "outline"}
-                      size="sm"
-                      className="h-7 text-xs flex-1"
-                      onClick={() => toggleTextGrab(section.id)}
-                    >
-                      <Hand className="w-3 h-3 mr-1" />
-                      {textGrabMode === section.id ? "Grabbing..." : "Grab"}
-                    </Button>
-                  </div>
-                  <TextSectionEditor
-                    section={section}
-                    onUpdate={(s) => updateTextSection(i, s)}
-                    onDelete={() => deleteTextSection(i)}
-                    onDuplicate={() => duplicateTextSection(i)}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
         )}
       </div>
 
@@ -2247,6 +1881,15 @@ export function AnimationEditor({
         </div>
         <Button variant="ghost" size="sm" className="w-full text-destructive" onClick={resetConfig}>
           <RotateCcw className="w-3 h-3 mr-2" /> Reset to Default
+        </Button>
+
+        {/* Production Build Button */}
+        <Button
+          size="sm"
+          className="w-full bg-gradient-to-r from-violet-600 to-pink-600 hover:from-violet-700 hover:to-pink-700 text-white"
+          onClick={handleProductionBuild}
+        >
+          <Download className="w-3 h-3 mr-2" /> Production Build
         </Button>
       </div>
     </div>
