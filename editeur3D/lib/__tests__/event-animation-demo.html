@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event Animation Demo - Animation System V2</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      color: white;
+      text-align: center;
+      margin-bottom: 40px;
+      font-size: 2.5rem;
+    }
+
+    .demo-section {
+      background: white;
+      border-radius: 12px;
+      padding: 30px;
+      margin-bottom: 30px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .demo-section h2 {
+      color: #667eea;
+      margin-bottom: 20px;
+      font-size: 1.5rem;
+    }
+
+    .demo-section p {
+      color: #666;
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+
+    /* Click Demo */
+    .click-button {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      font-size: 1.1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.1s;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .click-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+    }
+
+    /* Hover Demo */
+    .hover-card {
+      background: linear-gradient(135deg, #f093fb, #f5576c);
+      color: white;
+      padding: 40px;
+      border-radius: 12px;
+      text-align: center;
+      font-size: 1.2rem;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    /* Timeline Demo */
+    .timeline-box {
+      width: 60px;
+      height: 60px;
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      border-radius: 8px;
+      margin: 20px auto;
+    }
+
+    /* Console */
+    .console {
+      background: #1a1a1a;
+      color: #00ff00;
+      padding: 20px;
+      border-radius: 8px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9rem;
+      max-height: 300px;
+      overflow-y: auto;
+      margin-top: 20px;
+    }
+
+    .console-line {
+      margin-bottom: 5px;
+    }
+
+    .console-line.event {
+      color: #ffd700;
+    }
+
+    .console-line.progress {
+      color: #00bfff;
+    }
+
+    .console-line.complete {
+      color: #00ff00;
+    }
+
+    code {
+      background: #f5f5f5;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+      color: #e83e8c;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 20px;
+      padding: 20px;
+      background: #f8f9fa;
+      border-radius: 8px;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #667eea;
+    }
+
+    .stat-label {
+      color: #666;
+      font-size: 0.9rem;
+      margin-top: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎬 Event Animation Demo</h1>
+
+    <!-- Click Animation -->
+    <div class="demo-section">
+      <h2>1. Click Animation</h2>
+      <p>Click the button below to trigger a scale animation with bounce easing.</p>
+      <button class="click-button" id="clickButton">Click Me!</button>
+    </div>
+
+    <!-- Hover Animation -->
+    <div class="demo-section">
+      <h2>2. Hover Animation</h2>
+      <p>Hover over the card to trigger a rotation and scale animation.</p>
+      <div class="hover-card" id="hoverCard">Hover Over Me</div>
+    </div>
+
+    <!-- Timeline Animation -->
+    <div class="demo-section">
+      <h2>3. Timeline Auto-Play Animation</h2>
+      <p>This animation starts automatically with a 1-second delay and loops infinitely.</p>
+      <div class="timeline-box" id="timelineBox"></div>
+    </div>
+
+    <!-- Stats -->
+    <div class="demo-section">
+      <h2>Animation Statistics</h2>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-value" id="clickCount">0</div>
+          <div class="stat-label">Click Animations</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="hoverCount">0</div>
+          <div class="stat-label">Hover Animations</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="loopCount">0</div>
+          <div class="stat-label">Timeline Loops</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Console -->
+    <div class="demo-section">
+      <h2>Animation Console</h2>
+      <div class="console" id="console">
+        <div class="console-line">Ready to animate! Try clicking, hovering, or watch the auto-play animation...</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    // Mock AnimationEngine for demo purposes
+    // In production, this would import from the actual engine
+
+    let clickCount = 0
+    let hoverCount = 0
+    let loopCount = 0
+
+    const consoleEl = document.getElementById('console')
+
+    function log(message, type = 'info') {
+      const line = document.createElement('div')
+      line.className = `console-line ${type}`
+      line.textContent = `[${new Date().toLocaleTimeString()}] ${message}`
+      consoleEl.appendChild(line)
+      consoleEl.scrollTop = consoleEl.scrollHeight
+    }
+
+    function updateStats() {
+      document.getElementById('clickCount').textContent = clickCount
+      document.getElementById('hoverCount').textContent = hoverCount
+      document.getElementById('loopCount').textContent = loopCount
+    }
+
+    // Simulated animation function
+    function animateElement(element, animation) {
+      const { duration, keyframes, easing, name } = animation
+      const startTime = performance.now()
+
+      function update() {
+        const elapsed = performance.now() - startTime
+        const progress = Math.min(elapsed / duration, 1)
+
+        // Apply easing (simplified bounce)
+        let easedProgress = progress
+        if (easing === 'bounce') {
+          const n1 = 7.5625
+          const d1 = 2.75
+          let t = progress
+          if (t < 1 / d1) {
+            easedProgress = n1 * t * t
+          } else if (t < 2 / d1) {
+            easedProgress = n1 * (t -= 1.5 / d1) * t + 0.75
+          } else if (t < 2.5 / d1) {
+            easedProgress = n1 * (t -= 2.25 / d1) * t + 0.9375
+          } else {
+            easedProgress = n1 * (t -= 2.625 / d1) * t + 0.984375
+          }
+        }
+
+        // Interpolate between keyframes
+        const kf1 = keyframes[0]
+        const kf2 = keyframes[keyframes.length - 1]
+
+        if (kf1.scale !== undefined && kf2.scale !== undefined) {
+          const scale = kf1.scale + (kf2.scale - kf1.scale) * easedProgress
+          element.style.transform = `scale(${scale})`
+        }
+
+        if (kf1.rotation !== undefined && kf2.rotation !== undefined) {
+          const rotation = kf1.rotation + (kf2.rotation - kf1.rotation) * easedProgress
+          const scale = kf1.scale + (kf2.scale - kf1.scale) * easedProgress
+          element.style.transform = `rotate(${rotation}deg) scale(${scale})`
+        }
+
+        if (kf1.translateY !== undefined && kf2.translateY !== undefined) {
+          const translateY = kf1.translateY + (kf2.translateY - kf1.translateY) * easedProgress
+          element.style.transform = `translateY(${translateY}px)`
+        }
+
+        if (progress < 1) {
+          requestAnimationFrame(update)
+        } else {
+          log(`Animation "${name}" completed`, 'complete')
+          if (animation.onComplete) {
+            animation.onComplete()
+          }
+        }
+      }
+
+      requestAnimationFrame(update)
+    }
+
+    // Click Animation
+    document.getElementById('clickButton').addEventListener('click', () => {
+      clickCount++
+      updateStats()
+      log('Click event triggered - Starting scale animation', 'event')
+
+      animateElement(document.getElementById('clickButton'), {
+        name: 'Button Click Scale',
+        duration: 600,
+        easing: 'bounce',
+        keyframes: [
+          { scale: 1 },
+          { scale: 0.9 },
+          { scale: 1.1 },
+          { scale: 1 }
+        ]
+      })
+    })
+
+    // Hover Animation
+    const hoverCard = document.getElementById('hoverCard')
+    let isHovering = false
+
+    hoverCard.addEventListener('mouseenter', () => {
+      if (isHovering) return
+      isHovering = true
+      hoverCount++
+      updateStats()
+      log('Hover enter - Starting rotation animation', 'event')
+
+      animateElement(hoverCard, {
+        name: 'Card Hover',
+        duration: 500,
+        easing: 'easeOut',
+        keyframes: [
+          { rotation: 0, scale: 1 },
+          { rotation: 5, scale: 1.05 }
+        ],
+        onComplete: () => {
+          isHovering = false
+        }
+      })
+    })
+
+    hoverCard.addEventListener('mouseleave', () => {
+      log('Hover leave - Returning to normal', 'event')
+      animateElement(hoverCard, {
+        name: 'Card Hover Out',
+        duration: 300,
+        easing: 'easeOut',
+        keyframes: [
+          { rotation: 5, scale: 1.05 },
+          { rotation: 0, scale: 1 }
+        ]
+      })
+    })
+
+    // Timeline Auto-Play Animation (loop)
+    function startTimelineAnimation() {
+      setTimeout(() => {
+        log('Timeline animation auto-started', 'event')
+
+        function loop() {
+          loopCount++
+          updateStats()
+          log(`Timeline loop ${loopCount} started`, 'progress')
+
+          animateElement(document.getElementById('timelineBox'), {
+            name: 'Timeline Bounce',
+            duration: 2000,
+            easing: 'linear',
+            keyframes: [
+              { translateY: 0 },
+              { translateY: -40 },
+              { translateY: 0 }
+            ],
+            onComplete: loop
+          })
+        }
+
+        loop()
+      }, 1000) // 1s delay
+    }
+
+    // Start demo
+    log('Animation engine initialized', 'info')
+    log('3 animations registered (click, hover, timeline)', 'info')
+    log('Starting timeline auto-play in 1s...', 'info')
+    startTimelineAnimation()
+  </script>
+</body>
+</html>

@@ -29,6 +29,9 @@ import {
   calculateInterpolationFactor,
 } from "./interpolation"
 
+import { EventTriggerManager } from "./triggers/event-trigger"
+import { TimelineTriggerManager } from "./triggers/timeline-trigger"
+
 // ============================================================================
 // Animation Engine
 // ============================================================================
@@ -37,9 +40,12 @@ export class AnimationEngine {
   private config: AnimationConfigV2 | null = null
   private animations: Animation[] = []
   private activeAnimations: Map<string, AnimationState> = new Map()
-  private eventListeners: Map<string, EventListenerCleanup> = new Map()
   private rafId: number | null = null
   private scrollProgress: number = 0
+
+  // Trigger managers
+  private eventTriggerManager = new EventTriggerManager()
+  private timelineTriggerManager = new TimelineTriggerManager()
 
   // Callbacks for applying animation values
   private callbacks: EngineCallbacks = {
@@ -126,63 +132,32 @@ export class AnimationEngine {
   private setupEventTrigger(animation: Animation) {
     const trigger = animation.trigger as EventTrigger
 
-    // For click, hover, etc. on HTML elements
-    if (trigger.selector) {
-      const elements = document.querySelectorAll(trigger.selector)
-
-      elements.forEach((element) => {
-        const handler = (event: Event) => {
-          if (trigger.preventDefault) {
-            event.preventDefault()
-          }
-          this.playAnimation(animation)
-        }
-
-        const eventType = trigger.eventType === "custom" && trigger.customEventName
-          ? trigger.customEventName
-          : trigger.eventType
-
-        element.addEventListener(eventType, handler)
-
-        // Store cleanup function
-        const cleanupKey = `${animation.id}-${eventType}`
-        this.eventListeners.set(cleanupKey, {
-          element,
-          eventType,
-          handler,
-        })
-      })
-
-      console.log("[AnimationEngine] Setup event trigger:", animation.name, trigger.eventType)
-    }
-
-    // For load events
-    if (trigger.eventType === "load" && !trigger.selector) {
-      window.addEventListener("load", () => {
-        this.playAnimation(animation)
-      })
-    }
+    this.eventTriggerManager.setup({
+      animation,
+      trigger,
+      onPlay: (animationId) => {
+        // Calculate duration from animation keyframes or default to 1000ms
+        const duration = this.calculateAnimationDuration(animation)
+        this.playAnimation(animation, false, duration)
+      },
+    })
   }
 
   private setupTimelineTrigger(animation: Animation) {
     const trigger = animation.trigger as TimelineTrigger
 
-    if (trigger.autoPlay) {
-      // Auto-play after startTime delay
-      setTimeout(() => {
-        this.playAnimation(animation, trigger.loop)
-      }, trigger.startTime)
-
-      console.log("[AnimationEngine] Setup timeline trigger:", animation.name)
-    }
+    this.timelineTriggerManager.setup({
+      animation,
+      trigger,
+      onPlay: (animationId, loop) => {
+        this.playAnimation(animation, loop, trigger.duration)
+      },
+    })
   }
 
   private cleanupAllTriggers() {
-    // Remove all event listeners
-    this.eventListeners.forEach((cleanup) => {
-      cleanup.element.removeEventListener(cleanup.eventType, cleanup.handler)
-    })
-    this.eventListeners.clear()
+    this.eventTriggerManager.cleanupAll()
+    this.timelineTriggerManager.cleanupAll()
   }
 
   // ==========================================================================
@@ -192,18 +167,34 @@ export class AnimationEngine {
   /**
    * Play an animation (for event/timeline based)
    */
-  private playAnimation(animation: Animation, loop: boolean = false) {
+  private playAnimation(animation: Animation, loop: boolean = false, duration: number = 1000) {
     const state: AnimationState = {
       animation,
       startTime: performance.now(),
       currentProgress: 0,
+      duration,
       loop,
       loopCount: 0,
     }
 
     this.activeAnimations.set(animation.id, state)
 
-    console.log("[AnimationEngine] Playing animation:", animation.name)
+    console.log("[AnimationEngine] Playing animation:", animation.name, `(duration: ${duration}ms, loop: ${loop})`)
+  }
+
+  /**
+   * Calculate animation duration from keyframes or use default
+   */
+  private calculateAnimationDuration(animation: Animation): number {
+    // Default duration for event-based animations
+    const DEFAULT_DURATION = 1000
+
+    if (animation.trigger.type === "timeline") {
+      return (animation.trigger as TimelineTrigger).duration
+    }
+
+    // For event-based, estimate from keyframe count (250ms per keyframe)
+    return animation.keyframes.length * 250
   }
 
   /**
@@ -242,27 +233,26 @@ export class AnimationEngine {
     this.activeAnimations.forEach((state, animId) => {
       const elapsed = now - state.startTime
       const animation = state.animation
-      const trigger = animation.trigger as TimelineTrigger
 
-      if (trigger.type === "timeline") {
-        let progress = elapsed / trigger.duration
+      // Calculate progress based on duration
+      let progress = Math.min(elapsed / state.duration, 1)
 
-        if (progress >= 1) {
-          if (state.loop) {
-            // Loop animation
-            state.startTime = now
-            state.loopCount++
-            progress = 0
-          } else {
-            // Animation complete
-            progress = 1
-            this.activeAnimations.delete(animId)
-          }
+      if (progress >= 1) {
+        if (state.loop) {
+          // Loop animation - restart
+          state.startTime = now
+          state.loopCount++
+          progress = 0
+        } else {
+          // Animation complete - apply final state and remove
+          this.applyAnimationAtProgress(animation, 1)
+          this.activeAnimations.delete(animId)
+          return
         }
-
-        state.currentProgress = progress
-        this.applyAnimationAtProgress(animation, progress)
       }
+
+      state.currentProgress = progress
+      this.applyAnimationAtProgress(animation, progress)
     })
   }
 
@@ -493,14 +483,9 @@ interface AnimationState {
   animation: Animation
   startTime: number
   currentProgress: number
+  duration: number
   loop: boolean
   loopCount: number
-}
-
-interface EventListenerCleanup {
-  element: Element
-  eventType: string
-  handler: EventListener
 }
 
 export interface EngineCallbacks {
