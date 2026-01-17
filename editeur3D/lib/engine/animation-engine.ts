@@ -31,6 +31,7 @@ import {
 
 import { EventTriggerManager } from "./triggers/event-trigger"
 import { TimelineTriggerManager } from "./triggers/timeline-trigger"
+import { ConditionEvaluator } from "./conditions/condition-evaluator"
 
 // ============================================================================
 // Animation Engine
@@ -46,6 +47,7 @@ export class AnimationEngine {
   // Trigger managers
   private eventTriggerManager = new EventTriggerManager()
   private timelineTriggerManager = new TimelineTriggerManager()
+  private conditionEvaluator = new ConditionEvaluator()
 
   // Callbacks for applying animation values
   private callbacks: EngineCallbacks = {
@@ -87,6 +89,7 @@ export class AnimationEngine {
   stop() {
     this.cleanupAllTriggers()
     this.stopAnimationLoop()
+    this.conditionEvaluator.dispose()
 
     console.log("[AnimationEngine] Stopped")
   }
@@ -396,82 +399,28 @@ export class AnimationEngine {
    * Evaluate all conditions for an animation
    */
   private evaluateConditions(conditions?: Condition[]): boolean {
-    if (!conditions || conditions.length === 0) {
-      return true
-    }
-
-    return conditions.every((condition) => this.evaluateCondition(condition))
+    return this.conditionEvaluator.evaluateAll(conditions)
   }
 
   /**
-   * Evaluate a single condition
+   * Observe element visibility (for element_visible conditions)
    */
-  private evaluateCondition(condition: Condition): boolean {
-    switch (condition.type) {
-      case "viewport":
-        return this.evaluateViewportCondition(condition)
-
-      case "scroll_direction":
-        return this.evaluateScrollDirectionCondition(condition)
-
-      case "element_visible":
-        return this.evaluateElementVisibleCondition(condition)
-
-      case "custom":
-        return this.evaluateCustomCondition(condition)
-
-      default:
-        return true
-    }
+  observeElement(selector: string): void {
+    this.conditionEvaluator.observeElement(selector)
   }
 
-  private evaluateViewportCondition(condition: Condition & { type: "viewport" }): boolean {
-    const width = window.innerWidth
-    const height = window.innerHeight
-
-    if (condition.minWidth && width < condition.minWidth) return false
-    if (condition.maxWidth && width > condition.maxWidth) return false
-    if (condition.minHeight && height < condition.minHeight) return false
-    if (condition.maxHeight && height > condition.maxHeight) return false
-
-    return true
+  /**
+   * Stop observing element visibility
+   */
+  unobserveElement(selector: string): void {
+    this.conditionEvaluator.unobserveElement(selector)
   }
 
-  private evaluateScrollDirectionCondition(
-    condition: Condition & { type: "scroll_direction" }
-  ): boolean {
-    // TODO: Track scroll direction
-    // For now, always return true
-    return true
-  }
-
-  private evaluateElementVisibleCondition(
-    condition: Condition & { type: "element_visible" }
-  ): boolean {
-    const element = document.querySelector(condition.elementSelector)
-    if (!element) return false
-
-    const rect = element.getBoundingClientRect()
-    const threshold = condition.visibilityThreshold ?? 0.5
-
-    const viewportHeight = window.innerHeight
-    const elementHeight = rect.height
-
-    const visibleHeight = Math.min(rect.bottom, viewportHeight) - Math.max(rect.top, 0)
-    const visibleRatio = visibleHeight / elementHeight
-
-    return visibleRatio >= threshold
-  }
-
-  private evaluateCustomCondition(condition: Condition & { type: "custom" }): boolean {
-    try {
-      // Evaluate custom JavaScript function
-      const fn = new Function("return " + condition.conditionFunction)
-      return fn()
-    } catch (error) {
-      console.error("[AnimationEngine] Custom condition error:", error)
-      return false
-    }
+  /**
+   * Get current scroll direction
+   */
+  getScrollDirection(): "up" | "down" | "none" {
+    return this.conditionEvaluator.getScrollDirection()
   }
 }
 

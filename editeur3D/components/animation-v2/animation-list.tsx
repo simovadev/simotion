@@ -12,6 +12,7 @@ import { Separator } from "../ui/separator"
 import { Plus, Trash2, Copy, Eye, EyeOff, ChevronDown, ChevronRight } from "lucide-react"
 import { TriggerEditor } from "./trigger-editor"
 import { TargetEditor } from "./target-editor"
+import { ConditionEditor } from "./condition-editor"
 
 interface AnimationListProps {
   config: AnimationConfigV2
@@ -297,6 +298,17 @@ export function AnimationList({
                   availableProducts={availableProducts}
                   availableLights={availableLights}
                   onChange={(targets) => updateAnimation(selectedAnimation.id, { targets })}
+                />
+              </div>
+
+              <Separator />
+
+              {/* Conditions */}
+              <div className="space-y-4">
+                <h4 className="font-semibold">Conditions</h4>
+                <ConditionEditor
+                  conditions={selectedAnimation.conditions || []}
+                  onChange={(conditions) => updateAnimation(selectedAnimation.id, { conditions })}
                 />
               </div>
 
