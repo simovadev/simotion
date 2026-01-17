@@ -13,7 +13,7 @@
 
     // Configuration
     const CONFIG = {
-        editorUrl: 'http://localhost:3000',  // URL de l'éditeur Next.js (page principale)
+        editorUrl: 'http://localhost:8000/editeur',  // URL de l'éditeur (build statique dans Laravel)
         apiUrl: '/api/simotion',  // URL relative pour l'API
         version: '2.0.0'
     };
