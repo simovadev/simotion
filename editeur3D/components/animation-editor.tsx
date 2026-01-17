@@ -32,6 +32,27 @@ import {
 } from "lucide-react"
 import { SettingsPanel } from "./settings-panel"
 
+// ============================================
+// ANIMATION TRIGGER MODES
+// ============================================
+
+export type AnimationTriggerMode =
+  | "scroll"      // Triggered by scroll position (default)
+  | "time"        // Triggered by elapsed time
+  | "hover"       // Triggered by mouse hover
+  | "click"       // Triggered by click
+  | "viewport"    // Triggered when element enters viewport
+  | "loop"        // Continuous loop animation
+
+export const TRIGGER_MODE_LABELS: Record<AnimationTriggerMode, string> = {
+  scroll: "Scroll",
+  time: "Temps (Timeline)",
+  hover: "Survol (Hover)",
+  click: "Clic (Click)",
+  viewport: "Apparition (Viewport)",
+  loop: "Boucle (Loop)"
+}
+
 export interface CameraKeyframe {
   id: string
   scrollPosition: number
@@ -74,6 +95,9 @@ export interface ProjectSettings {
   loadedHtmlFile?: string // Name of loaded HTML file (for display)
   loadedHtmlContent?: string // Body content of loaded HTML file
   loadedHtmlStyles?: string // Extracted styles from loaded HTML file
+  animationTriggerMode?: AnimationTriggerMode // Default trigger mode for animations (scroll by default)
+  animationDuration?: number // Duration in seconds for time-based animations (10s by default)
+  animationLoop?: boolean // Whether to loop time-based animations (false by default)
 }
 
 
@@ -104,7 +128,7 @@ export interface LightConfig {
 
 export interface HTMLElementKeyframe {
   id: string
-  scrollPosition: number     // 0-1 normalized
+  progress: number           // 0-1 normalized (works for any trigger type)
   positionX: number          // percentage (0-100)
   positionY: number          // percentage (0-100)
   width: number | 'auto'     // pixels or auto
@@ -114,6 +138,17 @@ export interface HTMLElementKeyframe {
   rotation2D: number         // degrees
   transformOrigin: string    // e.g. "center center"
   zIndex: number             // z-index (< 10 = derrière 3D, > 10 = devant 3D)
+}
+
+export interface HTMLElementAnimation {
+  id: string
+  name: string                    // Display name (e.g., "Load Animation", "Scroll Fade")
+  trigger: AnimationTriggerMode   // scroll, time, hover, click, viewport, loop
+  duration?: number               // Duration in seconds (for time/loop modes, default 10s)
+  delay?: number                  // Delay before starting (in seconds, default 0s)
+  easing?: string                 // Easing function (e.g., "ease-in-out")
+  loop?: boolean                  // Whether to loop (for time mode, default false)
+  keyframes: HTMLElementKeyframe[]
 }
 
 export interface HTMLElementConfig {
@@ -129,7 +164,7 @@ export interface HTMLElementConfig {
   }
   visible: boolean
   inFrontOf3D: boolean       // If true, element is cloned and rendered in front of 3D scene
-  keyframes: HTMLElementKeyframe[]
+  animations: HTMLElementAnimation[]  // Multiple animations with different triggers
 }
 
 export interface ScannedElement {
@@ -164,6 +199,9 @@ export const defaultConfig: AnimationConfig = {
     projectDescription: "Interactive 3D scroll animation with dynamic models",
     useEnvironmentLighting: true, // Environment lighting activé par défaut
     showGround: false, // Sol désactivé par défaut
+    animationTriggerMode: "scroll", // Par défaut: déclenchement au scroll
+    animationDuration: 10, // 10 secondes pour les animations temporelles
+    animationLoop: false, // Pas de boucle par défaut
   },
   camera: {
     keyframes: [], // Pas de keyframes par défaut
@@ -1673,6 +1711,7 @@ ${injectedHtml}
           </div>
         ) : mainTab === "3d" && (
           // 3D Scene Editor
+          <div suppressHydrationWarning>
           <Tabs defaultValue="camera" className="w-full">
             <TabsList className="w-full justify-start px-4 pt-2 flex-wrap h-auto gap-1">
               <TabsTrigger value="camera" className="text-xs">
@@ -1833,6 +1872,7 @@ ${injectedHtml}
               </TabsContent>
             ))}
           </Tabs>
+          </div>
         )}
       </div>
 

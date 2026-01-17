@@ -872,6 +872,8 @@ function Scene({
 export function ScrollExperience() {
   const containerRef = useRef<HTMLDivElement>(null)
   const [scrollProgress, setScrollProgress] = useState(0)
+  const [timeProgress, setTimeProgress] = useState(0) // For time-based animations
+  const [animationProgress, setAnimationProgress] = useState(0) // Unified progress (scroll or time)
   const [animationConfig, setAnimationConfig] = useState<AnimationConfig>(() => {
     // Ensure all lights have keyframes on initial load
     const config = { ...defaultConfig }
@@ -987,6 +989,54 @@ export function ScrollExperience() {
 
     return () => clearTimeout(timeout)
   }, [])
+
+  // Animation trigger system - Manage different animation modes
+  useEffect(() => {
+    const triggerMode = animationConfig.settings?.animationTriggerMode || 'scroll'
+    const duration = animationConfig.settings?.animationDuration || 10 // seconds
+    const loop = animationConfig.settings?.animationLoop || false
+
+    if (triggerMode === 'scroll') {
+      // Scroll mode: use scroll position
+      setAnimationProgress(scrollProgress)
+    } else if (triggerMode === 'time' || triggerMode === 'loop') {
+      // Time-based mode: animate based on elapsed time
+      let startTime = Date.now()
+      let animationId: number
+
+      const animate = () => {
+        const elapsed = (Date.now() - startTime) / 1000 // seconds
+        let progress = Math.min(elapsed / duration, 1)
+
+        if (triggerMode === 'loop' || (triggerMode === 'time' && loop)) {
+          // Loop mode: restart when reaching the end
+          progress = (elapsed % duration) / duration
+        }
+
+        setTimeProgress(progress)
+        setAnimationProgress(progress)
+
+        // Continue animation if not at the end or if looping
+        if (progress < 1 || triggerMode === 'loop' || loop) {
+          animationId = requestAnimationFrame(animate)
+        }
+      }
+
+      animationId = requestAnimationFrame(animate)
+
+      return () => {
+        if (animationId) {
+          cancelAnimationFrame(animationId)
+        }
+      }
+    }
+    // TODO: Implement hover, click, viewport modes
+  }, [
+    scrollProgress,
+    animationConfig.settings?.animationTriggerMode,
+    animationConfig.settings?.animationDuration,
+    animationConfig.settings?.animationLoop
+  ])
 
   // Sync both iframes scroll with editor scroll
   useEffect(() => {
@@ -1946,7 +1996,7 @@ export function ScrollExperience() {
       {/* Simotion - HTML Element Renderer (anime dans les 2 iframes) */}
       <HTMLElementRenderer
         elements={animationConfig.htmlElements || []}
-        scrollProgress={scrollProgress}
+        scrollProgress={animationProgress}
         enabled={true}
         iframeRef={iframeRef}
         iframeFrontRef={iframeFrontRef}
@@ -2133,7 +2183,7 @@ export function ScrollExperience() {
           {/* Transparent background when preview is active, otherwise light gray */}
           {!previewUrl && !injectedHtml && <color attach="background" args={["#fafafa"]} />}
           <Scene
-            scrollProgress={scrollProgress}
+            scrollProgress={animationProgress}
             animationConfig={animationConfig}
             grabMode={grabMode}
             onPositionChange={handleGrabPositionChange}

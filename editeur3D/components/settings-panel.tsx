@@ -17,7 +17,15 @@ import {
   Rocket,
   Code
 } from "lucide-react"
-import type { AnimationConfig, Model3DConfig } from "./animation-editor"
+import type { AnimationConfig, Model3DConfig, AnimationTriggerMode } from "./animation-editor"
+import { TRIGGER_MODE_LABELS } from "./animation-editor"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { ModelDropzone } from "./model-dropzone"
 import { CachedModel } from "@/lib/model-cache"
 
@@ -344,6 +352,77 @@ export function SettingsPanel({ config, onConfigChange, simotionEnabled = false,
                   rows={2}
                 />
               </div>
+            </div>
+          </Card>
+
+          <Card className="p-4">
+            <h3 className="font-semibold mb-4">Déclenchement des animations</h3>
+
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="animationTriggerMode">Mode de déclenchement</Label>
+                <p className="text-xs text-muted-foreground mb-2">
+                  Comment les animations doivent être déclenchées
+                </p>
+                <Select
+                  value={config.settings?.animationTriggerMode || "scroll"}
+                  onValueChange={(value) => onConfigChange({
+                    ...config,
+                    settings: { ...config.settings, animationTriggerMode: value as AnimationTriggerMode }
+                  })}
+                >
+                  <SelectTrigger id="animationTriggerMode">
+                    <SelectValue placeholder="Sélectionner un mode" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(TRIGGER_MODE_LABELS).map(([mode, label]) => (
+                      <SelectItem key={mode} value={mode}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {(config.settings?.animationTriggerMode === "time" || config.settings?.animationTriggerMode === "loop") && (
+                <>
+                  <div>
+                    <Label htmlFor="animationDuration">Durée (secondes)</Label>
+                    <p className="text-xs text-muted-foreground mb-2">
+                      Durée totale de l'animation temporelle
+                    </p>
+                    <Input
+                      id="animationDuration"
+                      type="number"
+                      min="1"
+                      max="60"
+                      step="0.5"
+                      value={config.settings?.animationDuration || 10}
+                      onChange={(e) => onConfigChange({
+                        ...config,
+                        settings: { ...config.settings, animationDuration: parseFloat(e.target.value) }
+                      })}
+                    />
+                  </div>
+
+                  {config.settings?.animationTriggerMode === "time" && (
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label htmlFor="animationLoop">Boucle automatique</Label>
+                        <p className="text-xs text-muted-foreground">Rejouer l'animation en boucle</p>
+                      </div>
+                      <Switch
+                        id="animationLoop"
+                        checked={config.settings?.animationLoop ?? false}
+                        onCheckedChange={(checked) => onConfigChange({
+                          ...config,
+                          settings: { ...config.settings, animationLoop: checked }
+                        })}
+                      />
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           </Card>
 
