@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Widget Simotion</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1e3a8a 0%, #7c3aed 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            padding: 20px;
+        }
+
+        .container {
+            text-align: center;
+            max-width: 800px;
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        p {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            opacity: 0.9;
+        }
+
+        .info {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 2rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .info h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .info code {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Test Widget Simotion</h1>
+        <p>Cette page teste le système de widget d'animation 3D.</p>
+        <p>Cliquez sur le bouton flottant en bas à droite pour ouvrir l'éditeur.</p>
+
+        <div class="info">
+            <h2>Instructions</h2>
+            <p>Le widget devrait charger automatiquement et afficher un bouton "Éditer les Animations" en bas à droite.</p>
+            <p style="margin-top: 1rem;">Project ID: <code>demo-test</code></p>
+        </div>
+    </div>
+
+    <!-- Widget Simotion -->
+    <script src="http://localhost:8000/widget/simotion-widget.js" data-project-id="demo-test"></script>
+</body>
+</html>

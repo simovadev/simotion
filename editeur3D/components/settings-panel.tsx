@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -9,23 +9,17 @@ import { Card } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Switch } from "@/components/ui/switch"
 import {
-  Plus,
-  Trash2,
-  RefreshCw,
   Download,
   Upload,
   Settings as SettingsIcon,
-  FolderOpen,
-  FileCode,
-  X,
-  Globe,
   Copy,
   Check,
-  ExternalLink,
   Rocket,
   Code
 } from "lucide-react"
 import type { AnimationConfig, Model3DConfig } from "./animation-editor"
+import { ModelDropzone } from "./model-dropzone"
+import { CachedModel } from "@/lib/model-cache"
 
 interface SettingsPanelProps {
   config: AnimationConfig
@@ -35,15 +29,10 @@ interface SettingsPanelProps {
 }
 
 export function SettingsPanel({ config, onConfigChange, simotionEnabled = false, onSimotionEnabledChange }: SettingsPanelProps) {
-  const [modelsPath, setModelsPath] = useState(config.settings.modelsPath)
   const [projectName, setProjectName] = useState(config.settings.projectName)
   const [projectDescription, setProjectDescription] = useState(config.settings.projectDescription)
-  const [isScanning, setIsScanning] = useState(false)
 
-  // New model form
-  const [newModelName, setNewModelName] = useState("")
-  const [newModelUrl, setNewModelUrl] = useState("")
-
+  
   // Target URL for Simotion embed
   const [targetUrl, setTargetUrl] = useState(config.settings?.backgroundPageUrl || '')
   const [isLoadingPreview, setIsLoadingPreview] = useState(false)
@@ -54,120 +43,8 @@ export function SettingsPanel({ config, onConfigChange, simotionEnabled = false,
   const [embedCode, setEmbedCode] = useState<string | null>(null)
   const [copiedEmbed, setCopiedEmbed] = useState(false)
 
-  // Auto-scan models on mount if no models are configured
-  useEffect(() => {
-    if (config.settings.availableModels.length === 0) {
-      console.log("[SettingsPanel] No models found, auto-scanning...")
-      handleScanModels()
-    }
-  }, []) // Run once on mount
-
-  const handleScanModels = async () => {
-    setIsScanning(true)
-    try {
-      // Call Laravel API to scan models
-      // Remove /editeur prefix from path as Laravel serves from root
-      const cleanPath = modelsPath.replace(/^\/editeur/, '')
-      const response = await fetch(`/api/scan-models?path=${encodeURIComponent(cleanPath)}`)
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
-      }
-
-      const models = await response.json()
-
-      // Auto-add all scanned models as products if no products exist yet
-      const newProducts = { ...config.products };
-      let addedCount = 0;
-
-      if (Object.keys(newProducts).length === 0) {
-        // No products exist, add all scanned models
-        models.forEach((model: Model3DConfig, index: number) => {
-          const productId = `product-${model.id}`;
-          if (!newProducts[productId]) {
-            // Position objects in front of camera (camera is at [0, 8, 55])
-            // Spread them horizontally with spacing
-            const spacing = 8; // Space between objects
-            const xPosition = (index - (models.length - 1) / 2) * spacing;
-
-            newProducts[productId] = {
-              name: model.name,
-              modelUrl: model.url,
-              visible: true,
-              doubleSided: true,
-              keyframes: [
-                {
-                  id: `${productId}-kf-1`,
-                  scrollPosition: 0,
-                  position: { x: xPosition, y: 0, z: 0 }, // Spread horizontally in front of camera
-                  rotation: { x: 0, y: 0, z: 0 },
-                  scale: 1,
-                  opacity: 1,
-                }
-              ]
-            };
-            addedCount++;
-          }
-        });
-      }
-
-      onConfigChange({
-        ...config,
-        products: newProducts,
-        settings: {
-          ...config.settings,
-          modelsPath,
-          availableModels: models,
-        }
-      })
-
-      if (addedCount > 0) {
-        alert(`${models.length} modèle(s) trouvé(s) et ${addedCount} ajouté(s) automatiquement comme produits !`)
-      } else {
-        alert(`${models.length} modèle(s) trouvé(s) !`)
-      }
-    } catch (error) {
-      console.error("Error scanning models:", error)
-      alert("Erreur lors du scan des modèles. Assurez-vous que le chemin est correct et que le serveur Laravel est démarré.")
-    } finally {
-      setIsScanning(false)
-    }
-  }
-
-  const handleAddModel = () => {
-    if (!newModelName || !newModelUrl) {
-      alert("Veuillez remplir tous les champs")
-      return
-    }
-
-    const newModel: Model3DConfig = {
-      id: `model-${Date.now()}`,
-      name: newModelName,
-      url: newModelUrl,
-    }
-
-    onConfigChange({
-      ...config,
-      settings: {
-        ...config.settings,
-        availableModels: [...config.settings.availableModels, newModel],
-      }
-    })
-
-    setNewModelName("")
-    setNewModelUrl("")
-  }
-
-  const handleRemoveModel = (modelId: string) => {
-    onConfigChange({
-      ...config,
-      settings: {
-        ...config.settings,
-        availableModels: config.settings.availableModels.filter(m => m.id !== modelId),
-      }
-    })
-  }
-
+  
+  
   const handleAddProduct = (model: Model3DConfig) => {
     const productId = `product-${Date.now()}`
 
@@ -190,6 +67,48 @@ export function SettingsPanel({ config, onConfigChange, simotionEnabled = false,
             }
           ]
         }
+      }
+    })
+  }
+
+  // Handler pour les modèles drag & drop depuis le cache IndexedDB
+  const handleCachedModelSelected = (cachedModel: CachedModel) => {
+    const newModel: Model3DConfig = {
+      id: cachedModel.id,
+      name: cachedModel.name,
+      url: cachedModel.url, // Blob URL from IndexedDB
+    }
+
+    // Ajouter aux modèles disponibles
+    const modelExists = config.settings.availableModels.some(m => m.id === cachedModel.id)
+    if (!modelExists) {
+      onConfigChange({
+        ...config,
+        settings: {
+          ...config.settings,
+          availableModels: [...config.settings.availableModels, newModel],
+        }
+      })
+    }
+
+    // Ajouter directement comme produit dans la scène
+    handleAddProduct(newModel)
+  }
+
+  const handleCachedModelAdded = (cachedModel: CachedModel) => {
+    console.log('[SettingsPanel] Model added to cache:', cachedModel.name)
+    // Ajouter automatiquement aux modèles disponibles
+    const newModel: Model3DConfig = {
+      id: cachedModel.id,
+      name: cachedModel.name,
+      url: cachedModel.url,
+    }
+
+    onConfigChange({
+      ...config,
+      settings: {
+        ...config.settings,
+        availableModels: [...config.settings.availableModels, newModel],
       }
     })
   }
@@ -386,6 +305,7 @@ export function SettingsPanel({ config, onConfigChange, simotionEnabled = false,
         </div>
       </div>
 
+      <div suppressHydrationWarning>
       <Tabs defaultValue="project" className="w-full">
         <TabsList className="w-full grid grid-cols-2 p-1">
           <TabsTrigger value="project">Projet</TabsTrigger>
@@ -561,109 +481,14 @@ export function SettingsPanel({ config, onConfigChange, simotionEnabled = false,
 
         {/* Models Tab */}
         <TabsContent value="models" className="p-4 space-y-4">
-          <Card className="p-4">
-            <h3 className="font-semibold mb-4">Chemin des modèles 3D</h3>
-
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="modelsPath">Dossier parent des modèles</Label>
-                <div className="flex gap-2">
-                  <Input
-                    id="modelsPath"
-                    value={modelsPath}
-                    onChange={(e) => setModelsPath(e.target.value)}
-                    placeholder="/models"
-                  />
-                  <Button
-                    onClick={handleScanModels}
-                    disabled={isScanning}
-                  >
-                    {isScanning ? (
-                      <RefreshCw className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <FolderOpen className="w-4 h-4" />
-                    )}
-                  </Button>
-                </div>
-                <p className="text-xs text-muted-foreground mt-2">
-                  Le système scannera ce dossier pour détecter tous les fichiers .glb et .gltf
-                </p>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-4">
-            <h3 className="font-semibold mb-4">Ajouter un modèle manuellement</h3>
-
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="newModelName">Nom du modèle</Label>
-                <Input
-                  id="newModelName"
-                  value={newModelName}
-                  onChange={(e) => setNewModelName(e.target.value)}
-                  placeholder="Mon Produit"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="newModelUrl">URL du fichier .glb/.gltf</Label>
-                <Input
-                  id="newModelUrl"
-                  value={newModelUrl}
-                  onChange={(e) => setNewModelUrl(e.target.value)}
-                  placeholder="/models/mon-produit.glb"
-                />
-              </div>
-
-              <Button onClick={handleAddModel} className="w-full">
-                <Plus className="w-4 h-4 mr-2" />
-                Ajouter le modèle
-              </Button>
-            </div>
-          </Card>
-
-          <div className="space-y-2">
-            <h3 className="font-semibold">Modèles disponibles ({config.settings.availableModels.length})</h3>
-
-            {config.settings.availableModels.map((model) => (
-              <Card key={model.id} className="p-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <p className="font-medium">{model.name}</p>
-                    <p className="text-xs text-muted-foreground truncate">{model.url}</p>
-                  </div>
-                  <div className="flex gap-1">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleAddProduct(model)}
-                    >
-                      <Plus className="w-3 h-3" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => handleRemoveModel(model.id)}
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            ))}
-
-            {config.settings.availableModels.length === 0 && (
-              <Card className="p-8 text-center">
-                <FileCode className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">
-                  Aucun modèle disponible. Ajoutez-en un manuellement ou scannez un dossier.
-                </p>
-              </Card>
-            )}
-          </div>
+          {/* Drag & Drop Zone pour uploader des modèles 3D */}
+          <ModelDropzone
+            onModelAdded={handleCachedModelAdded}
+            onModelSelected={handleCachedModelSelected}
+          />
         </TabsContent>
       </Tabs>
+      </div>
     </div>
   )
 }

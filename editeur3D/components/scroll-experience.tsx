@@ -945,6 +945,49 @@ export function ScrollExperience() {
   const [injectedStyles, setInjectedStyles] = useState<string | null>(null)
   const [injectedStylesheets, setInjectedStylesheets] = useState<string>('') // <link> tags from proxy
 
+  // Load HTML from widget bridge if in embedded mode
+  useEffect(() => {
+    const checkWidgetBridge = () => {
+      if (typeof window !== 'undefined' && (window as any).__widgetBridge) {
+        const bridge = (window as any).__widgetBridge
+        if (bridge.isEmbedded && bridge.pageHTML) {
+          console.log('[ScrollExperience] Loading HTML from widget bridge:', bridge.pageURL)
+
+          // Parse the full HTML document
+          const parser = new DOMParser()
+          const doc = parser.parseFromString(bridge.pageHTML, 'text/html')
+
+          // Extract styles
+          const styles = Array.from(doc.querySelectorAll('style'))
+            .map(s => s.textContent)
+            .join('\n')
+
+          // Extract link tags (CSS)
+          const linkTags = Array.from(doc.querySelectorAll('link[rel="stylesheet"]'))
+            .map(link => link.outerHTML)
+            .join('\n')
+
+          // Get body HTML
+          const bodyHtml = doc.body.innerHTML
+
+          setInjectedHtml(bodyHtml)
+          setInjectedStyles(styles)
+          setInjectedStylesheets(linkTags)
+
+          console.log('[ScrollExperience] Loaded HTML from widget:', bodyHtml.length, 'chars')
+        }
+      }
+    }
+
+    // Check immediately
+    checkWidgetBridge()
+
+    // Check again after a delay (in case bridge loads later)
+    const timeout = setTimeout(checkWidgetBridge, 100)
+
+    return () => clearTimeout(timeout)
+  }, [])
+
   // Sync both iframes scroll with editor scroll
   useEffect(() => {
     if ((!iframeRef.current && !iframeFrontRef.current) || (!previewUrl && !injectedHtml)) return
@@ -1147,67 +1190,7 @@ export function ScrollExperience() {
     }
   }, [injectedHtml, rescanDOM])
 
-  // Auto-scan models on mount if products are empty
-  useEffect(() => {
-    const scanAndLoadModels = async () => {
-      if (Object.keys(animationConfig.products).length > 0) return // Already has products
-
-      try {
-        const modelsPath = animationConfig.settings.modelsPath || "/models"
-        const cleanPath = modelsPath.replace(/^\/editeur/, '')
-        const response = await fetch(`/api/scan-models?path=${encodeURIComponent(cleanPath)}`)
-
-        if (!response.ok) {
-          console.error("Failed to scan models:", response.status)
-          return
-        }
-
-        const models = await response.json()
-        console.log(`[ScrollExperience] Auto-loaded ${models.length} models`)
-
-        // Auto-add all scanned models as products
-        const newProducts: any = {}
-        models.forEach((model: any, index: number) => {
-          const productId = `product-${model.id}`
-          // Position objects in front of camera (camera is at [0, 8, 55])
-          // Spread them horizontally with spacing
-          const spacing = 8; // Space between objects
-          const xPosition = (index - (models.length - 1) / 2) * spacing;
-
-          newProducts[productId] = {
-            name: model.name,
-            modelUrl: model.url,
-            visible: true,
-            doubleSided: true,
-            keyframes: [
-              {
-                id: `${productId}-kf-1`,
-                scrollPosition: 0,
-                position: { x: xPosition, y: 0, z: 0 }, // Spread horizontally in front of camera
-                rotation: { x: 0, y: 0, z: 0 },
-                scale: 1,
-                opacity: 1,
-              }
-            ]
-          }
-        })
-
-        setAnimationConfig((prev) => ({
-          ...prev,
-          products: newProducts,
-          settings: {
-            ...prev.settings,
-            availableModels: models,
-          }
-        }))
-      } catch (error) {
-        console.error("[ScrollExperience] Error auto-loading models:", error)
-      }
-    }
-
-    scanAndLoadModels()
-  }, []) // Run once on mount
-
+  
   useEffect(() => {
     const handleScroll = () => {
       if (!containerRef.current || useEditorScroll) return
