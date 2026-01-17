@@ -53,6 +53,7 @@ export class AnimationEngine {
   private conditionEvaluator = new ConditionEvaluator()
   private priorityQueue = new PriorityQueue()
   private playbackManager: AnimationPlaybackManager
+  private sequenceManager!: SequenceManager
 
   // Callbacks for applying animation values
   private callbacks: EngineCallbacks = {
@@ -83,6 +84,9 @@ export class AnimationEngine {
     this.config = config
     this.animations = config.animations.filter((anim) => anim.enabled)
     this.callbacks = callbacks
+
+    // Initialize sequence manager
+    this.sequenceManager = new SequenceManager(this.playbackManager, this.animations)
 
     console.log("[AnimationEngine] Initialized with", this.animations.length, "animations")
   }
@@ -759,6 +763,99 @@ export class AnimationEngine {
    */
   deletePlaylist(playlistId: string): void {
     this.playbackManager.deletePlaylist(playlistId)
+  }
+
+  // ==========================================================================
+  // Sequence Controls
+  // ==========================================================================
+
+  /**
+   * Create an animation sequence
+   */
+  createSequence(sequence: Sequence): void {
+    this.sequenceManager.createSequence(sequence)
+  }
+
+  /**
+   * Play a sequence
+   */
+  async playSequence(sequenceId: string): Promise<void> {
+    return this.sequenceManager.playSequence(sequenceId)
+  }
+
+  /**
+   * Pause a sequence
+   */
+  pauseSequence(sequenceId: string): void {
+    this.sequenceManager.pauseSequence(sequenceId)
+  }
+
+  /**
+   * Resume a paused sequence
+   */
+  resumeSequence(sequenceId: string): void {
+    this.sequenceManager.resumeSequence(sequenceId)
+  }
+
+  /**
+   * Stop a sequence
+   */
+  stopSequence(sequenceId: string): void {
+    this.sequenceManager.stopSequence(sequenceId)
+  }
+
+  /**
+   * Stop all sequences
+   */
+  stopAllSequences(): void {
+    this.sequenceManager.stopAllSequences()
+  }
+
+  /**
+   * Check if a sequence is playing
+   */
+  isSequencePlaying(sequenceId: string): boolean {
+    return this.sequenceManager.isSequencePlaying(sequenceId)
+  }
+
+  /**
+   * Get sequence progress (0-1)
+   */
+  getSequenceProgress(sequenceId: string): number {
+    return this.sequenceManager.getSequenceProgress(sequenceId)
+  }
+
+  /**
+   * Get a sequence by ID
+   */
+  getSequence(sequenceId: string): Sequence | undefined {
+    return this.sequenceManager.getSequence(sequenceId)
+  }
+
+  /**
+   * Get all sequences
+   */
+  getAllSequences(): Sequence[] {
+    return this.sequenceManager.getAllSequences()
+  }
+
+  /**
+   * Delete a sequence
+   */
+  deleteSequence(sequenceId: string): void {
+    this.sequenceManager.deleteSequence(sequenceId)
+  }
+
+  /**
+   * Get sequence statistics
+   */
+  getSequenceStats(): {
+    totalSequences: number
+    activeSequences: number
+    completedItems: number
+    totalItems: number
+  } {
+    return this.sequenceManager.getStats()
   }
 }
 
