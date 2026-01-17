@@ -618,6 +618,9 @@ export function AnimationEditor({
   const resizeStartWidth = useRef(0)
   const hasMigratedLights = useRef(false)
 
+  // État pour suivre quel trigger d'animation est sélectionné pour chaque élément HTML
+  const [selectedAnimationTrigger, setSelectedAnimationTrigger] = useState<{ [elementId: string]: AnimationTriggerMode }>({})
+
   const SNAP_THRESHOLD = 30
 
   // Auto-migrate lights without keyframes
