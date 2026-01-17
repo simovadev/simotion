@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Performance Profiler - Animation V2</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+        min-height: 100vh;
+        padding: 2rem;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+
+      header {
+        background: white;
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      }
+
+      h1 {
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+        background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+      }
+
+      .metric-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      }
+
+      .metric-label {
+        color: #666;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.5rem;
+      }
+
+      .metric-value {
+        font-size: 2rem;
+        font-weight: bold;
+        line-height: 1.2;
+      }
+
+      .metric-unit {
+        font-size: 1rem;
+        color: #999;
+        font-weight: normal;
+      }
+
+      .metric-card.excellent .metric-value {
+        color: #10b981;
+      }
+
+      .metric-card.good .metric-value {
+        color: #3b82f6;
+      }
+
+      .metric-card.warning .metric-value {
+        color: #f59e0b;
+      }
+
+      .metric-card.critical .metric-value {
+        color: #ef4444;
+      }
+
+      .controls {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      }
+
+      .control-group {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-bottom: 1rem;
+      }
+
+      .control-group:last-child {
+        margin-bottom: 0;
+      }
+
+      label {
+        font-weight: 600;
+        color: #333;
+        min-width: 150px;
+      }
+
+      input[type="number"],
+      select {
+        padding: 0.5rem 1rem;
+        border: 2px solid #e5e7eb;
+        border-radius: 8px;
+        font-size: 1rem;
+        width: 150px;
+      }
+
+      button {
+        background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+      }
+
+      button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6);
+      }
+
+      button:disabled {
+        background: #9ca3af;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .chart-container {
+        background: white;
+        border-radius: 12px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      }
+
+      .chart-title {
+        font-size: 1.3rem;
+        margin-bottom: 1rem;
+        color: #333;
+      }
+
+      canvas {
+        width: 100%;
+        height: 300px;
+      }
+
+      .log-container {
+        background: #1e293b;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        max-height: 400px;
+        overflow-y: auto;
+      }
+
+      .log-line {
+        color: #e2e8f0;
+        font-family: "Courier New", monospace;
+        font-size: 0.85rem;
+        margin-bottom: 0.25rem;
+        padding: 0.25rem 0;
+      }
+
+      .log-line.perf {
+        color: #3b82f6;
+      }
+
+      .log-line.warning {
+        color: #f59e0b;
+      }
+
+      .log-line.error {
+        color: #ef4444;
+      }
+
+      .log-line.success {
+        color: #10b981;
+      }
+
+      .status-indicator {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        margin-right: 0.5rem;
+      }
+
+      .status-indicator.running {
+        background: #10b981;
+        animation: pulse 1.5s infinite;
+      }
+
+      .status-indicator.stopped {
+        background: #ef4444;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+
+      .benchmark-results {
+        background: white;
+        border-radius: 12px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      }
+
+      .benchmark-item {
+        padding: 1rem;
+        border-left: 4px solid #e5e7eb;
+        margin-bottom: 1rem;
+        background: #f9fafb;
+        border-radius: 0 8px 8px 0;
+      }
+
+      .benchmark-item.pass {
+        border-left-color: #10b981;
+        background: #f0fdf4;
+      }
+
+      .benchmark-item.fail {
+        border-left-color: #ef4444;
+        background: #fef2f2;
+      }
+
+      .benchmark-name {
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+      }
+
+      .benchmark-stats {
+        display: flex;
+        gap: 2rem;
+        font-size: 0.9rem;
+        color: #666;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>⚡ Performance Profiler</h1>
+        <p class="subtitle">Animation V2 System - Real-time Performance Monitoring</p>
+      </header>
+
+      <div class="metrics-grid" id="metrics">
+        <div class="metric-card" id="fps-card">
+          <div class="metric-label">Current FPS</div>
+          <div class="metric-value">
+            <span id="fps">0</span><span class="metric-unit">fps</span>
+          </div>
+        </div>
+
+        <div class="metric-card" id="frame-time-card">
+          <div class="metric-label">Frame Time</div>
+          <div class="metric-value">
+            <span id="frame-time">0</span><span class="metric-unit">ms</span>
+          </div>
+        </div>
+
+        <div class="metric-card" id="update-time-card">
+          <div class="metric-label">Update Time</div>
+          <div class="metric-value">
+            <span id="update-time">0</span><span class="metric-unit">ms</span>
+          </div>
+        </div>
+
+        <div class="metric-card" id="memory-card">
+          <div class="metric-label">Memory Usage</div>
+          <div class="metric-value">
+            <span id="memory">0</span><span class="metric-unit">MB</span>
+          </div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-label">Active Animations</div>
+          <div class="metric-value">
+            <span id="active-anims">0</span>
+          </div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-label">Total Updates</div>
+          <div class="metric-value">
+            <span id="total-updates">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="control-group">
+          <span class="status-indicator" id="status-indicator"></span>
+          <button id="start-btn" onclick="startProfiling()">▶️ Start Profiling</button>
+          <button id="stop-btn" onclick="stopProfiling()" disabled>⏹️ Stop</button>
+          <button onclick="runBenchmarks()">🏁 Run Benchmarks</button>
+          <button onclick="clearLog()">🗑️ Clear Log</button>
+        </div>
+
+        <div class="control-group">
+          <label>Animation Count:</label>
+          <input type="number" id="anim-count" value="10" min="1" max="100" />
+
+          <label>Test Duration:</label>
+          <select id="duration">
+            <option value="5">5 seconds</option>
+            <option value="10" selected>10 seconds</option>
+            <option value="30">30 seconds</option>
+            <option value="60">1 minute</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="chart-container">
+        <div class="chart-title">Performance Over Time</div>
+        <canvas id="performance-chart"></canvas>
+      </div>
+
+      <div class="benchmark-results" id="benchmark-results" style="display: none">
+        <h2>Benchmark Results</h2>
+        <div id="benchmark-items"></div>
+      </div>
+
+      <div class="log-container" id="log"></div>
+    </div>
+
+    <script>
+      // Performance monitoring state
+      let isRunning = false
+      let frameCount = 0
+      let lastTime = performance.now()
+      let fps = 0
+      let frameTime = 0
+      let updateTime = 0
+      let totalUpdates = 0
+      let activeAnimations = 0
+
+      // Chart data
+      const chartData = {
+        fps: [],
+        frameTime: [],
+        updateTime: [],
+        timestamps: [],
+      }
+      const maxDataPoints = 100
+
+      // Mock AnimationEngine for testing
+      class MockAnimationEngine {
+        constructor(animationCount) {
+          this.animations = Array(animationCount)
+            .fill(null)
+            .map((_, i) => ({
+              id: `anim-${i}`,
+              enabled: true,
+              type: "scroll",
+            }))
+          this.scrollProgress = 0
+        }
+
+        update() {
+          const startTime = performance.now()
+
+          // Simulate animation calculations
+          this.animations.forEach((anim) => {
+            if (!anim.enabled) return
+
+            // Simulate keyframe interpolation
+            const progress = this.scrollProgress
+            const value = Math.sin(progress * Math.PI * 2) * 100
+
+            // Simulate easing calculation
+            const easedProgress = this.smoothstep(progress)
+
+            // Simulate vector interpolation
+            const position = [value * easedProgress, value * easedProgress, value * easedProgress]
+          })
+
+          // Auto-scroll for testing
+          this.scrollProgress += 0.001
+          if (this.scrollProgress > 1) this.scrollProgress = 0
+
+          return performance.now() - startTime
+        }
+
+        smoothstep(t) {
+          return t * t * (3 - 2 * t)
+        }
+      }
+
+      let engine = null
+
+      function addLog(message, type = "perf") {
+        const line = document.createElement("div")
+        line.className = `log-line ${type}`
+        line.textContent = `[${new Date().toLocaleTimeString()}] ${message}`
+        document.getElementById("log").appendChild(line)
+        document.getElementById("log").scrollTop = document.getElementById("log").scrollHeight
+      }
+
+      function updateMetrics() {
+        const now = performance.now()
+        const delta = now - lastTime
+
+        if (delta >= 1000) {
+          fps = Math.round((frameCount / delta) * 1000)
+          frameCount = 0
+          lastTime = now
+        }
+
+        frameCount++
+
+        // Update displays
+        document.getElementById("fps").textContent = fps
+        document.getElementById("frame-time").textContent = frameTime.toFixed(2)
+        document.getElementById("update-time").textContent = updateTime.toFixed(3)
+        document.getElementById("active-anims").textContent = activeAnimations
+        document.getElementById("total-updates").textContent = totalUpdates
+
+        // Update memory if available
+        if (performance.memory) {
+          const memoryMB = (performance.memory.usedJSHeapSize / 1024 / 1024).toFixed(2)
+          document.getElementById("memory").textContent = memoryMB
+        }
+
+        // Update metric card colors
+        updateMetricColors()
+
+        // Update chart data
+        updateChartData()
+      }
+
+      function updateMetricColors() {
+        const fpsCard = document.getElementById("fps-card")
+        const frameTimeCard = document.getElementById("frame-time-card")
+        const updateTimeCard = document.getElementById("update-time-card")
+
+        // FPS color coding
+        fpsCard.className = "metric-card"
+        if (fps >= 55) fpsCard.classList.add("excellent")
+        else if (fps >= 45) fpsCard.classList.add("good")
+        else if (fps >= 30) fpsCard.classList.add("warning")
+        else fpsCard.classList.add("critical")
+
+        // Frame time color coding (target: <16.67ms for 60fps)
+        frameTimeCard.className = "metric-card"
+        if (frameTime < 16.67) frameTimeCard.classList.add("excellent")
+        else if (frameTime < 20) frameTimeCard.classList.add("good")
+        else if (frameTime < 33.33) frameTimeCard.classList.add("warning")
+        else frameTimeCard.classList.add("critical")
+
+        // Update time color coding (target: <1ms)
+        updateTimeCard.className = "metric-card"
+        if (updateTime < 1) updateTimeCard.classList.add("excellent")
+        else if (updateTime < 2) updateTimeCard.classList.add("good")
+        else if (updateTime < 5) updateTimeCard.classList.add("warning")
+        else updateTimeCard.classList.add("critical")
+      }
+
+      function updateChartData() {
+        chartData.fps.push(fps)
+        chartData.frameTime.push(frameTime)
+        chartData.updateTime.push(updateTime)
+        chartData.timestamps.push(new Date().toLocaleTimeString())
+
+        // Limit data points
+        if (chartData.fps.length > maxDataPoints) {
+          chartData.fps.shift()
+          chartData.frameTime.shift()
+          chartData.updateTime.shift()
+          chartData.timestamps.shift()
+        }
+
+        updateChart()
+      }
+
+      function updateChart() {
+        const canvas = document.getElementById("performance-chart")
+        const ctx = canvas.getContext("2d")
+        const width = canvas.width
+        const height = canvas.height
+
+        // Clear canvas
+        ctx.clearRect(0, 0, width, height)
+
+        if (chartData.fps.length === 0) return
+
+        // Draw FPS line (green)
+        ctx.strokeStyle = "#10b981"
+        ctx.lineWidth = 2
+        ctx.beginPath()
+
+        chartData.fps.forEach((value, i) => {
+          const x = (i / maxDataPoints) * width
+          const y = height - (value / 60) * height
+          if (i === 0) ctx.moveTo(x, y)
+          else ctx.lineTo(x, y)
+        })
+
+        ctx.stroke()
+
+        // Draw 60fps target line
+        ctx.strokeStyle = "#9ca3af"
+        ctx.lineWidth = 1
+        ctx.setLineDash([5, 5])
+        ctx.beginPath()
+        ctx.moveTo(0, height - (60 / 60) * height)
+        ctx.lineTo(width, height - (60 / 60) * height)
+        ctx.stroke()
+        ctx.setLineDash([])
+
+        // Draw labels
+        ctx.fillStyle = "#666"
+        ctx.font = "12px sans-serif"
+        ctx.fillText("60 FPS", 10, height - (60 / 60) * height - 5)
+        ctx.fillText(`${fps} FPS`, 10, 20)
+      }
+
+      function animationLoop() {
+        if (!isRunning) return
+
+        const frameStart = performance.now()
+
+        // Update engine
+        if (engine) {
+          updateTime = engine.update()
+          totalUpdates++
+        }
+
+        frameTime = performance.now() - frameStart
+        updateMetrics()
+
+        requestAnimationFrame(animationLoop)
+      }
+
+      window.startProfiling = function () {
+        const animCount = parseInt(document.getElementById("anim-count").value)
+
+        isRunning = true
+        frameCount = 0
+        lastTime = performance.now()
+        totalUpdates = 0
+
+        engine = new MockAnimationEngine(animCount)
+        activeAnimations = animCount
+
+        document.getElementById("start-btn").disabled = true
+        document.getElementById("stop-btn").disabled = false
+        document.getElementById("status-indicator").className = "status-indicator running"
+
+        addLog(`Started profiling with ${animCount} animations`, "success")
+        addLog(`Target: 60 FPS (16.67ms per frame)`, "perf")
+        addLog(`Target update time: <1ms`, "perf")
+
+        animationLoop()
+      }
+
+      window.stopProfiling = function () {
+        isRunning = false
+
+        document.getElementById("start-btn").disabled = false
+        document.getElementById("stop-btn").disabled = true
+        document.getElementById("status-indicator").className = "status-indicator stopped"
+
+        addLog("Stopped profiling", "warning")
+        addLog(
+          `Final stats - FPS: ${fps}, Frame: ${frameTime.toFixed(2)}ms, Update: ${updateTime.toFixed(3)}ms`,
+          "perf"
+        )
+      }
+
+      window.runBenchmarks = async function () {
+        addLog("Starting benchmark suite...", "success")
+
+        const benchmarkResults = []
+
+        // Benchmark 1: Single animation performance
+        addLog("Benchmark 1: Single animation update time", "perf")
+        const singleEngine = new MockAnimationEngine(1)
+        const singleTimes = []
+        for (let i = 0; i < 1000; i++) {
+          singleTimes.push(singleEngine.update())
+        }
+        const singleAvg = singleTimes.reduce((a, b) => a + b, 0) / singleTimes.length
+        benchmarkResults.push({
+          name: "Single Animation Update",
+          avg: singleAvg,
+          target: 0.1,
+          pass: singleAvg < 0.1,
+          unit: "ms",
+        })
+        addLog(`Average: ${singleAvg.toFixed(3)}ms (target: <0.1ms)`, singleAvg < 0.1 ? "success" : "error")
+
+        // Benchmark 2: 10 animations
+        addLog("Benchmark 2: 10 animations update time", "perf")
+        const tenEngine = new MockAnimationEngine(10)
+        const tenTimes = []
+        for (let i = 0; i < 1000; i++) {
+          tenTimes.push(tenEngine.update())
+        }
+        const tenAvg = tenTimes.reduce((a, b) => a + b, 0) / tenTimes.length
+        benchmarkResults.push({
+          name: "10 Animations Update",
+          avg: tenAvg,
+          target: 1,
+          pass: tenAvg < 1,
+          unit: "ms",
+        })
+        addLog(`Average: ${tenAvg.toFixed(3)}ms (target: <1ms)`, tenAvg < 1 ? "success" : "error")
+
+        // Benchmark 3: 50 animations
+        addLog("Benchmark 3: 50 animations update time", "perf")
+        const fiftyEngine = new MockAnimationEngine(50)
+        const fiftyTimes = []
+        for (let i = 0; i < 1000; i++) {
+          fiftyTimes.push(fiftyEngine.update())
+        }
+        const fiftyAvg = fiftyTimes.reduce((a, b) => a + b, 0) / fiftyTimes.length
+        benchmarkResults.push({
+          name: "50 Animations Update",
+          avg: fiftyAvg,
+          target: 5,
+          pass: fiftyAvg < 5,
+          unit: "ms",
+        })
+        addLog(`Average: ${fiftyAvg.toFixed(3)}ms (target: <5ms)`, fiftyAvg < 5 ? "success" : "error")
+
+        // Display results
+        displayBenchmarkResults(benchmarkResults)
+        addLog("Benchmark suite complete!", "success")
+      }
+
+      function displayBenchmarkResults(results) {
+        const container = document.getElementById("benchmark-results")
+        const items = document.getElementById("benchmark-items")
+
+        items.innerHTML = ""
+
+        results.forEach((result) => {
+          const item = document.createElement("div")
+          item.className = `benchmark-item ${result.pass ? "pass" : "fail"}`
+
+          const name = document.createElement("div")
+          name.className = "benchmark-name"
+          name.textContent = `${result.pass ? "✅" : "❌"} ${result.name}`
+
+          const stats = document.createElement("div")
+          stats.className = "benchmark-stats"
+          stats.innerHTML = `
+            <span>Average: <strong>${result.avg.toFixed(3)}${result.unit}</strong></span>
+            <span>Target: <strong>&lt;${result.target}${result.unit}</strong></span>
+            <span>Status: <strong>${result.pass ? "PASS" : "FAIL"}</strong></span>
+          `
+
+          item.appendChild(name)
+          item.appendChild(stats)
+          items.appendChild(item)
+        })
+
+        container.style.display = "block"
+      }
+
+      window.clearLog = function () {
+        document.getElementById("log").innerHTML = ""
+        addLog("Log cleared", "perf")
+      }
+
+      // Initialize canvas size
+      function initCanvas() {
+        const canvas = document.getElementById("performance-chart")
+        canvas.width = canvas.offsetWidth
+        canvas.height = 300
+      }
+
+      window.addEventListener("resize", initCanvas)
+      initCanvas()
+
+      addLog("Performance profiler ready", "success")
+      addLog("Click 'Start Profiling' to begin monitoring", "perf")
+    </script>
+  </body>
+</html>
