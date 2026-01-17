@@ -214,6 +214,93 @@ export const defaultConfig: AnimationConfig = {
   useWorldRotation: true,
 }
 
+// ============================================
+// BACKWARD COMPATIBILITY & ANIMATION HELPERS
+// ============================================
+
+/**
+ * Migrates old format (keyframes array) to new format (animations array)
+ * for backward compatibility with saved configs
+ */
+export function migrateHTMLElementToV2(element: any): HTMLElementConfig {
+  // If already in new format, return as is
+  if (element.animations && Array.isArray(element.animations)) {
+    return element as HTMLElementConfig
+  }
+
+  // Migrate from old format (direct keyframes array)
+  const keyframes = element.keyframes || []
+
+  return {
+    ...element,
+    animations: keyframes.length > 0 ? [{
+      id: `scroll-${Date.now()}`,
+      name: "Scroll Animation",
+      trigger: "scroll",
+      keyframes: keyframes.map((kf: any) => ({
+        ...kf,
+        progress: kf.progress !== undefined ? kf.progress : (kf.scrollPosition || 0)
+      }))
+    }] : []
+  }
+}
+
+/**
+ * Gets the default animation for a given trigger type
+ * Creates a new one if it doesn't exist
+ */
+export function getOrCreateAnimation(
+  element: HTMLElementConfig,
+  trigger: AnimationTriggerMode
+): HTMLElementAnimation {
+  // Find existing animation with this trigger
+  const existing = element.animations.find(anim => anim.trigger === trigger)
+  if (existing) return existing
+
+  // Create new animation with default values
+  const newAnimation: HTMLElementAnimation = {
+    id: `${trigger}-${Date.now()}`,
+    name: TRIGGER_MODE_LABELS[trigger],
+    trigger,
+    duration: trigger === "time" || trigger === "loop" ? 10 : undefined,
+    delay: 0,
+    easing: "ease-in-out",
+    loop: trigger === "loop" ? true : false,
+    keyframes: []
+  }
+
+  return newAnimation
+}
+
+/**
+ * Gets all animations of a specific trigger type
+ */
+export function getAnimationsByTrigger(
+  element: HTMLElementConfig,
+  trigger: AnimationTriggerMode
+): HTMLElementAnimation[] {
+  return element.animations.filter(anim => anim.trigger === trigger)
+}
+
+/**
+ * Gets the primary (first) animation for backward compatibility
+ * with code that expects a single keyframes array
+ */
+export function getPrimaryAnimation(element: HTMLElementConfig): HTMLElementAnimation | null {
+  return element.animations.length > 0 ? element.animations[0] : null
+}
+
+/**
+ * Gets keyframes for a specific animation by ID
+ */
+export function getAnimationKeyframes(
+  element: HTMLElementConfig,
+  animationId: string
+): HTMLElementKeyframe[] {
+  const animation = element.animations.find(anim => anim.id === animationId)
+  return animation?.keyframes || []
+}
+
 interface Vector3InputProps {
   label: string
   value: { x: number; y: number; z: number }
@@ -857,13 +944,26 @@ export function AnimationEditor({
     })
   }
 
-  const addHTMLElementKeyframe = (elementId: string, scrollPosition?: number) => {
+  const addHTMLElementKeyframe = (elementId: string, progress?: number) => {
     const element = config.htmlElements.find(el => el.id === elementId)
     if (!element) return
 
+    // Get current trigger mode being edited (default to scroll)
+    const trigger = selectedAnimationTrigger[elementId] || 'scroll'
+
+    // Migrate element if needed
+    const migratedElement = migrateHTMLElementToV2(element)
+
+    // Get or create animation for this trigger
+    let targetAnimation = migratedElement.animations.find(anim => anim.trigger === trigger)
+
+    if (!targetAnimation) {
+      targetAnimation = getOrCreateAnimation(migratedElement, trigger)
+    }
+
     const newKeyframe: HTMLElementKeyframe = {
       id: `hkf-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
-      scrollPosition: scrollPosition ?? currentScroll,
+      progress: progress ?? (trigger === 'scroll' ? currentScroll : 0),
       positionX: 0,
       positionY: 0,
       width: 'auto',
@@ -872,16 +972,53 @@ export function AnimationEditor({
       scale: 1,
       rotation2D: 0,
       transformOrigin: 'center center',
+      zIndex: 5,
     }
+
+    // Update or add the animation with the new keyframe
+    const updatedAnimations = migratedElement.animations.some(anim => anim.id === targetAnimation!.id)
+      ? migratedElement.animations.map(anim =>
+          anim.id === targetAnimation!.id
+            ? { ...anim, keyframes: [...anim.keyframes, newKeyframe].sort((a, b) => a.progress - b.progress) }
+            : anim
+        )
+      : [...migratedElement.animations, { ...targetAnimation, keyframes: [newKeyframe] }]
+
+    onConfigChange({
+      ...config,
+      htmlElements: config.htmlElements.map(el =>
+        el.id === elementId
+          ? { ...migratedElement, animations: updatedAnimations }
+          : el
+      ),
+    })
+  }
+
+  const updateHTMLElementKeyframe = (elementId: string, keyframe: HTMLElementKeyframe) => {
+    const element = config.htmlElements.find(el => el.id === elementId)
+    if (!element) return
+
+    // Get current trigger mode being edited
+    const trigger = selectedAnimationTrigger[elementId] || 'scroll'
+
+    // Migrate element if needed
+    const migratedElement = migrateHTMLElementToV2(element)
 
     onConfigChange({
       ...config,
       htmlElements: config.htmlElements.map(el =>
         el.id === elementId
           ? {
-              ...el,
-              keyframes: [...el.keyframes, newKeyframe].sort(
-                (a, b) => a.scrollPosition - b.scrollPosition
+              ...migratedElement,
+              animations: migratedElement.animations.map(anim =>
+                anim.trigger === trigger
+                  ? {
+                      ...anim,
+                      keyframes: anim.keyframes
+                        .map(kf => kf.id === keyframe.id ? keyframe : kf)
+                        .sort((a, b) => a.progress - b.progress),
+                    }
+                  : anim
               ),
             }
           : el
@@ -889,28 +1026,28 @@ export function AnimationEditor({
     })
   }
 
-  const updateHTMLElementKeyframe = (elementId: string, keyframe: HTMLElementKeyframe) => {
+  const deleteHTMLElementKeyframe = (elementId: string, keyframeId: string) => {
+    const element = config.htmlElements.find(el => el.id === elementId)
+    if (!element) return
+
+    // Get current trigger mode being edited
+    const trigger = selectedAnimationTrigger[elementId] || 'scroll'
+
+    // Migrate element if needed
+    const migratedElement = migrateHTMLElementToV2(element)
+
     onConfigChange({
       ...config,
       htmlElements: config.htmlElements.map(el =>
         el.id === elementId
           ? {
-              ...el,
-              keyframes: el.keyframes
-                .map(kf => kf.id === keyframe.id ? keyframe : kf)
-                .sort((a, b) => a.scrollPosition - b.scrollPosition),
+              ...migratedElement,
+              animations: migratedElement.animations.map(anim =>
+                anim.trigger === trigger
+                  ? { ...anim, keyframes: anim.keyframes.filter(kf => kf.id !== keyframeId) }
+                  : anim
+              ),
             }
-          : el
-      ),
-    })
-  }
-
-  const deleteHTMLElementKeyframe = (elementId: string, keyframeId: string) => {
-    onConfigChange({
-      ...config,
-      htmlElements: config.htmlElements.map(el =>
-        el.id === elementId
-          ? { ...el, keyframes: el.keyframes.filter(kf => kf.id !== keyframeId) }
           : el
       ),
     })
@@ -1238,8 +1375,12 @@ ${injectedHtml}
                 }) || [],
               )}
               {/* HTML Elements keyframes (Simotion) */}
-              {config.htmlElements?.map((el) =>
-                el.keyframes?.map((kf) => {
+              {config.htmlElements?.map((el) => {
+                const migratedEl = migrateHTMLElementToV2(el)
+                const currentTrigger = selectedAnimationTrigger[el.id] || 'scroll'
+                const currentAnimation = migratedEl.animations.find(anim => anim.trigger === currentTrigger)
+
+                return currentAnimation?.keyframes?.map((kf) => {
                   const isSelected = selectedHTMLKeyframeId[el.id] === kf.id
                   return (
                     <div
@@ -1247,8 +1388,8 @@ ${injectedHtml}
                       className={`absolute top-0 w-1 h-2 rounded-full -translate-x-1/2 cursor-pointer hover:scale-150 transition-transform ${
                         isSelected ? 'bg-orange-500 h-3 ring-2 ring-orange-300' : 'bg-violet-500'
                       }`}
-                      style={{ left: `${kf.scrollPosition * 100}%` }}
-                      title={`${el.name} @ ${(kf.scrollPosition * 100).toFixed(0)}%`}
+                      style={{ left: `${kf.progress * 100}%` }}
+                      title={`${el.name} [${TRIGGER_MODE_LABELS[currentTrigger]}] @ ${(kf.progress * 100).toFixed(0)}%`}
                       onClick={(e) => {
                         e.stopPropagation()
                         onSelectHTMLKeyframe(el.id, isSelected ? null : kf.id)
@@ -1256,7 +1397,7 @@ ${injectedHtml}
                     />
                   )
                 }) || []
-              )}
+              })}
             </>
           )}
         </div>
@@ -1668,7 +1809,10 @@ ${injectedHtml}
             {config.htmlElements?.length > 0 ? (
               <div className="space-y-2">
                 <Label className="text-xs text-muted-foreground">Éléments configurés</Label>
-                {config.htmlElements.map((element) => (
+                {config.htmlElements.map((element) => {
+                  const migratedEl = migrateHTMLElementToV2(element)
+                  const totalKeyframes = migratedEl.animations.reduce((sum, anim) => sum + anim.keyframes.length, 0)
+                  return (
                   <div
                     key={element.id}
                     className="flex items-center justify-between p-2 bg-white rounded-lg border border-border shadow-sm"
@@ -1677,7 +1821,7 @@ ${injectedHtml}
                       <div className="w-2 h-2 bg-violet-500 rounded-full" />
                       <span className="text-sm text-foreground">{element.name}</span>
                       <span className="text-xs text-muted-foreground">
-                        ({element.keyframes.length} keyframe{element.keyframes.length > 1 ? 's' : ''})
+                        ({migratedEl.animations.length} animation{migratedEl.animations.length > 1 ? 's' : ''}, {totalKeyframes} keyframe{totalKeyframes > 1 ? 's' : ''})
                       </span>
                     </div>
                     <div className="flex items-center gap-1">
@@ -1699,7 +1843,46 @@ ${injectedHtml}
                       </Button>
                     </div>
                   </div>
-                ))}
+                  )
+                })}
+
+                {/* Animation Trigger Selector */}
+                <div className="mt-4 space-y-2">
+                  <Label className="text-xs text-muted-foreground">Mode d'animation</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {(Object.keys(TRIGGER_MODE_LABELS) as AnimationTriggerMode[]).map((trigger) => {
+                      // Check if ANY element is using this trigger as selected
+                      const isSelected = config.htmlElements.some(el =>
+                        selectedAnimationTrigger[el.id] === trigger
+                      )
+                      // Default to scroll if nothing selected
+                      const isDefault = trigger === 'scroll' && Object.keys(selectedAnimationTrigger).length === 0
+
+                      return (
+                        <Button
+                          key={trigger}
+                          variant={isSelected || isDefault ? "default" : "outline"}
+                          size="sm"
+                          className={`text-xs ${isSelected || isDefault ? 'bg-violet-600 hover:bg-violet-700' : ''}`}
+                          onClick={() => {
+                            // Set trigger for all elements (simplified for now)
+                            const newTriggers: { [elementId: string]: AnimationTriggerMode } = {}
+                            config.htmlElements.forEach(el => {
+                              newTriggers[el.id] = trigger
+                            })
+                            setSelectedAnimationTrigger(newTriggers)
+                          }}
+                          title={`Éditer les animations "${TRIGGER_MODE_LABELS[trigger]}"`}
+                        >
+                          {TRIGGER_MODE_LABELS[trigger]}
+                        </Button>
+                      )
+                    })}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Sélectionnez le type d'animation à éditer. Chaque élément peut avoir plusieurs animations avec différents déclencheurs.
+                  </p>
+                </div>
               </div>
             ) : (
               <div className="text-center py-8 text-muted-foreground text-sm">

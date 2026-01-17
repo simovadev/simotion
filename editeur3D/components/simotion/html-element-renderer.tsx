@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useRef, useCallback } from "react"
-import type { HTMLElementConfig, HTMLElementKeyframe } from "../animation-editor"
+import type { HTMLElementConfig, HTMLElementKeyframe, HTMLElementAnimation, AnimationTriggerMode } from "../animation-editor"
+import { migrateHTMLElementToV2 } from "../animation-editor"
 import { reconnectElement } from "./dom-scanner"
 
 interface HTMLElementRendererProps {
@@ -40,19 +41,19 @@ function lerp(a: number, b: number, t: number): number {
 }
 
 /**
- * Interpolates between two keyframes at given scroll position
+ * Interpolates between two keyframes at given progress (0-1)
  */
 function interpolateKeyframes(
   keyframes: HTMLElementKeyframe[],
-  scrollProgress: number
+  progress: number
 ): InterpolatedStyles | null {
   if (keyframes.length === 0) return null
 
-  // Sort by scroll position
-  const sorted = [...keyframes].sort((a, b) => a.scrollPosition - b.scrollPosition)
+  // Sort by progress
+  const sorted = [...keyframes].sort((a, b) => a.progress - b.progress)
 
   // Before first keyframe
-  if (scrollProgress <= sorted[0].scrollPosition) {
+  if (progress <= sorted[0].progress) {
     const kf = sorted[0]
     return {
       positionX: kf.positionX,
@@ -68,7 +69,7 @@ function interpolateKeyframes(
   }
 
   // After last keyframe
-  if (scrollProgress >= sorted[sorted.length - 1].scrollPosition) {
+  if (progress >= sorted[sorted.length - 1].progress) {
     const kf = sorted[sorted.length - 1]
     return {
       positionX: kf.positionX,
@@ -88,8 +89,8 @@ function interpolateKeyframes(
   let nextKf = sorted[sorted.length - 1]
 
   for (let i = 0; i < sorted.length - 1; i++) {
-    if (scrollProgress >= sorted[i].scrollPosition &&
-        scrollProgress <= sorted[i + 1].scrollPosition) {
+    if (progress >= sorted[i].progress &&
+        progress <= sorted[i + 1].progress) {
       prevKf = sorted[i]
       nextKf = sorted[i + 1]
       break
@@ -97,8 +98,8 @@ function interpolateKeyframes(
   }
 
   // Calculate interpolation factor
-  const range = nextKf.scrollPosition - prevKf.scrollPosition
-  const rawT = range > 0 ? (scrollProgress - prevKf.scrollPosition) / range : 0
+  const range = nextKf.progress - prevKf.progress
+  const rawT = range > 0 ? (progress - prevKf.progress) / range : 0
   const t = smoothstep(rawT)
 
   // Interpolate numeric values
@@ -227,23 +228,42 @@ export function HTMLElementRenderer({
       return
     }
 
-    // Apply interpolated styles to BOTH iframes
+    // Apply interpolated styles to BOTH iframes with MULTI-ANIMATION support
     elements.forEach(config => {
       if (!config.visible) return
 
-      const styles = interpolateKeyframes(config.keyframes, scrollProgress)
-      if (!styles) return
+      // Migrate to V2 format if needed
+      const migratedConfig = migrateHTMLElementToV2(config)
+
+      // Get all animations for this element
+      const scrollAnimations = migratedConfig.animations.filter(anim => anim.trigger === 'scroll')
+
+      // For now, only handle scroll animations
+      // TODO: Add time-based, hover, click, viewport, and loop animations
+      let finalStyles: InterpolatedStyles | null = null
+
+      // Apply scroll animations
+      for (const animation of scrollAnimations) {
+        const styles = interpolateKeyframes(animation.keyframes, scrollProgress)
+        if (styles) {
+          // For now, just use the last animation's styles
+          // TODO: Implement proper style merging for multiple animations
+          finalStyles = styles
+        }
+      }
+
+      if (!finalStyles) return
 
       // Apply to back iframe
       const backElement = getBackElement(config)
       if (backElement) {
-        applyStylesToElement(backElement, styles)
+        applyStylesToElement(backElement, finalStyles)
       }
 
       // Apply to front iframe
       const frontElement = getFrontElement(config)
       if (frontElement) {
-        applyStylesToElement(frontElement, styles)
+        applyStylesToElement(frontElement, finalStyles)
       }
     })
   }, [elements, scrollProgress, enabled, getBackElement, getFrontElement])
@@ -257,10 +277,11 @@ export function HTMLElementRenderer({
     return () => {
       // Reset all elements on unmount in BOTH iframes
       elements.forEach(config => {
-        const backElement = reconnectElement(config.selector, iframeRef)
-        const frontElement = reconnectElement(config.selector, iframeFrontRef)
-        if (backElement) resetElementStyles(backElement, config.originalStyles)
-        if (frontElement) resetElementStyles(frontElement, config.originalStyles)
+        const migratedConfig = migrateHTMLElementToV2(config)
+        const backElement = reconnectElement(migratedConfig.selector, iframeRef)
+        const frontElement = reconnectElement(migratedConfig.selector, iframeFrontRef)
+        if (backElement) resetElementStyles(backElement, migratedConfig.originalStyles)
+        if (frontElement) resetElementStyles(frontElement, migratedConfig.originalStyles)
       })
     }
   }, [elements, iframeRef, iframeFrontRef])
