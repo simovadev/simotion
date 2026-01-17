@@ -33,6 +33,7 @@ import { EventTriggerManager } from "./triggers/event-trigger"
 import { TimelineTriggerManager } from "./triggers/timeline-trigger"
 import { ConditionEvaluator } from "./conditions/condition-evaluator"
 import { PriorityQueue, ConflictStrategy } from "./priority-queue"
+import { AnimationPlaybackManager, PlaybackOptions } from "./playback-manager"
 
 // ============================================================================
 // Animation Engine
@@ -50,6 +51,7 @@ export class AnimationEngine {
   private timelineTriggerManager = new TimelineTriggerManager()
   private conditionEvaluator = new ConditionEvaluator()
   private priorityQueue = new PriorityQueue()
+  private playbackManager: AnimationPlaybackManager
 
   // Callbacks for applying animation values
   private callbacks: EngineCallbacks = {
@@ -57,6 +59,20 @@ export class AnimationEngine {
     onProduct3DUpdate: () => {},
     onLight3DUpdate: () => {},
     onHTMLUpdate: () => {},
+  }
+
+  constructor() {
+    // Initialize playback manager with callbacks
+    this.playbackManager = new AnimationPlaybackManager({
+      onPlay: (animation, loop, duration) => {
+        // Delegate to existing playAnimation method
+        this.playAnimation(animation, loop, duration)
+      },
+      onUpdate: (animation, progress) => {
+        // Apply animation at specific progress
+        this.applyAnimationAtProgress(animation, progress)
+      },
+    })
   }
 
   /**
@@ -262,6 +278,9 @@ export class AnimationEngine {
       state.currentProgress = progress
       this.applyAnimationAtProgress(animation, progress)
     })
+
+    // Update playback manager (handles manual play/pause/seek)
+    this.playbackManager.update()
 
     // Flush priority queue - resolve conflicts and apply values
     this.flushPriorityQueue()
@@ -565,6 +584,180 @@ export class AnimationEngine {
    */
   getConflicts(): string[] {
     return this.priorityQueue.getConflicts()
+  }
+
+  // ==========================================================================
+  // Animation Playback Controls
+  // ==========================================================================
+
+  /**
+   * Manually play an animation (bypasses triggers)
+   */
+  playAnimationManually(animationId: string, options?: PlaybackOptions): void {
+    const animation = this.animations.find((a) => a.id === animationId)
+    if (!animation) {
+      console.error(`[AnimationEngine] Animation not found: ${animationId}`)
+      return
+    }
+
+    this.playbackManager.play(animation, options)
+  }
+
+  /**
+   * Pause an animation
+   */
+  pauseAnimation(animationId: string): void {
+    this.playbackManager.pause(animationId)
+  }
+
+  /**
+   * Resume a paused animation
+   */
+  resumeAnimation(animationId: string): void {
+    this.playbackManager.resume(animationId)
+  }
+
+  /**
+   * Stop an animation
+   */
+  stopAnimation(animationId: string): void {
+    this.playbackManager.stop(animationId)
+  }
+
+  /**
+   * Restart an animation from the beginning
+   */
+  restartAnimation(animationId: string): void {
+    this.playbackManager.restart(animationId)
+  }
+
+  /**
+   * Seek animation to specific progress (0-1)
+   */
+  seekAnimation(animationId: string, progress: number): void {
+    this.playbackManager.seek(animationId, progress)
+  }
+
+  /**
+   * Set playback speed for an animation
+   */
+  setAnimationSpeed(animationId: string, speed: number): void {
+    this.playbackManager.setSpeed(animationId, speed)
+  }
+
+  /**
+   * Play multiple animations simultaneously
+   */
+  playMultipleAnimations(animationIds: string[], options?: PlaybackOptions): void {
+    const animations = this.animations.filter((a) => animationIds.includes(a.id))
+    this.playbackManager.playMultiple(animations, options)
+  }
+
+  /**
+   * Stop all manually playing animations
+   */
+  stopAllAnimations(): void {
+    this.playbackManager.stopAll()
+  }
+
+  /**
+   * Pause all playing animations
+   */
+  pauseAllAnimations(): void {
+    this.playbackManager.pauseAll()
+  }
+
+  /**
+   * Resume all paused animations
+   */
+  resumeAllAnimations(): void {
+    this.playbackManager.resumeAll()
+  }
+
+  /**
+   * Set global playback speed for all animations
+   */
+  setGlobalSpeed(speed: number): void {
+    this.playbackManager.setGlobalSpeed(speed)
+  }
+
+  /**
+   * Get playback state for an animation
+   */
+  getPlaybackState(animationId: string): "playing" | "paused" | "stopped" | null {
+    return this.playbackManager.getState(animationId)
+  }
+
+  /**
+   * Get current playback progress for an animation
+   */
+  getPlaybackProgress(animationId: string): number | null {
+    return this.playbackManager.getProgress(animationId)
+  }
+
+  /**
+   * Check if animation is currently playing
+   */
+  isAnimationPlaying(animationId: string): boolean {
+    return this.playbackManager.isPlaying(animationId)
+  }
+
+  /**
+   * Get all currently playing animations
+   */
+  getPlayingAnimations(): Animation[] {
+    return this.playbackManager.getPlayingAnimations()
+  }
+
+  /**
+   * Get playback statistics
+   */
+  getPlaybackStats(): {
+    total: number
+    playing: number
+    paused: number
+    stopped: number
+  } {
+    return this.playbackManager.getStats()
+  }
+
+  // ==========================================================================
+  // Playlist Controls
+  // ==========================================================================
+
+  /**
+   * Create an animation playlist
+   */
+  createPlaylist(
+    playlistId: string,
+    items: Array<{
+      animationId: string
+      delay: number
+      options?: PlaybackOptions
+    }>
+  ): void {
+    this.playbackManager.createPlaylist(playlistId, items)
+  }
+
+  /**
+   * Play a playlist
+   */
+  playPlaylist(playlistId: string): void {
+    this.playbackManager.playPlaylist(playlistId, this.animations)
+  }
+
+  /**
+   * Stop a playlist
+   */
+  stopPlaylist(playlistId: string): void {
+    this.playbackManager.stopPlaylist(playlistId)
+  }
+
+  /**
+   * Delete a playlist
+   */
+  deletePlaylist(playlistId: string): void {
+    this.playbackManager.deletePlaylist(playlistId)
   }
 }
 

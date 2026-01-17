@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Multi-Animation Playback Demo - Animation V2</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+        min-height: 100vh;
+        padding: 2rem;
+      }
+
+      .container {
+        max-width: 1600px;
+        margin: 0 auto;
+      }
+
+      header {
+        background: white;
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      }
+
+      h1 {
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+        background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr;
+        gap: 2rem;
+        margin-bottom: 2rem;
+      }
+
+      .panel {
+        background: white;
+        border-radius: 16px;
+        padding: 2rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      }
+
+      .panel-title {
+        font-size: 1.3rem;
+        margin-bottom: 1.5rem;
+        color: #333;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #f3f4f6;
+      }
+
+      .stage {
+        position: relative;
+        height: 400px;
+        background: #f9fafb;
+        border-radius: 12px;
+        margin-bottom: 2rem;
+        overflow: hidden;
+      }
+
+      .animated-element {
+        position: absolute;
+        width: 80px;
+        height: 80px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        font-size: 0.9rem;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        cursor: pointer;
+        transition: transform 0.2s;
+        user-select: none;
+      }
+
+      .animated-element:hover {
+        transform: scale(1.1);
+      }
+
+      .animated-element.elem1 {
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        top: 50px;
+        left: 50px;
+      }
+
+      .animated-element.elem2 {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        top: 150px;
+        left: 50px;
+      }
+
+      .animated-element.elem3 {
+        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        top: 250px;
+        left: 50px;
+      }
+
+      .animation-controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .control-panel {
+        background: #f9fafb;
+        border-radius: 8px;
+        padding: 1rem;
+      }
+
+      .control-label {
+        font-weight: 600;
+        font-size: 0.85rem;
+        color: #666;
+        margin-bottom: 0.5rem;
+        display: block;
+      }
+
+      .button-group {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+      }
+
+      button {
+        background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        flex: 1;
+        box-shadow: 0 2px 8px rgba(139, 92, 246, 0.3);
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(139, 92, 246, 0.5);
+      }
+
+      button:active {
+        transform: translateY(0);
+      }
+
+      button.secondary {
+        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+      }
+
+      button.secondary:hover {
+        box-shadow: 0 4px 12px rgba(245, 158, 11, 0.5);
+      }
+
+      button.danger {
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+      }
+
+      button.danger:hover {
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.5);
+      }
+
+      input[type="range"] {
+        width: 100%;
+        margin: 0.5rem 0;
+      }
+
+      .value-display {
+        font-size: 0.85rem;
+        color: #666;
+        text-align: center;
+        margin-top: 0.25rem;
+      }
+
+      .progress-bar {
+        width: 100%;
+        height: 6px;
+        background: #e5e7eb;
+        border-radius: 3px;
+        margin-top: 0.5rem;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #8b5cf6 0%, #ec4899 100%);
+        transition: width 0.1s linear;
+      }
+
+      .state-indicator {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        margin-right: 0.5rem;
+      }
+
+      .state-indicator.playing {
+        background: #10b981;
+        animation: pulse 1.5s infinite;
+      }
+
+      .state-indicator.paused {
+        background: #f59e0b;
+      }
+
+      .state-indicator.stopped {
+        background: #ef4444;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .stat-card {
+        background: #f9fafb;
+        border-radius: 8px;
+        padding: 1rem;
+        text-align: center;
+      }
+
+      .stat-label {
+        font-size: 0.75rem;
+        color: #999;
+        text-transform: uppercase;
+        margin-bottom: 0.5rem;
+      }
+
+      .stat-value {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #8b5cf6;
+      }
+
+      .playlist-item {
+        background: #f9fafb;
+        border-left: 4px solid #8b5cf6;
+        padding: 0.75rem 1rem;
+        margin-bottom: 0.5rem;
+        border-radius: 0 8px 8px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.9rem;
+      }
+
+      .playlist-item strong {
+        color: #333;
+      }
+
+      .playlist-item .delay {
+        color: #666;
+        font-size: 0.85rem;
+      }
+
+      .global-controls {
+        background: #f9fafb;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+      }
+
+      .log {
+        background: #1e293b;
+        border-radius: 8px;
+        padding: 1rem;
+        max-height: 200px;
+        overflow-y: auto;
+        font-family: "Courier New", monospace;
+        font-size: 0.8rem;
+      }
+
+      .log-line {
+        color: #e2e8f0;
+        margin-bottom: 0.25rem;
+      }
+
+      .log-line.play {
+        color: #10b981;
+      }
+
+      .log-line.pause {
+        color: #f59e0b;
+      }
+
+      .log-line.stop {
+        color: #ef4444;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>🎬 Multi-Animation Playback Demo</h1>
+        <p class="subtitle">
+          Advanced playback controls: Play, Pause, Seek, Speed, Playlists
+        </p>
+      </header>
+
+      <div class="grid">
+        <!-- Left Panel - Animation Stage -->
+        <div>
+          <div class="panel">
+            <h2 class="panel-title">Animation Stage</h2>
+            <div class="stage" id="stage">
+              <div class="animated-element elem1" id="elem1">Anim 1</div>
+              <div class="animated-element elem2" id="elem2">Anim 2</div>
+              <div class="animated-element elem3" id="elem3">Anim 3</div>
+            </div>
+
+            <div class="stats-grid">
+              <div class="stat-card">
+                <div class="stat-label">Playing</div>
+                <div class="stat-value" id="stat-playing">0</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">Paused</div>
+                <div class="stat-value" id="stat-paused">0</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">Total</div>
+                <div class="stat-value" id="stat-total">0</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">Speed</div>
+                <div class="stat-value" id="stat-speed">1.0x</div>
+              </div>
+            </div>
+
+            <div class="global-controls">
+              <div class="control-label">Global Controls</div>
+              <div class="button-group">
+                <button onclick="playAll()">▶️ Play All</button>
+                <button class="secondary" onclick="pauseAll()">⏸️ Pause All</button>
+                <button class="danger" onclick="stopAll()">⏹️ Stop All</button>
+              </div>
+              <div class="button-group">
+                <button onclick="setGlobalSpeed(0.5)">0.5x Speed</button>
+                <button onclick="setGlobalSpeed(1)">1x Speed</button>
+                <button onclick="setGlobalSpeed(2)">2x Speed</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2 class="panel-title">Playlists</h2>
+            <div style="margin-bottom: 1rem">
+              <div class="control-label">Sequential Playlist (one after another)</div>
+              <div class="playlist-item">
+                <div>
+                  <strong>1.</strong> Animation 1
+                  <span class="delay">(start immediately)</span>
+                </div>
+              </div>
+              <div class="playlist-item">
+                <div>
+                  <strong>2.</strong> Animation 2
+                  <span class="delay">(+500ms delay)</span>
+                </div>
+              </div>
+              <div class="playlist-item">
+                <div>
+                  <strong>3.</strong> Animation 3
+                  <span class="delay">(+500ms delay)</span>
+                </div>
+              </div>
+              <button onclick="playSequentialPlaylist()" style="width: 100%">
+                ▶️ Play Sequential Playlist
+              </button>
+            </div>
+
+            <div>
+              <div class="control-label">Staggered Playlist (overlapping)</div>
+              <div class="playlist-item">
+                <div>
+                  <strong>1.</strong> Animation 1
+                  <span class="delay">(start immediately)</span>
+                </div>
+              </div>
+              <div class="playlist-item">
+                <div>
+                  <strong>2.</strong> Animation 2
+                  <span class="delay">(+200ms stagger)</span>
+                </div>
+              </div>
+              <div class="playlist-item">
+                <div>
+                  <strong>3.</strong> Animation 3
+                  <span class="delay">(+200ms stagger)</span>
+                </div>
+              </div>
+              <button onclick="playStaggeredPlaylist()" style="width: 100%">
+                ▶️ Play Staggered Playlist
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Panel - Individual Controls -->
+        <div class="panel">
+          <h2 class="panel-title">Individual Animation Controls</h2>
+
+          <div class="animation-controls">
+            <!-- Animation 1 Controls -->
+            <div class="control-panel">
+              <div class="control-label">
+                <span class="state-indicator" id="state-1"></span>
+                Animation 1
+              </div>
+              <div class="button-group">
+                <button onclick="play(1)">▶️</button>
+                <button onclick="pause(1)">⏸️</button>
+                <button onclick="restart(1)">↻</button>
+              </div>
+              <div class="control-label" style="margin-top: 0.5rem">Progress</div>
+              <input
+                type="range"
+                id="progress-1"
+                min="0"
+                max="100"
+                value="0"
+                oninput="seek(1, this.value)"
+              />
+              <div class="value-display"><span id="progress-value-1">0</span>%</div>
+              <div class="progress-bar">
+                <div class="progress-fill" id="progress-bar-1" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Animation 2 Controls -->
+            <div class="control-panel">
+              <div class="control-label">
+                <span class="state-indicator" id="state-2"></span>
+                Animation 2
+              </div>
+              <div class="button-group">
+                <button onclick="play(2)">▶️</button>
+                <button onclick="pause(2)">⏸️</button>
+                <button onclick="restart(2)">↻</button>
+              </div>
+              <div class="control-label" style="margin-top: 0.5rem">Progress</div>
+              <input
+                type="range"
+                id="progress-2"
+                min="0"
+                max="100"
+                value="0"
+                oninput="seek(2, this.value)"
+              />
+              <div class="value-display"><span id="progress-value-2">0</span>%</div>
+              <div class="progress-bar">
+                <div class="progress-fill" id="progress-bar-2" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Animation 3 Controls -->
+            <div class="control-panel">
+              <div class="control-label">
+                <span class="state-indicator" id="state-3"></span>
+                Animation 3
+              </div>
+              <div class="button-group">
+                <button onclick="play(3)">▶️</button>
+                <button onclick="pause(3)">⏸️</button>
+                <button onclick="restart(3)">↻</button>
+              </div>
+              <div class="control-label" style="margin-top: 0.5rem">Progress</div>
+              <input
+                type="range"
+                id="progress-3"
+                min="0"
+                max="100"
+                value="0"
+                oninput="seek(3, this.value)"
+              />
+              <div class="value-display"><span id="progress-value-3">0</span>%</div>
+              <div class="progress-bar">
+                <div class="progress-fill" id="progress-bar-3" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top: 2rem">
+            <div class="control-label">Event Log</div>
+            <div class="log" id="log"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      // Mock Playback Manager for demo
+      class MockPlaybackManager {
+        constructor() {
+          this.animations = {
+            1: { state: "stopped", progress: 0, speed: 1, startTime: 0, duration: 2000 },
+            2: { state: "stopped", progress: 0, speed: 1, startTime: 0, duration: 2000 },
+            3: { state: "stopped", progress: 0, speed: 1, startTime: 0, duration: 2000 },
+          }
+          this.rafId = null
+        }
+
+        play(id, options = {}) {
+          const anim = this.animations[id]
+          anim.state = "playing"
+          anim.startTime = performance.now() - anim.progress * anim.duration
+          anim.speed = options.speed || 1
+          log(`Animation ${id} started`, "play")
+          this.startLoop()
+        }
+
+        pause(id) {
+          const anim = this.animations[id]
+          if (anim.state === "playing") {
+            anim.state = "paused"
+            log(`Animation ${id} paused`, "pause")
+          }
+        }
+
+        restart(id) {
+          const anim = this.animations[id]
+          anim.progress = 0
+          anim.startTime = performance.now()
+          anim.state = "playing"
+          log(`Animation ${id} restarted`, "play")
+          this.startLoop()
+        }
+
+        stop(id) {
+          const anim = this.animations[id]
+          anim.state = "stopped"
+          anim.progress = 0
+          log(`Animation ${id} stopped`, "stop")
+        }
+
+        seek(id, progress) {
+          const anim = this.animations[id]
+          anim.progress = progress
+          anim.startTime = performance.now() - progress * anim.duration
+        }
+
+        setSpeed(speed) {
+          Object.values(this.animations).forEach((anim) => {
+            if (anim.state === "playing") {
+              anim.speed = speed
+            }
+          })
+          log(`Global speed set to ${speed}x`, "play")
+        }
+
+        startLoop() {
+          if (this.rafId) return
+          const loop = () => {
+            this.update()
+            this.rafId = requestAnimationFrame(loop)
+          }
+          this.rafId = requestAnimationFrame(loop)
+        }
+
+        update() {
+          const now = performance.now()
+          let anyPlaying = false
+
+          Object.entries(this.animations).forEach(([id, anim]) => {
+            if (anim.state === "playing") {
+              anyPlaying = true
+              const elapsed = (now - anim.startTime) * anim.speed
+              anim.progress = Math.min(elapsed / anim.duration, 1)
+
+              if (anim.progress >= 1) {
+                anim.state = "stopped"
+                anim.progress = 1
+                log(`Animation ${id} completed`, "stop")
+              }
+
+              // Update visual
+              this.applyAnimation(id, anim.progress)
+            }
+          })
+
+          // Update UI
+          this.updateUI()
+
+          if (!anyPlaying && this.rafId) {
+            cancelAnimationFrame(this.rafId)
+            this.rafId = null
+          }
+        }
+
+        applyAnimation(id, progress) {
+          const elem = document.getElementById(`elem${id}`)
+          const targetX = 700
+          const currentX = 50 + progress * (targetX - 50)
+          elem.style.transform = `translateX(${currentX}px) rotate(${progress * 360}deg)`
+        }
+
+        updateUI() {
+          Object.entries(this.animations).forEach(([id, anim]) => {
+            const progressPercent = Math.round(anim.progress * 100)
+
+            // Update progress bar
+            document.getElementById(`progress-bar-${id}`).style.width = `${progressPercent}%`
+            document.getElementById(`progress-value-${id}`).textContent = progressPercent
+
+            // Update state indicator
+            const indicator = document.getElementById(`state-${id}`)
+            indicator.className = `state-indicator ${anim.state}`
+
+            // Update slider (but don't trigger oninput)
+            const slider = document.getElementById(`progress-${id}`)
+            if (document.activeElement !== slider) {
+              slider.value = progressPercent
+            }
+          })
+
+          // Update stats
+          const stats = this.getStats()
+          document.getElementById("stat-playing").textContent = stats.playing
+          document.getElementById("stat-paused").textContent = stats.paused
+          document.getElementById("stat-total").textContent = stats.total
+        }
+
+        getStats() {
+          let playing = 0
+          let paused = 0
+
+          Object.values(this.animations).forEach((anim) => {
+            if (anim.state === "playing") playing++
+            else if (anim.state === "paused") paused++
+          })
+
+          return { playing, paused, total: playing + paused }
+        }
+      }
+
+      const manager = new MockPlaybackManager()
+
+      function log(message, type = "") {
+        const logEl = document.getElementById("log")
+        const line = document.createElement("div")
+        line.className = `log-line ${type}`
+        line.textContent = `[${new Date().toLocaleTimeString()}] ${message}`
+        logEl.appendChild(line)
+        logEl.scrollTop = logEl.scrollHeight
+      }
+
+      window.play = function (id) {
+        manager.play(id)
+      }
+
+      window.pause = function (id) {
+        manager.pause(id)
+      }
+
+      window.restart = function (id) {
+        manager.restart(id)
+      }
+
+      window.seek = function (id, value) {
+        manager.seek(id, value / 100)
+      }
+
+      window.playAll = function () {
+        manager.play(1)
+        manager.play(2)
+        manager.play(3)
+        log("Playing all animations simultaneously", "play")
+      }
+
+      window.pauseAll = function () {
+        manager.pause(1)
+        manager.pause(2)
+        manager.pause(3)
+        log("Paused all animations", "pause")
+      }
+
+      window.stopAll = function () {
+        manager.stop(1)
+        manager.stop(2)
+        manager.stop(3)
+        log("Stopped all animations", "stop")
+      }
+
+      window.setGlobalSpeed = function (speed) {
+        manager.setSpeed(speed)
+        document.getElementById("stat-speed").textContent = `${speed}x`
+      }
+
+      window.playSequentialPlaylist = function () {
+        log("Playing sequential playlist", "play")
+        manager.play(1)
+        setTimeout(() => manager.play(2), 2500)
+        setTimeout(() => manager.play(3), 5000)
+      }
+
+      window.playStaggeredPlaylist = function () {
+        log("Playing staggered playlist", "play")
+        manager.play(1)
+        setTimeout(() => manager.play(2), 200)
+        setTimeout(() => manager.play(3), 400)
+      }
+
+      log("Multi-animation playback demo initialized", "play")
+      log("Click the play buttons to start animations", "play")
+    </script>
+  </body>
+</html>
