@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Priority Queue Demo - Animation V2</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 2rem;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+
+      header {
+        background: white;
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      }
+
+      h1 {
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .subtitle {
+        color: #666;
+        font-size: 1.1rem;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        margin-bottom: 2rem;
+      }
+
+      .panel {
+        background: white;
+        border-radius: 16px;
+        padding: 2rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      }
+
+      .panel-title {
+        font-size: 1.3rem;
+        margin-bottom: 1.5rem;
+        color: #333;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #f3f4f6;
+      }
+
+      .animated-box {
+        width: 200px;
+        height: 200px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 16px;
+        margin: 2rem auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        font-size: 1.2rem;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        transition: none;
+      }
+
+      .controls {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .control-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      label {
+        font-weight: 600;
+        color: #333;
+        font-size: 0.9rem;
+      }
+
+      select,
+      input[type="range"] {
+        padding: 0.5rem;
+        border: 2px solid #e5e7eb;
+        border-radius: 8px;
+        font-size: 1rem;
+      }
+
+      input[type="range"] {
+        width: 100%;
+      }
+
+      button {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+      }
+
+      button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+      }
+
+      button.secondary {
+        background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+        box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+      }
+
+      button.secondary:hover {
+        box-shadow: 0 6px 20px rgba(245, 158, 11, 0.6);
+      }
+
+      .animation-item {
+        background: #f9fafb;
+        border-left: 4px solid #667eea;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        border-radius: 0 8px 8px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .animation-item.active {
+        background: #eff6ff;
+        border-left-color: #10b981;
+      }
+
+      .animation-name {
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+      }
+
+      .animation-priority {
+        font-size: 0.85rem;
+        color: #666;
+      }
+
+      .animation-toggle {
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        font-size: 0.85rem;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .stat-card {
+        background: #f9fafb;
+        border-radius: 8px;
+        padding: 1rem;
+        text-align: center;
+      }
+
+      .stat-label {
+        font-size: 0.75rem;
+        color: #999;
+        text-transform: uppercase;
+        margin-bottom: 0.5rem;
+      }
+
+      .stat-value {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #667eea;
+      }
+
+      .log {
+        background: #1e293b;
+        border-radius: 8px;
+        padding: 1rem;
+        max-height: 300px;
+        overflow-y: auto;
+        font-family: "Courier New", monospace;
+        font-size: 0.85rem;
+      }
+
+      .log-line {
+        color: #e2e8f0;
+        margin-bottom: 0.25rem;
+      }
+
+      .log-line.conflict {
+        color: #f59e0b;
+      }
+
+      .log-line.resolved {
+        color: #10b981;
+      }
+
+      .value-display {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 0.5rem;
+        font-size: 0.9rem;
+      }
+
+      .value-label {
+        color: #666;
+      }
+
+      .value-number {
+        font-weight: bold;
+        color: #333;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>🎯 Priority Queue Demo</h1>
+        <p class="subtitle">
+          Testing conflict resolution with multiple animations controlling the same property
+        </p>
+      </header>
+
+      <div class="grid">
+        <!-- Left Panel - Animated Box -->
+        <div class="panel">
+          <h2 class="panel-title">Animated Box</h2>
+          <div id="box" class="animated-box">Test Box</div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">Active Anims</div>
+              <div class="stat-value" id="active-count">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Conflicts</div>
+              <div class="stat-value" id="conflicts-count">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Strategy</div>
+              <div class="stat-value" id="strategy-display" style="font-size: 0.9rem">Priority</div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label>Conflict Resolution Strategy</label>
+            <select id="strategy">
+              <option value="highest_priority">Highest Priority (Default)</option>
+              <option value="blend">Blend Animations</option>
+              <option value="latest">Latest Animation</option>
+            </select>
+          </div>
+
+          <div class="control-group" id="blend-controls" style="display: none">
+            <label>Blend Mode</label>
+            <select id="blend-mode">
+              <option value="weighted">Weighted Average (Recommended)</option>
+              <option value="average">Simple Average</option>
+              <option value="additive">Additive</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Right Panel - Animation Controls -->
+        <div class="panel">
+          <h2 class="panel-title">Animation Controls</h2>
+
+          <div id="animations">
+            <!-- Animation 1 -->
+            <div class="animation-item" data-anim="1">
+              <div>
+                <div class="animation-name">Animation 1 (Red)</div>
+                <div class="animation-priority">Priority: <span id="priority-1">100</span></div>
+                <div class="value-display">
+                  <span class="value-label">Target X:</span>
+                  <span class="value-number" id="target-1">50px</span>
+                </div>
+              </div>
+              <button class="animation-toggle" onclick="toggleAnimation(1)">Start</button>
+            </div>
+
+            <!-- Animation 2 -->
+            <div class="animation-item" data-anim="2">
+              <div>
+                <div class="animation-name">Animation 2 (Green)</div>
+                <div class="animation-priority">Priority: <span id="priority-2">75</span></div>
+                <div class="value-display">
+                  <span class="value-label">Target X:</span>
+                  <span class="value-number" id="target-2">200px</span>
+                </div>
+              </div>
+              <button class="animation-toggle" onclick="toggleAnimation(2)">Start</button>
+            </div>
+
+            <!-- Animation 3 -->
+            <div class="animation-item" data-anim="3">
+              <div>
+                <div class="animation-name">Animation 3 (Blue)</div>
+                <div class="animation-priority">Priority: <span id="priority-3">50</span></div>
+                <div class="value-display">
+                  <span class="value-label">Target X:</span>
+                  <span class="value-number" id="target-3">350px</span>
+                </div>
+              </div>
+              <button class="animation-toggle" onclick="toggleAnimation(3)">Start</button>
+            </div>
+          </div>
+
+          <button class="secondary" style="width: 100%; margin-top: 1rem" onclick="stopAll()">
+            Stop All Animations
+          </button>
+        </div>
+      </div>
+
+      <!-- Event Log -->
+      <div class="panel">
+        <h2 class="panel-title">Event Log</h2>
+        <div id="log" class="log"></div>
+      </div>
+    </div>
+
+    <script type="module">
+      // Mock Priority Queue for demo
+      class MockPriorityQueue {
+        constructor() {
+          this.entries = new Map()
+          this.strategy = "highest_priority"
+          this.blendMode = "weighted"
+        }
+
+        setStrategy(strategy) {
+          this.strategy = strategy
+          log(`Strategy changed to: ${strategy}`, "resolved")
+        }
+
+        setBlendMode(mode) {
+          this.blendMode = mode
+          log(`Blend mode changed to: ${mode}`, "resolved")
+        }
+
+        register(animId, property, value, priority) {
+          const key = property
+          if (!this.entries.has(key)) {
+            this.entries.set(key, [])
+          }
+          this.entries.get(key).push({ animId, value, priority, timestamp: Date.now() })
+        }
+
+        resolve(property) {
+          const entries = this.entries.get(property)
+          if (!entries || entries.length === 0) return undefined
+
+          if (entries.length > 1) {
+            log(`Conflict detected for ${property}: ${entries.length} animations`, "conflict")
+          }
+
+          let resolved
+
+          switch (this.strategy) {
+            case "highest_priority":
+              entries.sort((a, b) => b.priority - a.priority)
+              resolved = entries[0].value
+              log(`Resolved by priority: Animation ${entries[0].animId} (priority ${entries[0].priority})`, "resolved")
+              break
+
+            case "blend":
+              const totalPriority = entries.reduce((sum, e) => sum + e.priority, 0)
+              if (this.blendMode === "weighted") {
+                resolved = entries.reduce((sum, e) => sum + e.value * (e.priority / totalPriority), 0)
+              } else if (this.blendMode === "average") {
+                resolved = entries.reduce((sum, e) => sum + e.value, 0) / entries.length
+              } else {
+                // additive
+                resolved = entries.reduce((sum, e) => sum + e.value, 0)
+              }
+              log(`Resolved by blending (${this.blendMode}): ${resolved.toFixed(1)}px`, "resolved")
+              break
+
+            case "latest":
+              entries.sort((a, b) => b.timestamp - a.timestamp)
+              resolved = entries[0].value
+              log(`Resolved by latest: Animation ${entries[0].animId}`, "resolved")
+              break
+          }
+
+          return resolved
+        }
+
+        clear() {
+          this.entries.clear()
+        }
+
+        getStats() {
+          let conflicts = 0
+          this.entries.forEach((entries) => {
+            if (entries.length > 1) conflicts++
+          })
+          return {
+            totalEntries: Array.from(this.entries.values()).reduce((sum, e) => sum + e.length, 0),
+            conflicts,
+          }
+        }
+      }
+
+      const queue = new MockPriorityQueue()
+
+      const animations = {
+        1: { active: false, target: 50, priority: 100, color: "#ef4444" },
+        2: { active: false, target: 200, priority: 75, color: "#10b981" },
+        3: { active: false, target: 350, priority: 50, color: "#3b82f6" },
+      }
+
+      function log(message, type = "") {
+        const logEl = document.getElementById("log")
+        const line = document.createElement("div")
+        line.className = `log-line ${type}`
+        line.textContent = `[${new Date().toLocaleTimeString()}] ${message}`
+        logEl.appendChild(line)
+        logEl.scrollTop = logEl.scrollHeight
+      }
+
+      window.toggleAnimation = function (id) {
+        animations[id].active = !animations[id].active
+        const btn = document.querySelector(`[data-anim="${id}"] button`)
+        const item = document.querySelector(`[data-anim="${id}"]`)
+
+        if (animations[id].active) {
+          btn.textContent = "Stop"
+          item.classList.add("active")
+          log(`Started Animation ${id}`, "resolved")
+        } else {
+          btn.textContent = "Start"
+          item.classList.remove("active")
+          log(`Stopped Animation ${id}`, "conflict")
+        }
+
+        updateStats()
+      }
+
+      window.stopAll = function () {
+        Object.keys(animations).forEach((id) => {
+          if (animations[id].active) {
+            toggleAnimation(parseInt(id))
+          }
+        })
+      }
+
+      function updateStats() {
+        const active = Object.values(animations).filter((a) => a.active).length
+        document.getElementById("active-count").textContent = active
+      }
+
+      function animate() {
+        queue.clear()
+
+        // Register active animations
+        Object.entries(animations).forEach(([id, anim]) => {
+          if (anim.active) {
+            queue.register(id, "positionX", anim.target, anim.priority)
+          }
+        })
+
+        // Resolve conflicts
+        const resolved = queue.resolve("positionX")
+        const stats = queue.getStats()
+
+        document.getElementById("conflicts-count").textContent = stats.conflicts
+
+        if (resolved !== undefined) {
+          const box = document.getElementById("box")
+          box.style.transform = `translateX(${resolved}px)`
+        }
+
+        requestAnimationFrame(animate)
+      }
+
+      // Strategy change handler
+      document.getElementById("strategy").addEventListener("change", (e) => {
+        const strategy = e.target.value
+        queue.setStrategy(strategy)
+        document.getElementById("strategy-display").textContent =
+          strategy === "highest_priority" ? "Priority" : strategy === "blend" ? "Blend" : "Latest"
+
+        const blendControls = document.getElementById("blend-controls")
+        blendControls.style.display = strategy === "blend" ? "block" : "none"
+      })
+
+      document.getElementById("blend-mode").addEventListener("change", (e) => {
+        queue.setBlendMode(e.target.value)
+      })
+
+      log("Priority Queue Demo initialized", "resolved")
+      log("Try starting multiple animations to see conflict resolution in action", "resolved")
+
+      animate()
+    </script>
+  </body>
+</html>

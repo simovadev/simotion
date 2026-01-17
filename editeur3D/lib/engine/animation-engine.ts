@@ -32,6 +32,7 @@ import {
 import { EventTriggerManager } from "./triggers/event-trigger"
 import { TimelineTriggerManager } from "./triggers/timeline-trigger"
 import { ConditionEvaluator } from "./conditions/condition-evaluator"
+import { PriorityQueue, ConflictStrategy } from "./priority-queue"
 
 // ============================================================================
 // Animation Engine
@@ -48,6 +49,7 @@ export class AnimationEngine {
   private eventTriggerManager = new EventTriggerManager()
   private timelineTriggerManager = new TimelineTriggerManager()
   private conditionEvaluator = new ConditionEvaluator()
+  private priorityQueue = new PriorityQueue()
 
   // Callbacks for applying animation values
   private callbacks: EngineCallbacks = {
@@ -225,6 +227,9 @@ export class AnimationEngine {
   private updateAllAnimations() {
     const now = performance.now()
 
+    // Clear priority queue for this frame
+    this.priorityQueue.clear()
+
     // Update scroll-based animations
     this.animations
       .filter((anim) => anim.trigger.type === "scroll")
@@ -257,6 +262,72 @@ export class AnimationEngine {
       state.currentProgress = progress
       this.applyAnimationAtProgress(animation, progress)
     })
+
+    // Flush priority queue - resolve conflicts and apply values
+    this.flushPriorityQueue()
+  }
+
+  /**
+   * Flush priority queue and apply resolved values
+   */
+  private flushPriorityQueue() {
+    // Group all animations by target
+    const targetValues: Map<Target, KeyframeValues> = new Map()
+
+    // Collect all registered properties and resolve conflicts
+    this.animations.forEach((animation) => {
+      animation.targets.forEach((target) => {
+        let values = targetValues.get(target)
+        if (!values) {
+          values = {}
+          targetValues.set(target, values)
+        }
+
+        // Get all properties that might be animated for this target type
+        const properties = this.getTargetProperties(target)
+
+        properties.forEach((property) => {
+          const resolved = this.priorityQueue.resolve(target, property)
+          if (resolved !== undefined) {
+            ;(values as any)[property] = resolved
+          }
+        })
+      })
+    })
+
+    // Apply resolved values to targets
+    targetValues.forEach((values, target) => {
+      if (Object.keys(values).length > 0) {
+        this.applyValuesToTarget(target, values)
+      }
+    })
+  }
+
+  /**
+   * Get all possible properties for a target type
+   */
+  private getTargetProperties(target: Target): string[] {
+    switch (target.type) {
+      case "camera3d":
+        return ["position", "lookAt", "fov", "rotation"]
+      case "product3d":
+        return ["position", "rotation", "scale", "visible"]
+      case "light3d":
+        return ["position", "intensity", "color", "visible"]
+      case "html":
+        return [
+          "positionX",
+          "positionY",
+          "opacity",
+          "scale",
+          "rotation",
+          "backgroundColor",
+          "color",
+          "borderColor",
+        ]
+      default:
+        return []
+    }
   }
 
   /**
@@ -305,9 +376,26 @@ export class AnimationEngine {
       factor
     )
 
-    // Apply to targets
+    // Register values with priority queue instead of directly applying
     animation.targets.forEach((target) => {
-      this.applyValuesToTarget(target, interpolatedValues)
+      this.registerValuesWithPriorityQueue(animation, target, interpolatedValues)
+    })
+  }
+
+  /**
+   * Register animation values with priority queue
+   */
+  private registerValuesWithPriorityQueue(
+    animation: Animation,
+    target: Target,
+    values: KeyframeValues
+  ) {
+    // Register each property value
+    Object.keys(values).forEach((property) => {
+      const value = (values as any)[property]
+      if (value !== undefined) {
+        this.priorityQueue.register(animation, target, property, value)
+      }
     })
   }
 
@@ -421,6 +509,62 @@ export class AnimationEngine {
    */
   getScrollDirection(): "up" | "down" | "none" {
     return this.conditionEvaluator.getScrollDirection()
+  }
+
+  // ==========================================================================
+  // Priority Queue Configuration
+  // ==========================================================================
+
+  /**
+   * Set conflict resolution strategy
+   */
+  setPriorityQueueStrategy(strategy: ConflictStrategy): void {
+    this.priorityQueue.setStrategy(strategy)
+  }
+
+  /**
+   * Enable animation blending
+   */
+  enableBlending(
+    blendMode: "additive" | "average" | "weighted" = "weighted",
+    maxAnimations: number = 3
+  ): void {
+    this.priorityQueue.setStrategy("blend")
+    this.priorityQueue.configureBlending({
+      enabled: true,
+      maxAnimations,
+      blendMode,
+    })
+  }
+
+  /**
+   * Disable animation blending
+   */
+  disableBlending(): void {
+    this.priorityQueue.configureBlending({
+      enabled: false,
+      maxAnimations: 3,
+      blendMode: "weighted",
+    })
+    this.priorityQueue.setStrategy("highest_priority")
+  }
+
+  /**
+   * Get priority queue statistics
+   */
+  getPriorityQueueStats(): {
+    totalEntries: number
+    conflicts: number
+    uniqueProperties: number
+  } {
+    return this.priorityQueue.getStats()
+  }
+
+  /**
+   * Get all conflicting properties
+   */
+  getConflicts(): string[] {
+    return this.priorityQueue.getConflicts()
   }
 }
 
