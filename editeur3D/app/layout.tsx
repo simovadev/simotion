@@ -1,14 +1,17 @@
 import type React from "react"
 import type { Metadata } from "next"
-import { Inter } from "next/font/google"
+import { JetBrains_Mono } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import "./globals.css"
 
-const inter = Inter({ subsets: ["latin"] })
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"]
+})
 
 export const metadata: Metadata = {
-  title: "Apple | Products Showcase",
-  description: "Experience Apple Watch, iPhone, and Mac in an immersive 3D presentation.",
+  title: "Éditeur 3D | Scroll Experience",
+  description: "Éditeur d'animations 3D scroll interactives pour le web.",
   generator: "v0.app",
 }
 
@@ -19,7 +22,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${inter.className} font-sans antialiased`}>
+      <body className={`${jetbrainsMono.className} font-mono antialiased`} style={{ background: '#0a0a0a', color: '#e5e5e5' }}>
         {children}
         <Analytics />
       </body>

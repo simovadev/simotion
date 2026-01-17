@@ -16,7 +16,7 @@
   --secondary: oklch(0.96 0 0);
   --secondary-foreground: oklch(0.13 0 0);
   --muted: oklch(0.92 0 0);
-  --muted-foreground: oklch(0.45 0 0);
+  --muted-foreground: oklch(0.13 0 0);
   --accent: oklch(0.96 0 0);
   --accent-foreground: oklch(0.13 0 0);
   --destructive: oklch(0.577 0.245 27.325);
@@ -101,6 +101,32 @@
   body {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+
+  /* Hide scrollbar on Simotion iframe */
+  .simotion-injected-content {
+    overflow: hidden !important;
+  }
+
+  .simotion-injected-content::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+
+  /* Force tout le texte en noir */
+  label, p, span, input, textarea, button {
+    color: oklch(0.13 0 0) !important;
+  }
+
+  /* Exceptions pour les placeholders */
+  input::placeholder, textarea::placeholder {
+    color: oklch(0.5 0 0) !important;
+  }
+
+  /* Force les backgrounds blancs */
+  div[class*="sticky"], div[class*="border-b"] {
+    background-color: oklch(0.99 0 0) !important;
   }
 }
 

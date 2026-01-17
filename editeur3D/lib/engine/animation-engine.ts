@@ -35,6 +35,8 @@ import { ConditionEvaluator } from "./conditions/condition-evaluator"
 import { PriorityQueue, ConflictStrategy } from "./priority-queue"
 import { AnimationPlaybackManager, PlaybackOptions } from "./playback-manager"
 import { SequenceManager, Sequence, SequenceItem } from "./sequence-manager"
+import { UpdateBatcher, BatchedUpdate } from "./update-batcher"
+import { PerformanceMonitor, PerformanceMetrics, BottleneckInfo } from "./performance-monitor"
 
 // ============================================================================
 // Animation Engine
@@ -54,6 +56,11 @@ export class AnimationEngine {
   private priorityQueue = new PriorityQueue()
   private playbackManager: AnimationPlaybackManager
   private sequenceManager!: SequenceManager
+
+  // Performance systems
+  private updateBatcher = new UpdateBatcher()
+  private performanceMonitor = new PerformanceMonitor()
+  private performanceEnabled = false
 
   // Callbacks for applying animation values
   private callbacks: EngineCallbacks = {
@@ -856,6 +863,87 @@ export class AnimationEngine {
     totalItems: number
   } {
     return this.sequenceManager.getStats()
+  }
+
+  // ==========================================================================
+  // Performance Controls
+  // ==========================================================================
+
+  /**
+   * Enable performance monitoring
+   */
+  enablePerformanceMonitoring(): void {
+    this.performanceEnabled = true
+    this.performanceMonitor.start()
+    console.log("[AnimationEngine] Performance monitoring enabled")
+  }
+
+  /**
+   * Disable performance monitoring
+   */
+  disablePerformanceMonitoring(): void {
+    this.performanceEnabled = false
+    this.performanceMonitor.stop()
+    console.log("[AnimationEngine] Performance monitoring disabled")
+  }
+
+  /**
+   * Get current performance metrics
+   */
+  getPerformanceMetrics(): PerformanceMetrics {
+    const activeCount = this.getPlayingAnimations().length + this.activeAnimations.size
+    const totalUpdates = this.updateBatcher.getStats().totalUpdates
+    return this.performanceMonitor.getMetrics(activeCount, totalUpdates)
+  }
+
+  /**
+   * Get performance bottlenecks
+   */
+  getPerformanceBottlenecks(): BottleneckInfo[] {
+    const metrics = this.getPerformanceMetrics()
+    return this.performanceMonitor.getBottlenecks(metrics)
+  }
+
+  /**
+   * Get optimization suggestions
+   */
+  getOptimizationSuggestions(): string[] {
+    const metrics = this.getPerformanceMetrics()
+    return this.performanceMonitor.getOptimizationSuggestions(metrics)
+  }
+
+  /**
+   * Export performance data
+   */
+  exportPerformanceData(): any {
+    return this.performanceMonitor.exportData()
+  }
+
+  /**
+   * Reset performance statistics
+   */
+  resetPerformanceStats(): void {
+    this.performanceMonitor.reset()
+    this.updateBatcher.resetStats()
+  }
+
+  /**
+   * Get update batcher statistics
+   */
+  getBatcherStats() {
+    return this.updateBatcher.getStats()
+  }
+
+  /**
+   * Configure update batcher
+   */
+  configureBatcher(config: {
+    maxBatchSize?: number
+    batchTimeout?: number
+    enableDirtyChecking?: boolean
+    mergeDuplicates?: boolean
+  }): void {
+    this.updateBatcher.configure(config)
   }
 }
 

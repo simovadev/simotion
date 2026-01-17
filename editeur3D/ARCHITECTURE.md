@@ -22,7 +22,7 @@ editeur3D/
 ├── components/
 │   ├── animation-editor.tsx    # Composant principal de l'éditeur
 │   ├── scroll-experience.tsx   # Scène 3D et logique de scroll
-│   ├── apple-products-scene.tsx # Rendu des produits 3D
+│   ├── dynamic-products-scene.tsx # Rendu des produits 3D
 │   ├── settings-panel.tsx      # Panel de paramètres et scan de modèles
 │   └── ui/                     # Composants UI (Shadcn)
 ├── public/
@@ -46,7 +46,7 @@ editeur3D/
 ```typescript
 const [scrollProgress, setScrollProgress] = useState(0)
 const [animationConfig, setAnimationConfig] = useState<AnimationConfig>(defaultConfig)
-const [grabMode, setGrabMode] = useState<"watch" | "iphone" | "macbook" | null>(null)
+const [grabMode, setGrabMode] = useState<string | null>(null)
 const [textGrabMode, setTextGrabMode] = useState<string | null>(null)
 const [gizmoMode, setGizmoMode] = useState<string | null>(null)
 const [lightGizmoMode, setLightGizmoMode] = useState<string | null>(null)
@@ -78,7 +78,7 @@ const [animationConfig, setAnimationConfig] = useState<AnimationConfig>(() => {
 - Ajout/Suppression/Modification d'éléments
 
 **Onglets principaux**:
-1. **3D** (Camera, Watch, iPhone, MacBook)
+1. **3D** (Camera, Modèles 3D)
    - Édition des keyframes de caméra
    - Édition des keyframes de produits
    - Gizmos de transformation (translate, rotate)
@@ -465,8 +465,8 @@ Rendu 3D
 [
   {
     "id": "model-abc123",
-    "name": "Apple Watch Series 11",
-    "url": "/models/apple_watch_series_11.glb",
+    "name": "BMW M3 Coupe",
+    "url": "/models/2008_bmw_m3_coupe.glb",
     "size": 1234567,
     "extension": "glb"
   }

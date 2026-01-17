@@ -925,6 +925,12 @@ export function ScrollExperience() {
   // Preview iframe URL (for external sites)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [htmlLoadError, setHtmlLoadError] = useState<string | null>(null)
+  const [siteCompatibility, setSiteCompatibility] = useState<{
+    mode: 'direct' | 'hybrid' | 'fallback' | 'incompatible'
+    cssCount: number
+    cached: boolean
+    warning?: string
+  } | null>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null) // Iframe "derrière" (z-index: 5)
   const iframeFrontRef = useRef<HTMLIFrameElement>(null) // Iframe "devant" (z-index: 15)
 
@@ -937,6 +943,7 @@ export function ScrollExperience() {
   // Injected HTML content (fetched via proxy for external sites)
   const [injectedHtml, setInjectedHtml] = useState<string | null>(null)
   const [injectedStyles, setInjectedStyles] = useState<string | null>(null)
+  const [injectedStylesheets, setInjectedStylesheets] = useState<string>('') // <link> tags from proxy
 
   // Sync both iframes scroll with editor scroll
   useEffect(() => {
@@ -1008,59 +1015,67 @@ export function ScrollExperience() {
 
     const fetchHtml = async () => {
       try {
+        // Use full reverse proxy endpoint
         const fetchUrl = isExternal
-          ? `/api/simotion/proxy-html?url=${encodeURIComponent(url)}`
+          ? `/api/simotion/proxy-full?url=${encodeURIComponent(url)}&path=/`
           : url
-        console.log('[Simotion] Fetching from:', fetchUrl)
+        console.log('[Simotion] Fetching via FULL reverse proxy:', fetchUrl)
 
         const response = await fetch(fetchUrl)
+
+        // Read headers
+        const cached = response.headers.get('X-Simotion-Cached') === 'hit'
+        console.log('[Simotion] Response cached:', cached)
+
+        // Update compatibility state (reverse proxy mode)
+        setSiteCompatibility({
+          mode: 'hybrid', // Full reverse proxy = hybrid mode
+          cssCount: 0,
+          cached,
+          warning: undefined // No warnings with full proxy
+        })
+
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`)
         }
 
         const html = await response.text()
-        console.log('[Simotion] HTML loaded, length:', html.length)
+        console.log('[Simotion] HTML loaded via reverse proxy, length:', html.length)
 
-        // Parse HTML to extract styles and rewrite relative URLs
+        // Parse the HTML to extract body and styles
+        // The proxy already rewrote all URLs, we just need to extract the content
         const parser = new DOMParser()
         const doc = parser.parseFromString(html, 'text/html')
 
-        // Get base URL for rewriting relative paths
-        const baseUrl = isExternal ? new URL(url) : new URL(url, window.location.origin)
-        const baseHref = baseUrl.origin
-
-        // Rewrite relative URLs in images, scripts, links
-        doc.querySelectorAll('img[src], script[src], link[href], a[href]').forEach(el => {
-          const attr = el.hasAttribute('src') ? 'src' : 'href'
-          const value = el.getAttribute(attr)
-          if (value && !value.startsWith('http') && !value.startsWith('data:') && !value.startsWith('#')) {
-            const absoluteUrl = value.startsWith('/')
-              ? baseHref + value
-              : baseHref + '/' + value
-            el.setAttribute(attr, absoluteUrl)
-          }
-        })
-
-        // Extract inline styles
+        // Extract all <style> tags (including those from <link> that were inlined)
         let styles = ''
         doc.querySelectorAll('style').forEach(style => {
           styles += style.innerHTML + '\n'
         })
 
-        // Rewrite url() in CSS
-        styles = styles.replace(/url\(['"]?(?!data:|http)([^'")]+)['"]?\)/g, (match, path) => {
-          const absolutePath = path.startsWith('/') ? baseHref + path : baseHref + '/' + path
-          return `url('${absolutePath}')`
+        // Extract all <link rel="stylesheet"> tags - they're now rewritten to point to proxy
+        let linkTags = ''
+        doc.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
+          const href = link.getAttribute('href')
+          if (href) {
+            linkTags += `<link rel="stylesheet" href="${href}">\n`
+            console.log('[Simotion] Found proxied stylesheet:', href)
+          }
         })
 
-        setInjectedHtml(doc.body.innerHTML)
-        setInjectedStyles(styles)
+        // Get body HTML - proxy already rewrote all src/href attributes
+        const bodyHtml = doc.body.innerHTML
 
-        // Don't rescan here - we'll do it in a separate useEffect when iframe is ready
+        setInjectedHtml(bodyHtml)
+        setInjectedStyles(styles)
+        setInjectedStylesheets(linkTags)
+
+        console.log('[Simotion] Extracted:', styles.length, 'chars inline CSS,', linkTags.length, 'chars link tags,', bodyHtml.length, 'chars body')
 
       } catch (error) {
         console.error('[Simotion] Fetch failed:', error)
         setHtmlLoadError(error instanceof Error ? error.message : 'Erreur de chargement')
+        setSiteCompatibility(null)
       }
     }
 
@@ -1891,6 +1906,8 @@ export function ScrollExperience() {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <base href="${animationConfig.settings?.backgroundPageUrl || ''}">
+
+        ${injectedStylesheets || ''}
         <style>
           * {
             margin: 0;
@@ -1916,6 +1933,7 @@ export function ScrollExperience() {
             /* Force z-index even lower for html/body */
             z-index: 0 !important;
           }
+          /* Injected inline styles */
           ${injectedStyles || ''}
         </style>
       </head>
@@ -1928,17 +1946,17 @@ export function ScrollExperience() {
   }
 
   // Memoize srcDoc to prevent iframe reload on every render
-  // CRITICAL: Only regenerate when injectedHtml/injectedStyles change, NOT when htmlElements change!
+  // CRITICAL: Only regenerate when injectedHtml/injectedStyles/injectedStylesheets change, NOT when htmlElements change!
   // We use postMessage to update visibility dynamically, not srcDoc regeneration
   const srcDocBehind = useMemo(() => {
     console.log('[ScrollExperience] Regenerating srcDocBehind')
     return generateIframeSrcDoc(false)
-  }, [injectedHtml, injectedStyles])
+  }, [injectedHtml, injectedStyles, injectedStylesheets])
 
   const srcDocFront = useMemo(() => {
     console.log('[ScrollExperience] Regenerating srcDocFront')
     return generateIframeSrcDoc(true)
-  }, [injectedHtml, injectedStyles])
+  }, [injectedHtml, injectedStyles, injectedStylesheets])
 
   return (
     <div ref={containerRef} className="h-[600vh] relative">
@@ -2021,6 +2039,7 @@ export function ScrollExperience() {
           ref={iframeRef}
           id="simotion-preview-frame-behind"
           className="simotion-injected-content"
+          sandbox="allow-scripts allow-same-origin allow-forms"
           style={{
             position: 'fixed',
             top: 0,
@@ -2044,6 +2063,7 @@ export function ScrollExperience() {
           ref={iframeFrontRef}
           id="simotion-preview-frame-front"
           className="simotion-injected-content"
+          sandbox="allow-scripts allow-same-origin allow-forms"
           style={{
             position: 'fixed',
             top: 0,
@@ -2066,6 +2086,54 @@ export function ScrollExperience() {
           <p className="text-sm opacity-90">{htmlLoadError}</p>
         </div>
       )}
+
+      {/* Compatibility warning */}
+      {siteCompatibility?.warning && (
+        <div className="fixed top-20 left-4 bg-orange-500/90 text-white px-4 py-3 rounded-lg z-50 max-w-md simotion-ui shadow-lg">
+          <div className="flex items-start gap-3">
+            <span className="text-xl">⚠️</span>
+            <div className="flex-1">
+              <p className="font-semibold">Compatibilité partielle</p>
+              <p className="text-sm opacity-90 mt-1">{siteCompatibility.warning}</p>
+              {siteCompatibility.mode === 'fallback' && (
+                <button
+                  className="mt-2 text-xs underline opacity-80 hover:opacity-100 cursor-pointer"
+                  onClick={() => {
+                    const url = animationConfig.settings?.backgroundPageUrl
+                    if (url) {
+                      fetch(`/api/simotion/cache?url=${encodeURIComponent(url)}`, {
+                        method: 'DELETE'
+                      }).then(() => {
+                        window.location.reload()
+                      })
+                    }
+                  }}
+                >
+                  Recharger sans cache
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Compatibility badge (optional info) */}
+      {siteCompatibility && !siteCompatibility.warning && (
+        <div className="fixed top-4 right-4 bg-gray-800/80 text-white px-3 py-2 rounded-lg z-50 text-xs simotion-ui">
+          <div className="flex items-center gap-2">
+            <span className="font-mono">
+              {siteCompatibility.mode === 'hybrid' && '🟢 Hybrid Mode'}
+              {siteCompatibility.mode === 'direct' && '🔵 Direct Mode'}
+              {siteCompatibility.mode === 'fallback' && '🟠 Fallback Mode'}
+            </span>
+            {siteCompatibility.cssCount > 0 && (
+              <span className="opacity-70">({siteCompatibility.cssCount} CSS inlined)</span>
+            )}
+            {siteCompatibility.cached && <span className="opacity-70">📦</span>}
+          </div>
+        </div>
+      )}
+
       <div
         className="fixed inset-0 z-10"
         style={{
