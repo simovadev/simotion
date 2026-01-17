@@ -413,6 +413,34 @@
             100% { transform: translateX(-50%); }
         }
 
+        /* 3D Showcase Section */
+        .showcase-3d-section {
+            background: linear-gradient(180deg, var(--black) 0%, var(--black-light) 100%);
+            padding: 100px 60px 0;
+            position: relative;
+        }
+
+        .showcase-3d-header {
+            text-align: center;
+            max-width: 800px;
+            margin: 0 auto 60px;
+        }
+
+        .showcase-3d-description {
+            color: var(--gray);
+            font-size: 1.1rem;
+            line-height: 1.8;
+            margin-top: 20px;
+        }
+
+        scroll-3d-animation {
+            display: block;
+            margin: 0 auto;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(201, 162, 39, 0.1);
+        }
+
         /* Featured Vehicles Section */
         .vehicles-section {
             padding: 150px 60px;
@@ -1339,6 +1367,19 @@
                 margin-left: 30px;
             }
 
+            /* 3D Showcase */
+            .showcase-3d-section {
+                padding: 60px 20px 0;
+            }
+
+            .showcase-3d-header {
+                margin-bottom: 40px;
+            }
+
+            .showcase-3d-description {
+                font-size: 1rem;
+            }
+
             /* Sections */
             .vehicles-section,
             .services-section,
@@ -1974,6 +2015,23 @@
             <span>Jaguar</span>
         </div>
     </div>
+
+    <!-- 3D Interactive Showcase -->
+    <section class="showcase-3d-section">
+        <div class="showcase-3d-header">
+            <p class="section-subtitle">Expérience Interactive</p>
+            <h2 class="section-title">Découvrez notre <span>BMW M3</span> en 3D</h2>
+            <p class="showcase-3d-description">Explorez chaque détail de ce véhicule d'exception grâce à notre visualisation 3D interactive</p>
+        </div>
+
+        <!-- 3D Animation Embed -->
+        <script src="{{ asset('editeur/embed.js') }}"></script>
+        <scroll-3d-animation
+            config="{{ asset('configs/bmw-m3-demo.json') }}"
+            height="400vh"
+            width="100%">
+        </scroll-3d-animation>
+    </section>
 
     <!-- Vehicles Section -->
     <section class="vehicles-section" id="vehicules">

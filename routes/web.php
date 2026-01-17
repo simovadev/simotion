@@ -470,6 +470,9 @@ Route::prefix('demo')->name('demo.')->group(function () {
     // Simotion - Scroll Animation Engine Demo
     Route::get('/simotion', fn() => view('demo.simotion'))->name('simotion');
 
+    // Simotion V2 - Animation Engine V2 with Timeline, Event, and Scroll triggers
+    Route::get('/simotion-v2', fn() => view('demo.simotion-v2'))->name('simotion-v2');
+
     // Éditeur 3D - Serve static Next.js build (legacy)
     Route::get('/editeur', function() {
         return response()->file(public_path('editeur/index.html'));

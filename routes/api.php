@@ -44,4 +44,13 @@ Route::prefix('simotion')->group(function () {
 
     // HTML Proxy (CORS bypass)
     Route::get('/proxy-html', [SimotionController::class, 'proxyHtml'])->name('simotion.proxy-html');
+
+    // HTML Proxy with CSS inlining (CORS bypass + performance)
+    Route::get('/proxy-inlined', [SimotionController::class, 'proxyHtmlWithInlinedCSS'])->name('simotion.proxy-inlined');
+
+    // Full Reverse Proxy (CORS bypass for ALL resources - supports all HTTP methods)
+    Route::any('/proxy-full', [SimotionController::class, 'proxyFullReverseProxy'])->name('simotion.proxy-full');
+
+    // Clear cache for specific URL
+    Route::delete('/cache', [SimotionController::class, 'clearCache'])->name('simotion.cache.clear');
 });

@@ -1,0 +1,180 @@
+{
+  "settings": {
+    "modelsPath": "/models",
+    "availableModels": [
+      {
+        "id": "bmw-m3",
+        "name": "BMW M3 Coupé 2008",
+        "url": "/models/2008_bmw_m3_coupe.glb"
+      }
+    ],
+    "projectName": "BMW M3 Showcase",
+    "projectDescription": "Présentation interactive 3D de la BMW M3",
+    "useEnvironmentLighting": true,
+    "showGround": false
+  },
+  "camera": {
+    "keyframes": [
+      {
+        "id": "cam-1",
+        "scrollPosition": 0,
+        "position": { "x": 0, "y": 2, "z": 15 },
+        "rotation": { "x": 0, "y": 0, "z": 0 }
+      },
+      {
+        "id": "cam-2",
+        "scrollPosition": 0.25,
+        "position": { "x": -8, "y": 2, "z": 8 },
+        "rotation": { "x": 0, "y": 0.5, "z": 0 }
+      },
+      {
+        "id": "cam-3",
+        "scrollPosition": 0.5,
+        "position": { "x": 0, "y": 2, "z": -15 },
+        "rotation": { "x": 0, "y": 3.14, "z": 0 }
+      },
+      {
+        "id": "cam-4",
+        "scrollPosition": 0.75,
+        "position": { "x": 8, "y": 2, "z": 8 },
+        "rotation": { "x": 0, "y": -0.5, "z": 0 }
+      },
+      {
+        "id": "cam-5",
+        "scrollPosition": 1,
+        "position": { "x": 0, "y": 2, "z": 15 },
+        "rotation": { "x": 0, "y": 0, "z": 0 }
+      }
+    ],
+    "damping": 0.035
+  },
+  "products": {
+    "bmw-m3-product": {
+      "name": "BMW M3 Coupé 2008",
+      "modelUrl": "/models/2008_bmw_m3_coupe.glb",
+      "visible": true,
+      "keyframes": [
+        {
+          "id": "bmw-kf-1",
+          "scrollPosition": 0,
+          "position": { "x": 0, "y": 0, "z": 0 },
+          "rotation": { "x": 0, "y": 0, "z": 0 },
+          "scale": 1,
+          "opacity": 1
+        },
+        {
+          "id": "bmw-kf-2",
+          "scrollPosition": 0.25,
+          "position": { "x": 0, "y": 0, "z": 0 },
+          "rotation": { "x": 0, "y": 1.57, "z": 0 },
+          "scale": 1,
+          "opacity": 1
+        },
+        {
+          "id": "bmw-kf-3",
+          "scrollPosition": 0.5,
+          "position": { "x": 0, "y": 0, "z": 0 },
+          "rotation": { "x": 0, "y": 3.14, "z": 0 },
+          "scale": 1,
+          "opacity": 1
+        },
+        {
+          "id": "bmw-kf-4",
+          "scrollPosition": 0.75,
+          "position": { "x": 0, "y": 0, "z": 0 },
+          "rotation": { "x": 0, "y": 4.71, "z": 0 },
+          "scale": 1,
+          "opacity": 1
+        },
+        {
+          "id": "bmw-kf-5",
+          "scrollPosition": 1,
+          "position": { "x": 0, "y": 0, "z": 0 },
+          "rotation": { "x": 0, "y": 6.28, "z": 0 },
+          "scale": 1,
+          "opacity": 1
+        }
+      ]
+    }
+  },
+  "textSections": [
+    {
+      "id": "section-1",
+      "name": "BMW M3 Introduction",
+      "visible": true,
+      "modules": [
+        {
+          "id": "module-1-title",
+          "type": "title",
+          "content": "BMW M3 Coupé",
+          "fontSize": "text-5xl",
+          "fontWeight": "font-bold",
+          "className": "text-white tracking-tight",
+          "visible": true,
+          "keyframes": [
+            { "id": "m1t-1", "scrollPosition": 0, "opacity": 1, "positionX": 50, "positionY": 30 },
+            { "id": "m1t-2", "scrollPosition": 0.2, "opacity": 0, "positionX": 50, "positionY": 25 }
+          ]
+        },
+        {
+          "id": "module-1-subtitle",
+          "type": "subtitle",
+          "content": "Puissance & Élégance",
+          "fontSize": "text-xl",
+          "fontWeight": "font-normal",
+          "className": "text-gray-300",
+          "visible": true,
+          "keyframes": [
+            { "id": "m1s-1", "scrollPosition": 0, "opacity": 1, "positionX": 50, "positionY": 40 },
+            { "id": "m1s-2", "scrollPosition": 0.2, "opacity": 0, "positionX": 50, "positionY": 35 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-2",
+      "name": "Performance",
+      "visible": true,
+      "modules": [
+        {
+          "id": "module-2-title",
+          "type": "title",
+          "content": "414 chevaux",
+          "fontSize": "text-4xl",
+          "fontWeight": "font-bold",
+          "className": "text-white",
+          "visible": true,
+          "keyframes": [
+            { "id": "m2t-1", "scrollPosition": 0.3, "opacity": 0, "positionX": 50, "positionY": 50 },
+            { "id": "m2t-2", "scrollPosition": 0.4, "opacity": 1, "positionX": 50, "positionY": 50 },
+            { "id": "m2t-3", "scrollPosition": 0.6, "opacity": 0, "positionX": 50, "positionY": 50 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-3",
+      "name": "Design",
+      "visible": true,
+      "modules": [
+        {
+          "id": "module-3-title",
+          "type": "title",
+          "content": "Design Iconique",
+          "fontSize": "text-4xl",
+          "fontWeight": "font-bold",
+          "className": "text-white",
+          "visible": true,
+          "keyframes": [
+            { "id": "m3t-1", "scrollPosition": 0.7, "opacity": 0, "positionX": 50, "positionY": 50 },
+            { "id": "m3t-2", "scrollPosition": 0.8, "opacity": 1, "positionX": 50, "positionY": 50 },
+            { "id": "m3t-3", "scrollPosition": 0.95, "opacity": 0, "positionX": 50, "positionY": 50 }
+          ]
+        }
+      ]
+    }
+  ],
+  "lights": [],
+  "globalDamping": 0.04,
+  "useWorldRotation": true
+}

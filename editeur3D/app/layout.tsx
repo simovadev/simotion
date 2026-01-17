@@ -2,6 +2,7 @@ import type React from "react"
 import type { Metadata } from "next"
 import { JetBrains_Mono } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
+import { WidgetBridge } from "@/components/widget-bridge"
 import "./globals.css"
 
 const jetbrainsMono = JetBrains_Mono({
@@ -24,6 +25,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${jetbrainsMono.className} font-mono antialiased`} style={{ background: '#0a0a0a', color: '#e5e5e5' }}>
         {children}
+        <WidgetBridge />
         <Analytics />
       </body>
     </html>
