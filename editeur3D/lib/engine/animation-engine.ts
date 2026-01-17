@@ -34,6 +34,7 @@ import { TimelineTriggerManager } from "./triggers/timeline-trigger"
 import { ConditionEvaluator } from "./conditions/condition-evaluator"
 import { PriorityQueue, ConflictStrategy } from "./priority-queue"
 import { AnimationPlaybackManager, PlaybackOptions } from "./playback-manager"
+import { SequenceManager, Sequence, SequenceItem } from "./sequence-manager"
 
 // ============================================================================
 // Animation Engine
