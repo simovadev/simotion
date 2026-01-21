@@ -1,7 +1,7 @@
 1:"$Sreact.fragment"
-2:I[8192,["/editeur/_next/static/chunks/c5bfeaefaab8fdd7.js","/editeur/_next/static/chunks/58344d7fe923a470.js"],"ViewportBoundary"]
-4:I[8192,["/editeur/_next/static/chunks/c5bfeaefaab8fdd7.js","/editeur/_next/static/chunks/58344d7fe923a470.js"],"MetadataBoundary"]
+2:I[8192,["/editeur/_next/static/chunks/0a4719e896b57bb2.js","/editeur/_next/static/chunks/58344d7fe923a470.js"],"ViewportBoundary"]
+4:I[8192,["/editeur/_next/static/chunks/0a4719e896b57bb2.js","/editeur/_next/static/chunks/58344d7fe923a470.js"],"MetadataBoundary"]
 5:"$Sreact.suspense"
-0:{"buildId":"nMi7nAA4GxiNwOdmLzKha","rsc":["$","$1","h",{"children":[["$","meta",null,{"name":"robots","content":"noindex"}],["$","$L2",null,{"children":"$@3"}],["$","div",null,{"hidden":true,"children":["$","$L4",null,{"children":["$","$5",null,{"name":"Next.Metadata","children":"$@6"}]}]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"loading":null,"isPartial":false}
+0:{"buildId":"GG7ywswxyROeisvf81PGv","rsc":["$","$1","h",{"children":[["$","meta",null,{"name":"robots","content":"noindex"}],["$","$L2",null,{"children":"$@3"}],["$","div",null,{"hidden":true,"children":["$","$L4",null,{"children":["$","$5",null,{"name":"Next.Metadata","children":"$@6"}]}]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"loading":null,"isPartial":false}
 3:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
 6:[["$","title","0",{"children":"Éditeur 3D | Scroll Experience"}],["$","meta","1",{"name":"description","content":"Éditeur d'animations 3D scroll interactives pour le web."}],["$","meta","2",{"name":"generator","content":"v0.app"}]]

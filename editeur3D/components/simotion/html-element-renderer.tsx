@@ -11,6 +11,8 @@ interface HTMLElementRendererProps {
   enabled: boolean
   iframeRef?: React.RefObject<HTMLIFrameElement | null> // Iframe "derrière"
   iframeFrontRef?: React.RefObject<HTMLIFrameElement | null> // Iframe "devant"
+  activeAnimationMode?: AnimationTriggerMode // Mode d'animation actif dans l'éditeur (si défini = mode éditeur)
+  isEditor?: boolean // True si on est dans l'éditeur, false dans le viewer
 }
 
 interface InterpolatedStyles {
@@ -181,7 +183,9 @@ export function HTMLElementRenderer({
   scrollProgress,
   enabled,
   iframeRef,
-  iframeFrontRef
+  iframeFrontRef,
+  activeAnimationMode = 'scroll', // Default to scroll for non-editor contexts
+  isEditor = false // Default to viewer mode
 }: HTMLElementRendererProps) {
   // Cache of reconnected DOM elements for BOTH iframes
   const backElementCache = useRef<Map<string, HTMLElement | null>>(new Map())
@@ -215,7 +219,7 @@ export function HTMLElementRenderer({
     return element
   }, [iframeFrontRef])
 
-  // Apply styles on scroll progress change
+  // Apply styles on scroll progress change (for scroll/time/viewport/loop modes)
   useEffect(() => {
     if (!enabled) {
       // Reset all elements to original styles in BOTH iframes
@@ -228,29 +232,20 @@ export function HTMLElementRenderer({
       return
     }
 
-    // Apply interpolated styles to BOTH iframes with MULTI-ANIMATION support
+    // Apply interpolated styles to BOTH iframes based on active animation mode
     elements.forEach(config => {
       if (!config.visible) return
 
       // Migrate to V2 format if needed
       const migratedConfig = migrateHTMLElementToV2(config)
 
-      // Get all animations for this element
-      const scrollAnimations = migratedConfig.animations.filter(anim => anim.trigger === 'scroll')
+      // Get animation for the active mode
+      const activeAnimation = migratedConfig.animations.find(anim => anim.trigger === activeAnimationMode)
 
-      // For now, only handle scroll animations
-      // TODO: Add time-based, hover, click, viewport, and loop animations
-      let finalStyles: InterpolatedStyles | null = null
+      if (!activeAnimation || activeAnimation.keyframes.length === 0) return
 
-      // Apply scroll animations
-      for (const animation of scrollAnimations) {
-        const styles = interpolateKeyframes(animation.keyframes, scrollProgress)
-        if (styles) {
-          // For now, just use the last animation's styles
-          // TODO: Implement proper style merging for multiple animations
-          finalStyles = styles
-        }
-      }
+      // Interpolate styles for the active animation
+      const finalStyles = interpolateKeyframes(activeAnimation.keyframes, scrollProgress)
 
       if (!finalStyles) return
 
@@ -266,7 +261,79 @@ export function HTMLElementRenderer({
         applyStylesToElement(frontElement, finalStyles)
       }
     })
-  }, [elements, scrollProgress, enabled, getBackElement, getFrontElement])
+  }, [elements, scrollProgress, enabled, getBackElement, getFrontElement, activeAnimationMode])
+
+  // Handle hover and click animations with event listeners (VIEWER MODE ONLY)
+  useEffect(() => {
+    // Only attach event listeners in viewer mode (not in editor)
+    if (!enabled || isEditor) {
+      return
+    }
+
+    const eventListeners: Array<{ element: HTMLElement; type: string; handler: EventListener }> = []
+
+    elements.forEach(config => {
+      if (!config.visible) return
+
+      const migratedConfig = migrateHTMLElementToV2(config)
+
+      // Attach listeners for ALL hover and click animations in viewer mode
+      migratedConfig.animations.forEach(animation => {
+        if (animation.trigger !== 'hover' && animation.trigger !== 'click') return
+        if (animation.keyframes.length === 0) return
+
+        // Get both iframes elements
+        const backElement = getBackElement(config)
+        const frontElement = getFrontElement(config)
+
+        const applyState = (progress: number) => {
+          const styles = interpolateKeyframes(animation.keyframes, progress)
+          if (!styles) return
+
+          if (backElement) applyStylesToElement(backElement, styles)
+          if (frontElement) applyStylesToElement(frontElement, styles)
+        }
+
+        // Apply initial state (before)
+        applyState(0)
+
+        // Attach event listeners
+        const attachListeners = (element: HTMLElement) => {
+          if (animation.trigger === 'hover') {
+            const handleMouseEnter = () => applyState(1) // After state
+            const handleMouseLeave = () => applyState(0) // Before state
+
+            element.addEventListener('mouseenter', handleMouseEnter)
+            element.addEventListener('mouseleave', handleMouseLeave)
+
+            eventListeners.push(
+              { element, type: 'mouseenter', handler: handleMouseEnter },
+              { element, type: 'mouseleave', handler: handleMouseLeave }
+            )
+          } else if (animation.trigger === 'click') {
+            let isAfterState = false
+            const handleClick = () => {
+              isAfterState = !isAfterState
+              applyState(isAfterState ? 1 : 0)
+            }
+
+            element.addEventListener('click', handleClick)
+            eventListeners.push({ element, type: 'click', handler: handleClick })
+          }
+        }
+
+        if (backElement) attachListeners(backElement)
+        if (frontElement) attachListeners(frontElement)
+      })
+    })
+
+    // Cleanup event listeners
+    return () => {
+      eventListeners.forEach(({ element, type, handler }) => {
+        element.removeEventListener(type, handler)
+      })
+    }
+  }, [elements, enabled, isEditor, getBackElement, getFrontElement])
 
   // Note: We don't clear cache when elements change anymore
   // because elements changes on every keyframe update (causing cache thrashing).

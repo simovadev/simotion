@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+import { Badge } from "@/components/ui/badge"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
   ChevronDown,
   ChevronUp,
@@ -31,6 +33,7 @@ import {
   EyeOff,
 } from "lucide-react"
 import { SettingsPanel } from "./settings-panel"
+import { modelCache } from "@/lib/model-cache"
 
 // ============================================
 // ANIMATION TRIGGER MODES
@@ -55,24 +58,41 @@ export const TRIGGER_MODE_LABELS: Record<AnimationTriggerMode, string> = {
 
 export interface CameraKeyframe {
   id: string
-  scrollPosition: number
+  progress: number
   position: { x: number; y: number; z: number }
   lookAt: { x: number; y: number; z: number }
   fov: number
+  trigger?: AnimationTriggerMode          // Which timeline mode this keyframe belongs to (scroll, time, loop, etc.)
+  // Depth of Field
+  focusEnabled?: boolean                  // Enable/disable depth of field effect
+  focusDistance?: number                  // Distance to focus point (in meters)
+  aperture?: number                       // Aperture size (controls blur intensity, 0.0001-0.1)
+  maxBlur?: number                        // Maximum blur amount (0-0.01)
 }
 
 export interface ProductKeyframe {
   id: string
-  scrollPosition: number
+  progress: number
   position: { x: number; y: number; z: number }
   rotation: { x: number; y: number; z: number } // Now in degrees for easier editing
   scale: number
   opacity: number
+  trigger?: AnimationTriggerMode          // Which timeline mode this keyframe belongs to
 }
 
 export interface ProductConfig {
   name: string
-  modelUrl: string // URL to the 3D model file
+  modelUrl: string // URL to the 3D model file (can be: blob URL, /models/file.glb, or data:model/...;base64,...)
+
+  // Base64 embedded model (for export/import)
+  modelData?: string  // data:model/gltf-binary;base64,...
+
+  // Embedded textures (for OBJ files)
+  textures?: {
+    fileName: string
+    data: string  // data:image/png;base64,...
+  }[]
+
   keyframes: ProductKeyframe[]
   visible: boolean
 }
@@ -95,15 +115,13 @@ export interface ProjectSettings {
   loadedHtmlFile?: string // Name of loaded HTML file (for display)
   loadedHtmlContent?: string // Body content of loaded HTML file
   loadedHtmlStyles?: string // Extracted styles from loaded HTML file
-  animationTriggerMode?: AnimationTriggerMode // Default trigger mode for animations (scroll by default)
-  animationDuration?: number // Duration in seconds for time-based animations (10s by default)
-  animationLoop?: boolean // Whether to loop time-based animations (false by default)
+  skyboxImage?: string // Skybox image as base64 data URL
 }
 
 
 export interface LightKeyframe {
   id: string
-  scrollPosition: number
+  progress: number
   position: { x: number; y: number; z: number }
   rotation?: { x: number; y: number; z: number } // Direction in degrees
   intensity: number
@@ -347,8 +365,8 @@ function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate, isSel
   const [expanded, setExpanded] = useState(false)
 
   const handleClick = () => {
-    // Pour les produits, sélectionner la keyframe au clic
-    if (type === "product" && onSelect) {
+    // Sélectionner la keyframe au clic (pour produits et caméra)
+    if (onSelect) {
       onSelect()
     }
     setExpanded(!expanded)
@@ -362,7 +380,7 @@ function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate, isSel
       >
         <div className="flex items-center gap-3">
           <div className={`w-2 h-2 rounded-full ${isSelected ? 'bg-orange-500 animate-pulse' : 'bg-primary'}`} />
-          <span className="text-sm font-medium">@ {(keyframe.scrollPosition * 100).toFixed(0)}%</span>
+          <span className="text-sm font-medium">@ {(keyframe.progress * 100).toFixed(0)}%</span>
           {isSelected && <span className="text-xs bg-orange-500 text-white px-2 py-0.5 rounded-full">Sélectionné</span>}
         </div>
         <div className="flex items-center gap-2">
@@ -397,13 +415,13 @@ function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate, isSel
       {expanded && (
         <div className="p-3 space-y-4 bg-background">
           <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground">Scroll Position</Label>
+            <Label className="text-xs text-muted-foreground">Progress Position</Label>
             <div className="flex items-center gap-3">
               <Input
                 type="number"
                 step={0.01}
-                value={keyframe.scrollPosition}
-                onChange={(e) => onUpdate({ ...keyframe, scrollPosition: Number.parseFloat(e.target.value) || 0 })}
+                value={keyframe.progress}
+                onChange={(e) => onUpdate({ ...keyframe, progress: Number.parseFloat(e.target.value) || 0 })}
                 className="h-7 text-xs flex-1"
               />
             </div>
@@ -434,6 +452,80 @@ function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate, isSel
                   />
                   <span className="text-xs text-muted-foreground">°</span>
                 </div>
+              </div>
+
+              {/* Depth of Field */}
+              <div className="space-y-2 p-3 border border-border rounded-md">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-semibold">Depth of Field (Focus)</Label>
+                  <Button
+                    variant={((keyframe as CameraKeyframe).focusEnabled ?? false) ? "default" : "outline"}
+                    size="sm"
+                    className="h-6 text-xs"
+                    onClick={() => {
+                      const updated = { ...keyframe, focusEnabled: !((keyframe as CameraKeyframe).focusEnabled ?? false) }
+                      onUpdate(updated)
+                    }}
+                  >
+                    {((keyframe as CameraKeyframe).focusEnabled ?? false) ? "ON" : "OFF"}
+                  </Button>
+                </div>
+
+                {((keyframe as CameraKeyframe).focusEnabled ?? false) && (
+                  <>
+                    {/* Focus Distance */}
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Focus Distance (m)</Label>
+                      <Input
+                        type="number"
+                        min="0.1"
+                        max="100"
+                        step="0.5"
+                        value={(keyframe as CameraKeyframe).focusDistance ?? 10}
+                        onChange={(e) => {
+                          const updated = { ...keyframe, focusDistance: parseFloat(e.target.value) }
+                          onUpdate(updated)
+                        }}
+                        className="h-7 text-xs"
+                      />
+                    </div>
+
+                    {/* Aperture */}
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Aperture</Label>
+                      <Input
+                        type="number"
+                        min="0.0001"
+                        max="0.1"
+                        step="0.001"
+                        value={(keyframe as CameraKeyframe).aperture ?? 0.025}
+                        onChange={(e) => {
+                          const updated = { ...keyframe, aperture: parseFloat(e.target.value) }
+                          onUpdate(updated)
+                        }}
+                        className="h-7 text-xs"
+                      />
+                      <p className="text-xs text-muted-foreground">Plus élevé = plus de flou</p>
+                    </div>
+
+                    {/* Max Blur */}
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Max Blur</Label>
+                      <Input
+                        type="number"
+                        min="0"
+                        max="0.01"
+                        step="0.0001"
+                        value={(keyframe as CameraKeyframe).maxBlur ?? 0.005}
+                        onChange={(e) => {
+                          const updated = { ...keyframe, maxBlur: parseFloat(e.target.value) }
+                          onUpdate(updated)
+                        }}
+                        className="h-7 text-xs"
+                      />
+                    </div>
+                  </>
+                )}
               </div>
             </>
           )}
@@ -529,7 +621,7 @@ export function convertOldConfigFormat(loadedConfig: any): AnimationConfig {
           keyframes: [
             {
               id: `lkf-${Date.now()}-${Math.random()}`,
-              scrollPosition: 0,
+              progress: 0,
               position: light.position || { x: 0, y: 10, z: 0 },
               intensity: light.intensity ?? 1,
               color: light.color || "#ffffff",
@@ -570,11 +662,19 @@ interface AnimationEditorProps {
   onShowLightGizmosChange: (show: boolean) => void
   selectedProductKeyframeIndex: { [productId: string]: number | null }
   onSelectProductKeyframe: (productId: string, index: number | null) => void
+  selectedCameraKeyframeIndex: number | null
+  onSelectCameraKeyframe: (index: number | null) => void
   selectedHTMLKeyframeId: { [elementId: string]: string | null }
   onSelectHTMLKeyframe: (elementId: string, keyframeId: string | null) => void
   // Simotion props
   simotionEnabled?: boolean
   onSimotionEnabledChange?: (enabled: boolean) => void
+  // Timeline filter
+  timelineFilter?: AnimationTriggerMode
+  onTimelineFilterChange?: (filter: AnimationTriggerMode) => void
+  // Timeline playback
+  isPlaying?: boolean
+  onIsPlayingChange?: (playing: boolean) => void
 }
 
 export function AnimationEditor({
@@ -598,13 +698,19 @@ export function AnimationEditor({
   onShowLightGizmosChange,
   selectedProductKeyframeIndex,
   onSelectProductKeyframe,
+  selectedCameraKeyframeIndex,
+  onSelectCameraKeyframe,
   selectedHTMLKeyframeId,
   onSelectHTMLKeyframe,
   simotionEnabled = false,
   onSimotionEnabledChange,
+  timelineFilter: propTimelineFilter,
+  onTimelineFilterChange,
+  isPlaying: propIsPlaying,
+  onIsPlayingChange,
 }: AnimationEditorProps) {
   const [isOpen, setIsOpen] = useState(true)
-  const [isPlaying, setIsPlaying] = useState(false)
+  const isPlaying = propIsPlaying ?? false
   const [mainTab, setMainTab] = useState<"3d" | "html" | "lights" | "settings">("3d")
   const [panelWidth, setPanelWidth] = useState(480) // Wider default (was 320px)
   const [isResizing, setIsResizing] = useState(false)
@@ -620,6 +726,13 @@ export function AnimationEditor({
 
   // État pour suivre quel trigger d'animation est sélectionné pour chaque élément HTML
   const [selectedAnimationTrigger, setSelectedAnimationTrigger] = useState<{ [elementId: string]: AnimationTriggerMode }>({})
+
+  // Timeline filter - use prop if provided, otherwise use internal state
+  const timelineFilter = propTimelineFilter || 'scroll'
+  const setTimelineFilter = onTimelineFilterChange || (() => {})
+
+  // Durée maximale pour la timeline en mode "temps" (en secondes)
+  const [timelineMaxDuration, setTimelineMaxDuration] = useState<number>(10)
 
   const SNAP_THRESHOLD = 30
 
@@ -642,7 +755,7 @@ export function AnimationEditor({
             keyframes: [
               {
                 id: `lkf-${Date.now()}-${Math.random()}`,
-                scrollPosition: 0,
+                progress: 0,
                 position: { x: 0, y: 10, z: 0 },
                 intensity: 1,
                 color: "#ffffff",
@@ -764,8 +877,8 @@ export function AnimationEditor({
     const interval = setInterval(() => {
       const next = scrollRef.current + 0.002
       if (next >= 1) {
-        setIsPlaying(false)
-        onScrollChange(1)
+        // Loop back to start instead of stopping
+        onScrollChange(0)
       } else {
         onScrollChange(next)
       }
@@ -774,18 +887,27 @@ export function AnimationEditor({
   }, [isPlaying, onScrollChange])
 
   const addCameraKeyframe = () => {
-    const newKeyframe: CameraKeyframe = {
+    // Create temporary keyframe with default values
+    const tempKeyframe: CameraKeyframe = {
       id: `cam-${Date.now()}`,
-      scrollPosition: currentScroll,
+      progress: currentScroll,
       position: { x: 0, y: 5, z: 50 },
       lookAt: { x: 0, y: 0, z: 0 },
       fov: 28,
+      trigger: timelineFilter, // Assign current timeline mode
+      focusEnabled: false,
+      focusDistance: 10,
+      aperture: 0.025,
+      maxBlur: 0.005,
     }
+
+    // Add the keyframe to the config
+    const newKeyframes = [...config.camera.keyframes, tempKeyframe].sort((a, b) => a.progress - b.progress)
     onConfigChange({
       ...config,
       camera: {
         ...config.camera,
-        keyframes: [...config.camera.keyframes, newKeyframe].sort((a, b) => a.scrollPosition - b.scrollPosition),
+        keyframes: newKeyframes,
       },
     })
   }
@@ -795,11 +917,12 @@ export function AnimationEditor({
 
     const newKeyframe: ProductKeyframe = {
       id: `${product}-${Date.now()}`,
-      scrollPosition: currentScroll,
+      progress: currentScroll,
       position: { x: 0, y: 0, z: 0 },
       rotation: { x: 0, y: 0, z: 0 },
       scale: 1,
       opacity: 1,
+      trigger: timelineFilter, // Assign current timeline mode
     }
     onConfigChange({
       ...config,
@@ -808,7 +931,7 @@ export function AnimationEditor({
         [product]: {
           ...config.products[product],
           keyframes: [...(config.products[product].keyframes || []), newKeyframe].sort(
-            (a, b) => a.scrollPosition - b.scrollPosition,
+            (a, b) => a.progress - b.progress,
           ),
         },
       },
@@ -822,7 +945,7 @@ export function AnimationEditor({
       ...config,
       camera: {
         ...config.camera,
-        keyframes: newKeyframes.sort((a, b) => a.scrollPosition - b.scrollPosition),
+        keyframes: newKeyframes.sort((a, b) => a.progress - b.progress),
       },
     })
   }
@@ -848,7 +971,7 @@ export function AnimationEditor({
         ...config.products,
         [product]: {
           ...config.products[product],
-          keyframes: newKeyframes.sort((a, b) => a.scrollPosition - b.scrollPosition),
+          keyframes: newKeyframes.sort((a, b) => a.progress - b.progress),
         },
       },
     })
@@ -902,17 +1025,23 @@ export function AnimationEditor({
         height: computedStyle.height,
       },
       visible: true,
-      keyframes: [{
-        id: `hkf-${Date.now()}`,
-        scrollPosition: currentScroll,
-        positionX: 0,
-        positionY: 0,
-        width: 'auto',
-        height: 'auto',
-        opacity: 1,
-        scale: 1,
-        rotation2D: 0,
-        transformOrigin: 'center center',
+      animations: [{
+        id: `scroll-${Date.now()}`,
+        name: "Scroll Animation",
+        trigger: "scroll",
+        keyframes: [{
+          id: `hkf-${Date.now()}`,
+          progress: currentScroll,
+          positionX: 0,
+          positionY: 0,
+          width: 'auto',
+          height: 'auto',
+          opacity: 1,
+          scale: 1,
+          rotation2D: 0,
+          transformOrigin: 'center center',
+          zIndex: 5,
+        }],
       }],
     }
 
@@ -1056,21 +1185,217 @@ export function AnimationEditor({
     })
   }
 
+  // Nouvelles fonctions pour l'éditeur d'animations
+  const addAnimationToElement = (elementId: string, trigger: AnimationTriggerMode) => {
+    const element = config.htmlElements.find(el => el.id === elementId)
+    if (!element) return
+
+    const migratedEl = migrateHTMLElementToV2(element)
+
+    // Vérifier si une animation de ce type existe déjà
+    if (migratedEl.animations.some(anim => anim.trigger === trigger)) {
+      console.warn(`Animation ${trigger} exists already for element ${elementId}`)
+      return
+    }
+
+    const newAnimation: HTMLElementAnimation = {
+      id: `anim-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+      name: `Animation ${TRIGGER_MODE_LABELS[trigger]}`,
+      trigger,
+      duration: trigger === 'time' ? 10 : trigger === 'loop' ? 2 : 0.3,
+      delay: 0,
+      easing: 'ease-in-out',
+      loop: false,
+      keyframes: []
+    }
+
+    onConfigChange({
+      ...config,
+      htmlElements: config.htmlElements.map(el =>
+        el.id === elementId
+          ? { ...migratedEl, animations: [...migratedEl.animations, newAnimation] }
+          : el
+      ),
+    })
+  }
+
+  const updateAnimationProperties = (elementId: string, animationId: string, updates: Partial<HTMLElementAnimation>) => {
+    const element = config.htmlElements.find(el => el.id === elementId)
+    if (!element) return
+
+    const migratedEl = migrateHTMLElementToV2(element)
+
+    onConfigChange({
+      ...config,
+      htmlElements: config.htmlElements.map(el =>
+        el.id === elementId
+          ? {
+              ...migratedEl,
+              animations: migratedEl.animations.map(anim =>
+                anim.id === animationId ? { ...anim, ...updates } : anim
+              ),
+            }
+          : el
+      ),
+    })
+  }
+
+  const deleteAnimation = (elementId: string, animationId: string) => {
+    const element = config.htmlElements.find(el => el.id === elementId)
+    if (!element) return
+
+    const migratedEl = migrateHTMLElementToV2(element)
+
+    onConfigChange({
+      ...config,
+      htmlElements: config.htmlElements.map(el =>
+        el.id === elementId
+          ? {
+              ...migratedEl,
+              animations: migratedEl.animations.filter(anim => anim.id !== animationId),
+            }
+          : el
+      ),
+    })
+  }
+
+  const addKeyframeToAnimation = (elementId: string, animationId: string) => {
+    const element = config.htmlElements.find(el => el.id === elementId)
+    if (!element) return
+
+    const migratedEl = migrateHTMLElementToV2(element)
+    const animation = migratedEl.animations.find(a => a.id === animationId)
+    if (!animation) return
+
+    const newKeyframe: HTMLElementKeyframe = {
+      id: `hkf-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+      progress: animation.trigger === 'scroll' ? currentScroll : 0,
+      positionX: 0,
+      positionY: 0,
+      width: 'auto',
+      height: 'auto',
+      opacity: 1,
+      scale: 1,
+      rotation2D: 0,
+      transformOrigin: 'center center',
+      zIndex: 5
+    }
+
+    onConfigChange({
+      ...config,
+      htmlElements: config.htmlElements.map(el =>
+        el.id === elementId
+          ? {
+              ...migratedEl,
+              animations: migratedEl.animations.map(anim =>
+                anim.id === animationId
+                  ? { ...anim, keyframes: [...anim.keyframes, newKeyframe].sort((a, b) => a.progress - b.progress) }
+                  : anim
+              ),
+            }
+          : el
+      ),
+    })
+  }
+
+  const updateKeyframeProperties = (elementId: string, animationId: string, keyframeId: string, updates: Partial<HTMLElementKeyframe>) => {
+    const element = config.htmlElements.find(el => el.id === elementId)
+    if (!element) return
+
+    const migratedEl = migrateHTMLElementToV2(element)
+
+    onConfigChange({
+      ...config,
+      htmlElements: config.htmlElements.map(el =>
+        el.id === elementId
+          ? {
+              ...migratedEl,
+              animations: migratedEl.animations.map(anim =>
+                anim.id === animationId
+                  ? {
+                      ...anim,
+                      keyframes: anim.keyframes
+                        .map(kf => kf.id === keyframeId ? { ...kf, ...updates } : kf)
+                        .sort((a, b) => a.progress - b.progress),
+                    }
+                  : anim
+              ),
+            }
+          : el
+      ),
+    })
+  }
+
+  const deleteKeyframeFromAnimation = (elementId: string, animationId: string, keyframeId: string) => {
+    const element = config.htmlElements.find(el => el.id === elementId)
+    if (!element) return
+
+    const migratedEl = migrateHTMLElementToV2(element)
+
+    onConfigChange({
+      ...config,
+      htmlElements: config.htmlElements.map(el =>
+        el.id === elementId
+          ? {
+              ...migratedEl,
+              animations: migratedEl.animations.map(anim =>
+                anim.id === animationId
+                  ? { ...anim, keyframes: anim.keyframes.filter(kf => kf.id !== keyframeId) }
+                  : anim
+              ),
+            }
+          : el
+      ),
+    })
+  }
+
   const exportConfig = () => {
     const json = JSON.stringify(config, null, 2)
     navigator.clipboard.writeText(json)
     alert("Configuration copied to clipboard!")
   }
 
-  const downloadConfig = () => {
-    const json = JSON.stringify(config, null, 2)
-    const blob = new Blob([json], { type: "application/json" })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement("a")
-    a.href = url
-    a.download = "animation-config.json"
-    a.click()
-    URL.revokeObjectURL(url)
+  const downloadConfig = async () => {
+    try {
+      // Clone config to avoid modifying the original
+      const exportConfig = JSON.parse(JSON.stringify(config))
+
+      // Convert blob URLs to base64 for each product
+      for (const [productId, product] of Object.entries(exportConfig.products)) {
+        if (product.modelUrl && product.modelUrl.startsWith('blob:')) {
+          // Find model in cache
+          const cachedModels = await modelCache.getAllModels()
+          const cachedModel = cachedModels.find(m => m.url === product.modelUrl)
+
+          if (cachedModel && cachedModel.base64Data) {
+            // Replace blob URL with base64 data
+            product.modelData = cachedModel.base64Data
+
+            // Add textures if available
+            if (cachedModel.textures && cachedModel.textures.length > 0) {
+              product.textures = cachedModel.textures.map(tex => ({
+                fileName: tex.fileName,
+                data: tex.base64Data
+              }))
+            }
+          }
+        }
+      }
+
+      const json = JSON.stringify(exportConfig, null, 2)
+      const blob = new Blob([json], { type: "application/json" })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = "animation-config.json"
+      a.click()
+      URL.revokeObjectURL(url)
+
+      console.log('[Export] Configuration exported with embedded 3D models')
+    } catch (error) {
+      console.error('[Export] Failed to export configuration:', error)
+      alert('Failed to export configuration. Check console for details.')
+    }
   }
 
   // Production Build - Generate deployable package
@@ -1151,12 +1476,29 @@ ${injectedHtml}
     }
   }
 
+  // Helper to convert base64 to Blob
+  const base64ToBlob = async (base64Data: string): Promise<Blob> => {
+    const response = await fetch(base64Data)
+    return await response.blob()
+  }
+
+  // Helper to get file extension from MIME type
+  const getExtensionFromMimeType = (mimeType: string): string => {
+    const mimeToExt: { [key: string]: string } = {
+      'model/gltf-binary': '.glb',
+      'model/gltf+json': '.gltf',
+      'model/obj': '.obj',
+      'application/octet-stream': '.fbx',
+    }
+    return mimeToExt[mimeType] || '.bin'
+  }
+
   const loadConfig = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (!file) return
 
     const reader = new FileReader()
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       try {
         const json = e.target?.result as string
         let loadedConfig = JSON.parse(json)
@@ -1164,6 +1506,47 @@ ${injectedHtml}
         // Always apply migration to ensure lights and text sections have correct structure
         console.log("[v0] Applying config migration for lights and text sections...")
         loadedConfig = convertOldConfigFormat(loadedConfig)
+
+        // Convert base64 modelData back to blob URLs
+        for (const [productId, product] of Object.entries(loadedConfig.products || {})) {
+          const prod = product as any
+          if (prod.modelData) {
+            try {
+              // Convert base64 to blob
+              const blob = await base64ToBlob(prod.modelData)
+              const blobUrl = URL.createObjectURL(blob)
+
+              // Create a File from the blob
+              const fileName = prod.name + getExtensionFromMimeType(blob.type)
+              const modelFile = new File([blob], fileName, { type: blob.type })
+
+              // Save to IndexedDB via ModelCache
+              const cachedModel = await modelCache.saveModel(modelFile)
+
+              // If textures exist, add them
+              if (prod.textures && prod.textures.length > 0) {
+                const textureFiles: File[] = []
+                for (const tex of prod.textures) {
+                  const texBlob = await base64ToBlob(tex.data)
+                  const texFile = new File([texBlob], tex.fileName, { type: texBlob.type })
+                  textureFiles.push(texFile)
+                }
+                await modelCache.addTextures(cachedModel.id, textureFiles)
+              }
+
+              // Update modelUrl to use the new blob URL
+              prod.modelUrl = cachedModel.url
+
+              // Clean up base64 data (no longer needed)
+              delete prod.modelData
+              delete prod.textures
+
+              console.log('[Import] Restored 3D model:', prod.name)
+            } catch (error) {
+              console.error('[Import] Failed to restore model for', productId, error)
+            }
+          }
+        }
 
         // Validate basic structure
         if (loadedConfig.camera && loadedConfig.products) {
@@ -1222,13 +1605,13 @@ ${injectedHtml}
     const newKeyframe: CameraKeyframe = {
       ...original,
       id: `cam-${Date.now()}`,
-      scrollPosition: original.scrollPosition + 0.05,
+      progress: original.progress + 0.05,
     }
     onConfigChange({
       ...config,
       camera: {
         ...config.camera,
-        keyframes: [...config.camera.keyframes, newKeyframe].sort((a, b) => a.scrollPosition - b.scrollPosition),
+        keyframes: [...config.camera.keyframes, newKeyframe].sort((a, b) => a.progress - b.progress),
       },
     })
   }
@@ -1239,7 +1622,7 @@ ${injectedHtml}
     const newKeyframe: ProductKeyframe = {
       ...original,
       id: `${product}-${Date.now()}`,
-      scrollPosition: original.scrollPosition + 0.05,
+      progress: original.progress + 0.05,
     }
     onConfigChange({
       ...config,
@@ -1248,11 +1631,374 @@ ${injectedHtml}
         [product]: {
           ...config.products[product],
           keyframes: [...config.products[product].keyframes, newKeyframe].sort(
-            (a, b) => a.scrollPosition - b.scrollPosition,
+            (a, b) => a.progress - b.progress,
           ),
         },
       },
     })
+  }
+
+  // Fonctions de rendu pour l'éditeur d'animations
+  const renderAnimationParameters = (elementId: string, animation: HTMLElementAnimation) => {
+    const updateAnimation = (updates: Partial<HTMLElementAnimation>) => {
+      updateAnimationProperties(elementId, animation.id, updates)
+    }
+
+    switch (animation.trigger) {
+      case 'scroll':
+        return (
+          <div className="text-xs text-muted-foreground">
+            Les keyframes utilisent la position de scroll (0-100%)
+          </div>
+        )
+
+      case 'time':
+        return (
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <Label className="text-xs">Durée (s)</Label>
+              <Input
+                type="number"
+                value={animation.duration || 10}
+                onChange={(e) => updateAnimation({ duration: parseFloat(e.target.value) })}
+                className="h-7 text-xs"
+              />
+            </div>
+            <div>
+              <Label className="text-xs">Délai (s)</Label>
+              <Input
+                type="number"
+                value={animation.delay || 0}
+                onChange={(e) => updateAnimation({ delay: parseFloat(e.target.value) })}
+                className="h-7 text-xs"
+              />
+            </div>
+            <div className="col-span-2">
+              <Label className="text-xs flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={animation.loop || false}
+                  onChange={(e) => updateAnimation({ loop: e.target.checked })}
+                  className="h-3 w-3"
+                />
+                Boucler l'animation
+              </Label>
+            </div>
+          </div>
+        )
+
+      case 'hover':
+      case 'click':
+        return (
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <Label className="text-xs">Durée transition (s)</Label>
+              <Input
+                type="number"
+                value={animation.duration || 0.3}
+                onChange={(e) => updateAnimation({ duration: parseFloat(e.target.value) })}
+                className="h-7 text-xs"
+              />
+            </div>
+            <div>
+              <Label className="text-xs">Easing</Label>
+              <Select
+                value={animation.easing || 'ease-in-out'}
+                onValueChange={(v) => updateAnimation({ easing: v })}
+              >
+                <SelectTrigger className="h-7 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ease">Ease</SelectItem>
+                  <SelectItem value="ease-in-out">Ease In Out</SelectItem>
+                  <SelectItem value="ease-in">Ease In</SelectItem>
+                  <SelectItem value="ease-out">Ease Out</SelectItem>
+                  <SelectItem value="linear">Linear</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="col-span-2 text-xs text-muted-foreground">
+              Les keyframes représentent les états: progress 0 = avant, progress 1 = après
+            </div>
+          </div>
+        )
+
+      case 'viewport':
+        return (
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <Label className="text-xs">Seuil d'apparition (0-1)</Label>
+              <Input
+                type="number"
+                min="0"
+                max="1"
+                step="0.1"
+                value={animation.delay || 0.5}
+                onChange={(e) => updateAnimation({ delay: parseFloat(e.target.value) })}
+                className="h-7 text-xs"
+                placeholder="0.5"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                0 = haut de l'écran, 1 = bas
+              </p>
+            </div>
+            <div>
+              <Label className="text-xs">Durée (s)</Label>
+              <Input
+                type="number"
+                value={animation.duration || 0.6}
+                onChange={(e) => updateAnimation({ duration: parseFloat(e.target.value) })}
+                className="h-7 text-xs"
+              />
+            </div>
+          </div>
+        )
+
+      case 'loop':
+        return (
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <Label className="text-xs">Durée cycle (s)</Label>
+              <Input
+                type="number"
+                value={animation.duration || 2}
+                onChange={(e) => updateAnimation({ duration: parseFloat(e.target.value) })}
+                className="h-7 text-xs"
+              />
+            </div>
+            <div>
+              <Label className="text-xs">Direction</Label>
+              <Select
+                value={animation.easing || 'alternate'}
+                onValueChange={(v) => updateAnimation({ easing: v })}
+              >
+                <SelectTrigger className="h-7 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="normal">Normal</SelectItem>
+                  <SelectItem value="reverse">Reverse</SelectItem>
+                  <SelectItem value="alternate">Alternate</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        )
+
+      default:
+        return null
+    }
+  }
+
+  const renderKeyframeFields = (elementId: string, animation: HTMLElementAnimation, keyframe: HTMLElementKeyframe) => {
+    const updateKeyframe = (updates: Partial<HTMLElementKeyframe>) => {
+      updateKeyframeProperties(elementId, animation.id, keyframe.id, updates)
+    }
+
+    const deleteKeyframe = () => {
+      deleteKeyframeFromAnimation(elementId, animation.id, keyframe.id)
+    }
+
+    // Déterminer le label et la valeur selon le mode d'animation
+    const getProgressLabel = () => {
+      switch (animation.trigger) {
+        case 'scroll':
+          return 'Scroll Position'
+        case 'time':
+          return 'Time (s)'
+        case 'hover':
+        case 'click':
+          return 'État'
+        case 'viewport':
+          return 'Threshold'
+        case 'loop':
+          return 'Position cycle (s)'
+        default:
+          return 'Progress'
+      }
+    }
+
+    const getProgressValue = () => {
+      switch (animation.trigger) {
+        case 'scroll':
+        case 'viewport':
+          return `${(keyframe.progress * 100).toFixed(0)}%`
+        case 'time':
+        case 'loop':
+          const duration = animation.duration || 10
+          return `${(keyframe.progress * duration).toFixed(1)}s`
+        case 'hover':
+        case 'click':
+          return keyframe.progress === 0 ? 'Avant' : 'Après'
+        default:
+          return `${(keyframe.progress * 100).toFixed(0)}%`
+      }
+    }
+
+    return (
+      <>
+        <div className="flex items-center justify-between mb-2">
+          <Label className="text-xs font-semibold">
+            {getProgressLabel()}: {getProgressValue()}
+          </Label>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-5 w-5 text-red-500"
+            onClick={deleteKeyframe}
+          >
+            <Trash2 className="h-3 w-3" />
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          {/* Champ adaptatif selon le mode */}
+          {(animation.trigger === 'hover' || animation.trigger === 'click') ? (
+            <div>
+              <Label className="text-xs">État</Label>
+              <Select
+                value={keyframe.progress === 0 ? '0' : '1'}
+                onValueChange={(v) => updateKeyframe({ progress: parseFloat(v) })}
+              >
+                <SelectTrigger className="h-6 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="0">Avant</SelectItem>
+                  <SelectItem value="1">Après</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          ) : animation.trigger === 'time' || animation.trigger === 'loop' ? (
+            <div>
+              <Label className="text-xs">Time (s)</Label>
+              <Input
+                type="number"
+                min="0"
+                max={animation.duration || 10}
+                step="0.1"
+                value={((keyframe.progress * (animation.duration || 10))).toFixed(1)}
+                onChange={(e) => {
+                  const timeValue = parseFloat(e.target.value)
+                  const progress = timeValue / (animation.duration || 10)
+                  updateKeyframe({ progress: Math.max(0, Math.min(1, progress)) })
+                }}
+                className="h-6 text-xs"
+              />
+            </div>
+          ) : (
+            <div>
+              <Label className="text-xs">{animation.trigger === 'scroll' ? 'Scroll (%)' : 'Position (%)'}</Label>
+              <Input
+                type="number"
+                min="0"
+                max="100"
+                value={(keyframe.progress * 100).toFixed(0)}
+                onChange={(e) => updateKeyframe({ progress: parseFloat(e.target.value) / 100 })}
+                className="h-6 text-xs"
+              />
+            </div>
+          )}
+          <div>
+            <Label className="text-xs">X (%)</Label>
+            <Input
+              type="number"
+              value={keyframe.positionX}
+              onChange={(e) => updateKeyframe({ positionX: parseFloat(e.target.value) })}
+              className="h-6 text-xs"
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Y (%)</Label>
+            <Input
+              type="number"
+              value={keyframe.positionY}
+              onChange={(e) => updateKeyframe({ positionY: parseFloat(e.target.value) })}
+              className="h-6 text-xs"
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Opacity</Label>
+            <Input
+              type="number"
+              min="0"
+              max="1"
+              step="0.1"
+              value={keyframe.opacity}
+              onChange={(e) => updateKeyframe({ opacity: parseFloat(e.target.value) })}
+              className="h-6 text-xs"
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Scale</Label>
+            <Input
+              type="number"
+              step="0.1"
+              value={keyframe.scale}
+              onChange={(e) => updateKeyframe({ scale: parseFloat(e.target.value) })}
+              className="h-6 text-xs"
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Rotation</Label>
+            <Input
+              type="number"
+              value={keyframe.rotation2D}
+              onChange={(e) => updateKeyframe({ rotation2D: parseFloat(e.target.value) })}
+              className="h-6 text-xs"
+            />
+          </div>
+        </div>
+
+        {/* Width/Height en mode avancé (optionnel) */}
+        <details className="text-xs">
+          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+            Dimensions avancées
+          </summary>
+          <div className="grid grid-cols-2 gap-2 mt-2">
+            <div>
+              <Label className="text-xs">Width (px ou auto)</Label>
+              <Input
+                value={keyframe.width}
+                onChange={(e) => updateKeyframe({
+                  width: e.target.value === 'auto' ? 'auto' : parseFloat(e.target.value)
+                })}
+                className="h-6 text-xs"
+              />
+            </div>
+            <div>
+              <Label className="text-xs">Height (px ou auto)</Label>
+              <Input
+                value={keyframe.height}
+                onChange={(e) => updateKeyframe({
+                  height: e.target.value === 'auto' ? 'auto' : parseFloat(e.target.value)
+                })}
+                className="h-6 text-xs"
+              />
+            </div>
+            <div>
+              <Label className="text-xs">Z-Index</Label>
+              <Input
+                type="number"
+                value={keyframe.zIndex}
+                onChange={(e) => updateKeyframe({ zIndex: parseInt(e.target.value) })}
+                className="h-6 text-xs"
+              />
+            </div>
+            <div>
+              <Label className="text-xs">Transform Origin</Label>
+              <Input
+                value={keyframe.transformOrigin}
+                onChange={(e) => updateKeyframe({ transformOrigin: e.target.value })}
+                className="h-6 text-xs"
+                placeholder="center center"
+              />
+            </div>
+          </div>
+        </details>
+      </>
+    )
   }
 
   if (!isOpen) {
@@ -1333,103 +2079,201 @@ ${injectedHtml}
         </Button>
       </div>
 
-      {/* Timeline scrubber - always visible */}
+      {/* Timeline scrubber - adaptatif selon le mode */}
       <div className="p-4 border-b border-border space-y-3">
+        {/* Header avec contrôles play/pause et valeur actuelle */}
         <div className="flex items-center justify-between">
-          <Label className="text-sm">Timeline</Label>
+          <Label className="text-xs font-semibold">Timeline</Label>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
               size="icon"
               className="h-7 w-7 bg-transparent"
-              onClick={() => setIsPlaying(!isPlaying)}
+              onClick={() => onIsPlayingChange?.(!isPlaying)}
             >
               {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
             </Button>
-            <span className="text-sm font-mono w-14 text-right">{(currentScroll * 100).toFixed(1)}%</span>
+            <span className="text-sm font-mono w-20 text-right">
+              {timelineFilter === 'scroll' && `${(currentScroll * 100).toFixed(1)}%`}
+              {timelineFilter === 'time' && `${(currentScroll * timelineMaxDuration).toFixed(1)}s`}
+              {timelineFilter === 'viewport' && `${(currentScroll * 100).toFixed(1)}%`}
+              {timelineFilter === 'loop' && `${(currentScroll * timelineMaxDuration).toFixed(1)}s`}
+              {(timelineFilter === 'hover' || timelineFilter === 'click') && (currentScroll < 0.5 ? 'Avant' : 'Après')}
+            </span>
           </div>
         </div>
-        <Slider value={[currentScroll * 100]} onValueChange={([v]) => onScrollChange(v / 100)} max={100} step={0.5} />
+
+        {/* Filtres de timeline - tous les modes */}
+        <div className="overflow-x-auto">
+          <div className="flex gap-1 min-w-max pb-1">
+            {(Object.keys(TRIGGER_MODE_LABELS) as AnimationTriggerMode[]).map(trigger => (
+              <Button
+                key={trigger}
+                variant={timelineFilter === trigger ? "default" : "outline"}
+                size="sm"
+                className="h-6 px-2 text-xs whitespace-nowrap"
+                onClick={() => setTimelineFilter(trigger as AnimationTriggerMode)}
+              >
+                {TRIGGER_MODE_LABELS[trigger]}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        {/* Input durée max pour mode Temps */}
+        {timelineFilter === 'time' && (
+          <div className="flex items-center gap-2">
+            <Label className="text-xs whitespace-nowrap">Durée max:</Label>
+            <Input
+              type="number"
+              min="1"
+              max="60"
+              value={timelineMaxDuration}
+              onChange={(e) => setTimelineMaxDuration(parseFloat(e.target.value) || 10)}
+              className="h-6 w-16 text-xs"
+            />
+            <span className="text-xs text-muted-foreground">secondes</span>
+          </div>
+        )}
+
+        {/* Input durée cycle pour mode Loop */}
+        {timelineFilter === 'loop' && (
+          <div className="flex items-center gap-2">
+            <Label className="text-xs whitespace-nowrap">Durée cycle:</Label>
+            <Input
+              type="number"
+              min="0.1"
+              max="10"
+              step="0.1"
+              value={timelineMaxDuration}
+              onChange={(e) => setTimelineMaxDuration(parseFloat(e.target.value) || 2)}
+              className="h-6 w-16 text-xs"
+            />
+            <span className="text-xs text-muted-foreground">secondes</span>
+          </div>
+        )}
+
+        {/* Message pour hover/click */}
+        {(timelineFilter === 'hover' || timelineFilter === 'click') && (
+          <div className="text-xs text-muted-foreground bg-muted p-2 rounded">
+            Les animations {TRIGGER_MODE_LABELS[timelineFilter]} utilisent 2 états (Avant/Après).
+            Le slider permet de prévisualiser les états.
+          </div>
+        )}
+
+        {/* Slider pour tous les modes */}
+        <Slider
+          value={[currentScroll * 100]}
+          onValueChange={([v]) => onScrollChange(v / 100)}
+          max={100}
+          step={0.5}
+        />
+
+        {/* Barre de timeline avec keyframes */}
         <div className="relative h-2 bg-secondary rounded-full">
           {mainTab === "3d" && (
             <>
-              {config.camera?.keyframes?.map((kf) => (
-                <div
-                  key={kf.id}
-                  className="absolute top-0 w-1 h-2 bg-blue-500 rounded-full -translate-x-1/2"
-                  style={{ left: `${kf.scrollPosition * 100}%` }}
-                  title={`Camera @ ${(kf.scrollPosition * 100).toFixed(0)}%`}
-                />
-              ))}
-              {Object.entries(config.products).map(([key, product], productIndex) =>
-                product?.keyframes?.map((kf) => {
-                  // Generate dynamic colors for each product
+                {/* Camera - filter by current timeline mode */}
+                {(timelineFilter === 'scroll' || timelineFilter === 'time' || timelineFilter === 'loop' || timelineFilter === 'viewport') && config.camera?.keyframes
+                  ?.filter(kf => kf.trigger === timelineFilter || !kf.trigger) // Show only keyframes for current mode (or legacy keyframes without trigger)
+                  ?.map((kf) => (
+                  <div
+                    key={kf.id}
+                    className="absolute top-0 w-1 h-2 bg-blue-500 rounded-full -translate-x-1/2"
+                    style={{ left: `${kf.progress * 100}%` }}
+                    title={`Camera @ ${(kf.progress * 100).toFixed(0)}%`}
+                  />
+                ))}
+                {/* Products - filter by current timeline mode */}
+                {(timelineFilter === 'scroll' || timelineFilter === 'time' || timelineFilter === 'loop' || timelineFilter === 'viewport') && Object.entries(config.products).map(([key, product], productIndex) =>
+                  product?.keyframes
+                    ?.filter(kf => kf.trigger === timelineFilter || !kf.trigger) // Show only keyframes for current mode
+                    ?.map((kf) => {
+                    // Generate dynamic colors for each product
+                    const colors = ["bg-green-500", "bg-orange-500", "bg-purple-500", "bg-pink-500", "bg-yellow-500", "bg-red-500", "bg-indigo-500", "bg-teal-500"];
+                    const colorClass = colors[productIndex % colors.length];
+
+                    return (
+                      <div
+                        key={kf.id}
+                        className={`absolute top-0 w-1 h-2 rounded-full -translate-x-1/2 ${colorClass}`}
+                        style={{ left: `${kf.progress * 100}%` }}
+                        title={`${product.name} @ ${(kf.progress * 100).toFixed(0)}%`}
+                      />
+                    );
+                  }) || [],
+                )}
+                {/* HTML Elements - filtré par trigger sélectionné */}
+                {config.htmlElements?.map((el) => {
+                  const migratedEl = migrateHTMLElementToV2(el)
+
+                  // Afficher uniquement les animations du trigger sélectionné
+                  return migratedEl.animations
+                    .filter(anim => anim.trigger === timelineFilter)
+                    .flatMap(anim => anim.keyframes.map((kf) => {
+                      const isSelected = selectedHTMLKeyframeId[el.id] === kf.id
+                      return (
+                        <div
+                          key={kf.id}
+                          className={`absolute top-0 w-1 h-2 rounded-full -translate-x-1/2 cursor-pointer hover:scale-150 transition-transform ${
+                            isSelected ? 'bg-orange-500 h-3 ring-2 ring-orange-300' : 'bg-violet-500'
+                          }`}
+                          style={{ left: `${kf.progress * 100}%` }}
+                          title={`${el.name} [${TRIGGER_MODE_LABELS[anim.trigger]}] @ ${(kf.progress * 100).toFixed(0)}%`}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onSelectHTMLKeyframe(el.id, isSelected ? null : kf.id)
+                          }}
+                        />
+                      )
+                    }))
+                })}
+              </>
+            )}
+          </div>
+        {/* Légende - adaptée selon le mode */}
+        {timelineFilter !== 'hover' && timelineFilter !== 'click' && (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
+            <span className="bg-violet-600 text-white px-2 py-0.5 rounded text-xs font-medium">
+              Mode: {TRIGGER_MODE_LABELS[timelineFilter]}
+            </span>
+
+            {/* Cam et Products uniquement en mode scroll */}
+            {timelineFilter === 'scroll' && (
+              <>
+                <span className="flex items-center gap-1">
+                  <span className="w-2 h-2 bg-blue-500 rounded-full" /> Cam
+                </span>
+                {Object.entries(config.products).map(([key, product], productIndex) => {
                   const colors = ["bg-green-500", "bg-orange-500", "bg-purple-500", "bg-pink-500", "bg-yellow-500", "bg-red-500", "bg-indigo-500", "bg-teal-500"];
                   const colorClass = colors[productIndex % colors.length];
+                  const shortName = product.name.length > 12 ? product.name.substring(0, 12) + "..." : product.name;
 
                   return (
-                    <div
-                      key={kf.id}
-                      className={`absolute top-0 w-1 h-2 rounded-full -translate-x-1/2 ${colorClass}`}
-                      style={{ left: `${kf.scrollPosition * 100}%` }}
-                      title={`${product.name} @ ${(kf.scrollPosition * 100).toFixed(0)}%`}
-                    />
+                    <span key={key} className="flex items-center gap-1">
+                      <span className={`w-2 h-2 ${colorClass} rounded-full`} /> {shortName}
+                    </span>
                   );
-                }) || [],
-              )}
-              {/* HTML Elements keyframes (Simotion) */}
-              {config.htmlElements?.map((el) => {
+                })}
+              </>
+            )}
+
+            {/* HTML Elements - toujours afficher s'ils ont des animations du type sélectionné */}
+            {config.htmlElements
+              ?.filter(el => {
                 const migratedEl = migrateHTMLElementToV2(el)
-                const currentTrigger = selectedAnimationTrigger[el.id] || 'scroll'
-                const currentAnimation = migratedEl.animations.find(anim => anim.trigger === currentTrigger)
-
-                return currentAnimation?.keyframes?.map((kf) => {
-                  const isSelected = selectedHTMLKeyframeId[el.id] === kf.id
-                  return (
-                    <div
-                      key={kf.id}
-                      className={`absolute top-0 w-1 h-2 rounded-full -translate-x-1/2 cursor-pointer hover:scale-150 transition-transform ${
-                        isSelected ? 'bg-orange-500 h-3 ring-2 ring-orange-300' : 'bg-violet-500'
-                      }`}
-                      style={{ left: `${kf.progress * 100}%` }}
-                      title={`${el.name} [${TRIGGER_MODE_LABELS[currentTrigger]}] @ ${(kf.progress * 100).toFixed(0)}%`}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onSelectHTMLKeyframe(el.id, isSelected ? null : kf.id)
-                      }}
-                    />
-                  )
-                }) || []
+                return migratedEl.animations.some(anim => anim.trigger === timelineFilter)
+              })
+              .map((el) => {
+                const shortName = el.name.length > 12 ? el.name.substring(0, 12) + "..." : el.name;
+                return (
+                  <span key={el.id} className="flex items-center gap-1">
+                    <span className="w-2 h-2 bg-violet-500 rounded-full" /> {shortName}
+                  </span>
+                );
               })}
-            </>
-          )}
-        </div>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
-          <span className="flex items-center gap-1">
-            <span className="w-2 h-2 bg-blue-500 rounded-full" /> Cam
-          </span>
-          {Object.entries(config.products).map(([key, product], productIndex) => {
-            const colors = ["bg-green-500", "bg-orange-500", "bg-purple-500", "bg-pink-500", "bg-yellow-500", "bg-red-500", "bg-indigo-500", "bg-teal-500"];
-            const colorClass = colors[productIndex % colors.length];
-            // Extract short name (max 12 chars)
-            const shortName = product.name.length > 12 ? product.name.substring(0, 12) + "..." : product.name;
-
-            return (
-              <span key={key} className="flex items-center gap-1">
-                <span className={`w-2 h-2 ${colorClass} rounded-full`} /> {shortName}
-              </span>
-            );
-          })}
-          {/* HTML Elements legend (Simotion) */}
-          {config.htmlElements?.map((el) => {
-            const shortName = el.name.length > 12 ? el.name.substring(0, 12) + "..." : el.name;
-            return (
-              <span key={el.id} className="flex items-center gap-1">
-                <span className="w-2 h-2 bg-violet-500 rounded-full" /> {shortName}
-              </span>
-            );
-          })}
-        </div>
+          </div>
+        )}
       </div>
 
       <div className="flex-1 overflow-auto">
@@ -1464,7 +2308,7 @@ ${injectedHtml}
                       keyframes: [
                         {
                           id: `lkf-${timestamp}-${random}`,
-                          scrollPosition: 0,
+                          progress: 0,
                           position: { x: 0, y: 10, z: 0 },
                           intensity: 1,
                           color: "#ffffff",
@@ -1748,41 +2592,6 @@ ${injectedHtml}
               </span>
             </div>
 
-            {/* URL Loading Section */}
-            <div className="space-y-3 p-3 bg-card rounded-lg border border-border">
-              <Label className="text-sm">Site cible</Label>
-              <div className="flex gap-2">
-                <Input
-                  type="url"
-                  placeholder="https://example.com"
-                  value={config.settings?.backgroundPageUrl || ''}
-                  onChange={(e) => {
-                    onConfigChange({
-                      ...config,
-                      settings: { ...config.settings, backgroundPageUrl: e.target.value }
-                    })
-                  }}
-                  className="flex-1 h-8 text-sm"
-                />
-                <Button
-                  size="sm"
-                  variant="default"
-                  className="h-8 bg-blue-600 hover:bg-blue-700"
-                  disabled={!config.settings?.backgroundPageUrl}
-                >
-                  Charger
-                </Button>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Entrez l'URL du site que vous souhaitez animer
-              </p>
-              {config.settings?.backgroundPageUrl && (
-                <div className="flex items-center gap-2 p-2 bg-green-900/20 border border-green-800 rounded-md">
-                  <div className="w-2 h-2 bg-green-500 rounded-full" />
-                  <span className="text-xs text-green-400">Site chargé</span>
-                </div>
-              )}
-            </div>
 
             {/* Scanner Mode Toggle */}
             <div className="flex items-center justify-between p-3 bg-card rounded-lg border border-border">
@@ -1815,77 +2624,50 @@ ${injectedHtml}
                 {config.htmlElements.map((element) => {
                   const migratedEl = migrateHTMLElementToV2(element)
                   const totalKeyframes = migratedEl.animations.reduce((sum, anim) => sum + anim.keyframes.length, 0)
+
                   return (
-                  <div
-                    key={element.id}
-                    className="flex items-center justify-between p-2 bg-white rounded-lg border border-border shadow-sm"
-                  >
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 bg-violet-500 rounded-full" />
-                      <span className="text-sm text-foreground">{element.name}</span>
-                      <span className="text-xs text-muted-foreground">
-                        ({migratedEl.animations.length} animation{migratedEl.animations.length > 1 ? 's' : ''}, {totalKeyframes} keyframe{totalKeyframes > 1 ? 's' : ''})
-                      </span>
+                  <div key={element.id} className="space-y-2">
+                    <div
+                      className="p-2 bg-white rounded-lg border border-border shadow-sm hover:border-violet-500 transition-colors"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-violet-500 rounded-full" />
+                          <span className="text-sm text-foreground">{element.name}</span>
+                          <span className="text-xs text-muted-foreground">
+                            ({migratedEl.animations.length} animation{migratedEl.animations.length > 1 ? 's' : ''}, {totalKeyframes} keyframe{totalKeyframes > 1 ? 's' : ''})
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              toggleHTMLElementVisibility(element.id)
+                            }}
+                          >
+                            {element.visible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3 text-muted-foreground" />}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6 text-red-400 hover:text-red-300"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              removeHTMLElement(element.id)
+                            }}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6"
-                        onClick={() => toggleHTMLElementVisibility(element.id)}
-                      >
-                        {element.visible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3 text-muted-foreground" />}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 text-red-400 hover:text-red-300"
-                        onClick={() => removeHTMLElement(element.id)}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
-                    </div>
+
                   </div>
                   )
                 })}
-
-                {/* Animation Trigger Selector */}
-                <div className="mt-4 space-y-2">
-                  <Label className="text-xs text-muted-foreground">Mode d'animation</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {(Object.keys(TRIGGER_MODE_LABELS) as AnimationTriggerMode[]).map((trigger) => {
-                      // Check if ANY element is using this trigger as selected
-                      const isSelected = config.htmlElements.some(el =>
-                        selectedAnimationTrigger[el.id] === trigger
-                      )
-                      // Default to scroll if nothing selected
-                      const isDefault = trigger === 'scroll' && Object.keys(selectedAnimationTrigger).length === 0
-
-                      return (
-                        <Button
-                          key={trigger}
-                          variant={isSelected || isDefault ? "default" : "outline"}
-                          size="sm"
-                          className={`text-xs ${isSelected || isDefault ? 'bg-violet-600 hover:bg-violet-700' : ''}`}
-                          onClick={() => {
-                            // Set trigger for all elements (simplified for now)
-                            const newTriggers: { [elementId: string]: AnimationTriggerMode } = {}
-                            config.htmlElements.forEach(el => {
-                              newTriggers[el.id] = trigger
-                            })
-                            setSelectedAnimationTrigger(newTriggers)
-                          }}
-                          title={`Éditer les animations "${TRIGGER_MODE_LABELS[trigger]}"`}
-                        >
-                          {TRIGGER_MODE_LABELS[trigger]}
-                        </Button>
-                      )
-                    })}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Sélectionnez le type d'animation à éditer. Chaque élément peut avoir plusieurs animations avec différents déclencheurs.
-                  </p>
-                </div>
               </div>
             ) : (
               <div className="text-center py-8 text-muted-foreground text-sm">
@@ -1955,16 +2737,27 @@ ${injectedHtml}
                 </div>
               </div>
               <div className="space-y-2">
-                {config.camera.keyframes.map((kf, i) => (
-                  <KeyframeEditor
-                    key={kf.id}
-                    keyframe={kf}
-                    type="camera"
-                    onUpdate={(updated) => updateCameraKeyframe(i, updated as CameraKeyframe)}
-                    onDelete={() => deleteCameraKeyframe(i)}
-                    onDuplicate={() => duplicateCameraKeyframe(i)}
-                  />
-                ))}
+                {config.camera.keyframes
+                  .filter(kf => kf.trigger === timelineFilter || !kf.trigger) // Filter by current timeline mode
+                  .map((kf, filteredIndex) => {
+                    // Find original index in unfiltered array
+                    const originalIndex = config.camera.keyframes.findIndex(k => k.id === kf.id)
+                    return (
+                      <KeyframeEditor
+                        key={kf.id}
+                        keyframe={kf}
+                        type="camera"
+                        onUpdate={(updated) => updateCameraKeyframe(originalIndex, updated as CameraKeyframe)}
+                        onDelete={() => deleteCameraKeyframe(originalIndex)}
+                        onDuplicate={() => duplicateCameraKeyframe(originalIndex)}
+                        isSelected={selectedCameraKeyframeIndex === originalIndex}
+                        onSelect={() => onSelectCameraKeyframe(selectedCameraKeyframeIndex === originalIndex ? null : originalIndex)}
+                      />
+                    )
+                  })}
+                {config.camera.keyframes.filter(kf => kf.trigger === timelineFilter || !kf.trigger).length === 0 && (
+                  <p className="text-sm text-muted-foreground">Aucun keyframe pour ce mode de timeline. Cliquez sur "+ Add Camera Keyframe" pour en créer un.</p>
+                )}
               </div>
             </TabsContent>
 
@@ -2042,18 +2835,24 @@ ${injectedHtml}
                   </div>
                 </div>
                 <div className="space-y-2 max-h-64 overflow-auto">
-                  {product?.keyframes?.map((kf, i) => (
-                    <KeyframeEditor
-                      key={kf.id}
-                      keyframe={kf}
-                      type="product"
-                      onUpdate={(updated) => updateProductKeyframe(productKey, i, updated as ProductKeyframe)}
-                      onDelete={() => deleteProductKeyframe(productKey, i)}
-                      onDuplicate={() => duplicateProductKeyframe(productKey, i)}
-                      isSelected={selectedProductKeyframeIndex[productKey] === i}
-                      onSelect={() => onSelectProductKeyframe(productKey, selectedProductKeyframeIndex[productKey] === i ? null : i)}
-                    />
-                  )) || <p className="text-sm text-muted-foreground">Aucun keyframe. Cliquez sur "+ Add" pour en créer un.</p>}
+                  {product?.keyframes
+                    ?.filter(kf => kf.trigger === timelineFilter || !kf.trigger) // Filter by current timeline mode
+                    ?.map((kf, i) => {
+                      // Find original index in unfiltered array for update/delete operations
+                      const originalIndex = product.keyframes.findIndex(k => k.id === kf.id)
+                      return (
+                        <KeyframeEditor
+                          key={kf.id}
+                          keyframe={kf}
+                          type="product"
+                          onUpdate={(updated) => updateProductKeyframe(productKey, originalIndex, updated as ProductKeyframe)}
+                          onDelete={() => deleteProductKeyframe(productKey, originalIndex)}
+                          onDuplicate={() => duplicateProductKeyframe(productKey, originalIndex)}
+                          isSelected={selectedProductKeyframeIndex[productKey] === originalIndex}
+                          onSelect={() => onSelectProductKeyframe(productKey, selectedProductKeyframeIndex[productKey] === originalIndex ? null : originalIndex)}
+                        />
+                      )
+                    }) || <p className="text-sm text-muted-foreground">Aucun keyframe pour ce mode de timeline. Cliquez sur "+ Add" pour en créer un.</p>}
                 </div>
               </TabsContent>
             ))}

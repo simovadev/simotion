@@ -26,25 +26,25 @@ export function GhostPreview({
       return { prevKeyframe: null, nextKeyframe: null, boundingRect: null }
     }
 
-    const sorted = [...element.keyframes].sort((a, b) => a.scrollPosition - b.scrollPosition)
+    const sorted = [...element.keyframes].sort((a, b) => a.progress - b.progress)
 
     let prev: HTMLElementKeyframe | null = null
     let next: HTMLElementKeyframe | null = null
 
     for (let i = 0; i < sorted.length; i++) {
-      if (sorted[i].scrollPosition <= currentScrollPosition) {
+      if (sorted[i].progress <= currentScrollPosition) {
         prev = sorted[i]
       }
-      if (sorted[i].scrollPosition > currentScrollPosition && !next) {
+      if (sorted[i].progress > currentScrollPosition && !next) {
         next = sorted[i]
       }
     }
 
     // Don't show ghost if we're at exact keyframe position
-    if (prev && Math.abs(prev.scrollPosition - currentScrollPosition) < 0.01) {
+    if (prev && Math.abs(prev.progress - currentScrollPosition) < 0.01) {
       prev = null
     }
-    if (next && Math.abs(next.scrollPosition - currentScrollPosition) < 0.01) {
+    if (next && Math.abs(next.progress - currentScrollPosition) < 0.01) {
       next = null
     }
 
@@ -101,7 +101,7 @@ export function GhostPreview({
             color: 'white'
           }}
         >
-          {isPrev ? 'Previous' : 'Next'} @ {(keyframe.scrollPosition * 100).toFixed(0)}%
+          {isPrev ? 'Previous' : 'Next'} @ {(keyframe.progress * 100).toFixed(0)}%
         </div>
       </div>
     )

@@ -206,11 +206,14 @@
          * Gérer les messages de l'iframe
          */
         handleIframeMessage(event) {
-            // Vérifier l'origine pour la sécurité
-            if (event.origin !== CONFIG.editorUrl) {
+            // Vérifier l'origine pour la sécurité (comparer juste l'origine, pas l'URL complète)
+            const editorOrigin = new URL(CONFIG.editorUrl).origin;
+            if (event.origin !== editorOrigin) {
+                console.warn('[Simotion Widget] Message ignored from origin:', event.origin, '(expected:', editorOrigin, ')');
                 return;
             }
 
+            console.log('[Simotion Widget] Received message from editor:', event.data);
             const { type, data } = event.data;
 
             switch(type) {

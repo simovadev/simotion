@@ -13,7 +13,7 @@ const IPHONE_URL = "/models/iphone_17_air.glb"
 const MACBOOK_URL = "/models/apple_macbook_pro.glb"
 
 // Interpolate between keyframes
-function interpolateKeyframes<T extends { scrollPosition: number }>(
+function interpolateKeyframes<T extends { progress: number }>(
   keyframes: T[],
   scrollProgress: number,
 ): { prev: T; next: T; t: number } | null {
@@ -22,7 +22,7 @@ function interpolateKeyframes<T extends { scrollPosition: number }>(
 
   let prevIndex = 0
   for (let i = 0; i < keyframes.length; i++) {
-    if (keyframes[i].scrollPosition <= scrollProgress) {
+    if (keyframes[i].progress <= scrollProgress) {
       prevIndex = i
     }
   }
@@ -35,7 +35,7 @@ function interpolateKeyframes<T extends { scrollPosition: number }>(
     return { prev, next, t: 0 }
   }
 
-  const t = (scrollProgress - prev.scrollPosition) / (next.scrollPosition - prev.scrollPosition)
+  const t = (scrollProgress - prev.progress) / (next.progress - prev.progress)
   return { prev, next, t: Math.max(0, Math.min(1, t)) }
 }
 

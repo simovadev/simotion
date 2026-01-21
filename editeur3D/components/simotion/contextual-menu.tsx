@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
 import { X, Plus, Trash2, Eye, EyeOff, Layers } from "lucide-react"
-import type { HTMLElementConfig, HTMLElementKeyframe, ScannedElement } from "../animation-editor"
+import type { HTMLElementConfig, HTMLElementKeyframe, HTMLElementAnimation, ScannedElement, AnimationTriggerMode } from "../animation-editor"
+import { migrateHTMLElementToV2, TRIGGER_MODE_LABELS } from "../animation-editor"
 
 interface ContextualMenuProps {
   element: ScannedElement | null
@@ -24,6 +25,7 @@ interface ContextualMenuProps {
   onToggleVisibility: (elementId: string) => void
   onUpdateName: (elementId: string, name: string) => void
   onToggleInFrontOf3D: (elementId: string) => void
+  timelineFilter: AnimationTriggerMode
 }
 
 interface Position {
@@ -77,7 +79,8 @@ export function ContextualMenu({
   onDeleteKeyframe,
   onToggleVisibility,
   onUpdateName,
-  onToggleInFrontOf3D
+  onToggleInFrontOf3D,
+  timelineFilter
 }: ContextualMenuProps) {
   const [position, setPosition] = useState<Position>({ x: 0, y: 0 })
   const [newName, setNewName] = useState("")
@@ -186,9 +189,27 @@ export function ContextualMenu({
   // Close on click outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        onClose()
+      const target = e.target as HTMLElement
+
+      // Don't close if clicking on the menu itself
+      if (menuRef.current && menuRef.current.contains(target)) {
+        return
       }
+
+      // Don't close if clicking on the gizmo (check for z-index 9999 and gizmo elements)
+      if (target.closest('[class*="cursor-move"]') ||
+          target.closest('[class*="cursor-grab"]') ||
+          target.closest('div[style*="z-index: 9999"]')) {
+        return
+      }
+
+      // Don't close if clicking on the overlay or iframe
+      if (target.closest('.simotion-overlay') ||
+          target.closest('iframe')) {
+        return
+      }
+
+      onClose()
     }
     // Delay to prevent immediate close
     const timeout = setTimeout(() => {
@@ -202,7 +223,21 @@ export function ContextualMenu({
 
   if (!element) return null
 
-  const selectedKeyframe = config?.keyframes.find(k => k.id === selectedKeyframeId)
+  // Migrate to V2 and get current animation for active timeline mode
+  const migratedConfig = config ? migrateHTMLElementToV2(config) : null
+  const currentAnimation = migratedConfig?.animations.find(a => a.trigger === timelineFilter)
+
+  // Get current keyframes from the active animation
+  const currentKeyframes = currentAnimation?.keyframes || []
+  const selectedKeyframe = currentKeyframes.find(k => k.id === parentSelectedKeyframeId) ||
+    (currentKeyframes.length > 0
+      ? currentKeyframes.reduce((prev, curr) =>
+          Math.abs(curr.progress - currentScrollPosition) <
+          Math.abs(prev.progress - currentScrollPosition)
+            ? curr
+            : prev
+        )
+      : null)
 
   const handleAddElement = () => {
     onAddElement(element, newName || element.tagName)
@@ -295,10 +330,12 @@ export function ContextualMenu({
               </Button>
             </div>
 
-            {/* Keyframe selector */}
+            {/* Animation title and keyframe selector */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label className="text-xs">Keyframes</Label>
+                <Label className="text-xs font-semibold">
+                  Animation {TRIGGER_MODE_LABELS[timelineFilter]}
+                </Label>
                 <Button
                   variant="outline"
                   size="sm"
@@ -306,34 +343,36 @@ export function ContextualMenu({
                   onClick={() => onAddKeyframe(config.id)}
                 >
                   <Plus className="h-3 w-3 mr-1" />
-                  Add at {(currentScrollPosition * 100).toFixed(0)}%
+                  {timelineFilter === 'click' || timelineFilter === 'hover' || timelineFilter === 'time' || timelineFilter === 'loop'
+                    ? 'Add keyframe'
+                    : `Add at ${(currentScrollPosition * 100).toFixed(0)}%`}
                 </Button>
               </div>
 
-              {config.keyframes.length === 0 ? (
+              {!currentAnimation || currentKeyframes.length === 0 ? (
                 <div className="text-xs text-muted-foreground py-2">
-                  No keyframes. Add one to start animating.
+                  No keyframes for this animation mode. Add one to start animating.
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-1">
-                  {config.keyframes
-                    .sort((a, b) => a.scrollPosition - b.scrollPosition)
+                  {currentKeyframes
+                    .sort((a, b) => a.progress - b.progress)
                     .map(kf => (
                       <button
                         key={kf.id}
                         onClick={() => {
                           if (!config) return
                           console.log('[Menu] Selecting keyframe:', kf.id, 'for element:', config.id)
-                          console.log('[Menu] Auto-scrolling to:', kf.scrollPosition)
+                          console.log('[Menu] Auto-scrolling to:', kf.progress)
                           onSelectKeyframe(config.id, kf.id)
                         }}
                         className={`px-2 py-1 rounded text-xs transition-colors ${
-                          selectedKeyframeId === kf.id
+                          selectedKeyframe?.id === kf.id
                             ? 'bg-orange-600 text-white'
                             : 'bg-muted text-foreground hover:bg-muted/80'
                         }`}
                       >
-                        {(kf.scrollPosition * 100).toFixed(0)}%
+                        {(kf.progress * 100).toFixed(0)}%
                       </button>
                     ))}
                 </div>
@@ -345,7 +384,7 @@ export function ContextualMenu({
               <div className="space-y-3 pt-2 border-t border-border">
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-muted-foreground">
-                    Editing @ {(selectedKeyframe.scrollPosition * 100).toFixed(0)}%
+                    Editing @ {(selectedKeyframe.progress * 100).toFixed(0)}%
                   </span>
                   <Button
                     variant="ghost"
@@ -357,18 +396,51 @@ export function ContextualMenu({
                   </Button>
                 </div>
 
-                {/* Scroll Position */}
-                <div className="space-y-1">
-                  <Label className="text-xs">Scroll Position</Label>
-                  <Slider
-                    value={[selectedKeyframe.scrollPosition * 100]}
-                    min={0}
-                    max={100}
-                    step={1}
-                    onValueChange={([v]) => handleKeyframeUpdate('scrollPosition', v / 100)}
-                    className="py-2"
-                  />
-                </div>
+                {/* Progress / Position adaptée au mode */}
+                {timelineFilter !== 'click' && timelineFilter !== 'hover' && (
+                  <div className="space-y-1">
+                    <Label className="text-xs">
+                      {timelineFilter === 'scroll' ? 'Scroll Position' :
+                       timelineFilter === 'viewport' ? 'Threshold' :
+                       timelineFilter === 'time' || timelineFilter === 'loop' ? 'Time Position' :
+                       'Position'}
+                    </Label>
+                    <Slider
+                      value={[selectedKeyframe.progress * 100]}
+                      min={0}
+                      max={100}
+                      step={1}
+                      onValueChange={([v]) => handleKeyframeUpdate('progress', v / 100)}
+                      className="py-2"
+                    />
+                  </div>
+                )}
+
+                {/* Pour click/hover : afficher seulement l'état */}
+                {(timelineFilter === 'click' || timelineFilter === 'hover') && (
+                  <div className="space-y-1">
+                    <Label className="text-xs">État</Label>
+                    <div className="flex gap-2">
+                      <Button
+                        variant={selectedKeyframe.progress === 0 ? "default" : "outline"}
+                        className="flex-1 h-8 text-xs"
+                        onClick={() => handleKeyframeUpdate('progress', 0)}
+                      >
+                        Avant
+                      </Button>
+                      <Button
+                        variant={selectedKeyframe.progress === 1 ? "default" : "outline"}
+                        className="flex-1 h-8 text-xs"
+                        onClick={() => handleKeyframeUpdate('progress', 1)}
+                      >
+                        Après
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {selectedKeyframe.progress === 0 ? 'État initial' : 'État au survol/clic'}
+                    </p>
+                  </div>
+                )}
 
                 {/* Position X/Y */}
                 <div className="grid grid-cols-2 gap-2">

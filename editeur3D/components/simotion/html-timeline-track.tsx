@@ -10,7 +10,7 @@ interface HTMLTimelineTrackProps {
   currentScrollPosition: number
   selectedKeyframeId: string | null
   onKeyframeSelect: (elementId: string, keyframeId: string) => void
-  onKeyframeAdd: (elementId: string, scrollPosition: number) => void
+  onKeyframeAdd: (elementId: string, progress: number) => void
   onKeyframeDelete: (elementId: string, keyframeId: string) => void
   onToggleVisibility: (elementId: string) => void
   onRemoveElement: (elementId: string) => void
@@ -36,7 +36,7 @@ export function HTMLTimelineTrack({
 
     // Check if clicked near an existing keyframe
     const clickedKeyframe = element.keyframes.find(kf =>
-      Math.abs(kf.scrollPosition - scrollPos) < 0.02 // 2% tolerance
+      Math.abs(kf.progress - scrollPos) < 0.02 // 2% tolerance
     )
 
     if (clickedKeyframe) {
@@ -105,7 +105,7 @@ export function HTMLTimelineTrack({
 
         {/* Keyframes */}
         {element.keyframes
-          .sort((a, b) => a.scrollPosition - b.scrollPosition)
+          .sort((a, b) => a.progress - b.progress)
           .map((keyframe, index) => {
             const isSelected = selectedKeyframeId === keyframe.id
             const isFirst = index === 0
@@ -117,7 +117,7 @@ export function HTMLTimelineTrack({
                 className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 transition-all duration-100 ${
                   isSelected ? 'z-20' : 'z-10'
                 }`}
-                style={{ left: `${keyframe.scrollPosition * 100}%` }}
+                style={{ left: `${keyframe.progress * 100}%` }}
                 onClick={(e) => {
                   e.stopPropagation()
                   onKeyframeSelect(element.id, keyframe.id)
@@ -134,7 +134,7 @@ export function HTMLTimelineTrack({
                     backgroundColor: TRACK_COLOR,
                     boxShadow: isSelected ? '0 0 8px rgba(147, 51, 234, 0.5)' : 'none'
                   }}
-                  title={`${(keyframe.scrollPosition * 100).toFixed(0)}%`}
+                  title={`${(keyframe.progress * 100).toFixed(0)}%`}
                 />
 
                 {/* Percentage label on hover/select */}
@@ -142,7 +142,7 @@ export function HTMLTimelineTrack({
                   <div
                     className="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] text-white bg-zinc-800 px-1 rounded whitespace-nowrap"
                   >
-                    {(keyframe.scrollPosition * 100).toFixed(0)}%
+                    {(keyframe.progress * 100).toFixed(0)}%
                   </div>
                 )}
               </div>

@@ -153,7 +153,7 @@ export default function ViewerPage() {
           })}
 
           {/* Render 3D models */}
-          <DynamicProductsScene scrollProgress={scrollProgress} animationConfig={config} />
+          <DynamicProductsScene scrollProgress={scrollProgress} animationConfig={config} timelineFilter="scroll" />
 
           {/* Ground plane */}
           {(config.settings?.showGround ?? false) && (

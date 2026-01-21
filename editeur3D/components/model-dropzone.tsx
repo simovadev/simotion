@@ -84,16 +84,59 @@ export function ModelDropzone({ onModelAdded, onModelDeleted, onModelSelected }:
             try {
                 setUploadProgress(`${file.name}...`);
                 const model = await modelCache.saveModel(file);
+
+                // If OBJ file, prompt for textures
+                if (file.name.toLowerCase().endsWith('.obj')) {
+                    const textureInput = document.createElement('input');
+                    textureInput.type = 'file';
+                    textureInput.multiple = true;
+                    textureInput.accept = '.png,.jpg,.jpeg';
+
+                    textureInput.onchange = async (texEvent: Event) => {
+                        const target = texEvent.target as HTMLInputElement;
+                        if (target.files && target.files.length > 0) {
+                            const textureFiles = Array.from(target.files);
+
+                            try {
+                                setUploadProgress(`Adding ${textureFiles.length} texture(s)...`);
+                                await modelCache.addTextures(model.id, textureFiles);
+                                console.log('[ModelDropzone] Textures added:', textureFiles.length);
+
+                                // Refresh models list to show updated textures
+                                await loadModels();
+                            } catch (error) {
+                                console.error('[ModelDropzone] Failed to add textures:', error);
+                            } finally {
+                                setUploadProgress(null);
+                            }
+                        } else {
+                            setUploadProgress(null);
+                        }
+                    };
+
+                    // Show dialog
+                    textureInput.click();
+
+                    // Set timeout to cancel if user doesn't select files
+                    setTimeout(() => {
+                        if (uploadProgress) {
+                            setUploadProgress(null);
+                        }
+                    }, 30000); // 30 second timeout
+                } else {
+                    setUploadProgress(null);
+                }
+
                 setModels(prev => [...prev, model]);
                 onModelAdded?.(model);
             } catch (error) {
                 console.error('[ModelDropzone] Failed to save model:', error);
+                setUploadProgress(null);
             }
         }
 
-        setUploadProgress(null);
         e.target.value = '';
-    }, [onModelAdded]);
+    }, [onModelAdded, uploadProgress]);
 
     const handleDelete = useCallback(async (modelId: string, e: React.MouseEvent) => {
         e.stopPropagation();
@@ -193,6 +236,13 @@ export function ModelDropzone({ onModelAdded, onModelDeleted, onModelSelected }:
                                 <div className="flex-1 min-w-0">
                                     <p className="text-sm font-medium truncate">{model.name}</p>
                                     <p className="text-xs text-muted-foreground">{formatSize(model.size)}</p>
+
+                                    {/* Show textures if available */}
+                                    {model.textures && model.textures.length > 0 && (
+                                        <p className="text-xs text-muted-foreground mt-1">
+                                            📎 {model.textures.length} texture(s): {model.textures.map(t => t.fileName).join(', ')}
+                                        </p>
+                                    )}
                                 </div>
 
                                 <Button

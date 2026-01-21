@@ -22,7 +22,7 @@ function interpolateProductKeyframes(
 ): { prev: ProductKeyframe; next: ProductKeyframe; t: number } {
   const defaultKf: ProductKeyframe = {
     id: "default",
-    scrollPosition: 0,
+    progress: 0,
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0 },
     scale: 1,
@@ -46,7 +46,7 @@ function interpolateProductKeyframes(
 
   let prevIndex = 0
   for (let i = 0; i < keyframes.length; i++) {
-    if (keyframes[i].scrollPosition <= scrollProgress) {
+    if (keyframes[i].progress <= scrollProgress) {
       prevIndex = i
     }
   }
@@ -73,8 +73,44 @@ function interpolateProductKeyframes(
     return { prev, next, t: 0 }
   }
 
-  const t = (scrollProgress - prev.scrollPosition) / (next.scrollPosition - prev.scrollPosition)
+  const t = (scrollProgress - prev.progress) / (next.progress - prev.progress)
   return { prev, next, t: Math.min(Math.max(t, 0), 1) }
+}
+
+// Helper: Interpolate rotation using quaternion SLERP instead of Euler LERP
+function interpolateRotationSlerp(
+  rotA: { x: number; y: number; z: number }, // degrees
+  rotB: { x: number; y: number; z: number }, // degrees
+  t: number
+): { x: number; y: number; z: number } {
+  // Convert Euler degrees to Quaternions
+  const eulerA = new THREE.Euler(
+    THREE.MathUtils.degToRad(rotA.x),
+    THREE.MathUtils.degToRad(rotA.y),
+    THREE.MathUtils.degToRad(rotA.z),
+    'XYZ'
+  )
+  const quatA = new THREE.Quaternion().setFromEuler(eulerA)
+
+  const eulerB = new THREE.Euler(
+    THREE.MathUtils.degToRad(rotB.x),
+    THREE.MathUtils.degToRad(rotB.y),
+    THREE.MathUtils.degToRad(rotB.z),
+    'XYZ'
+  )
+  const quatB = new THREE.Quaternion().setFromEuler(eulerB)
+
+  // Spherical linear interpolation (SLERP)
+  const quatResult = new THREE.Quaternion().slerpQuaternions(quatA, quatB, t)
+
+  // Convert back to Euler degrees
+  const eulerResult = new THREE.Euler().setFromQuaternion(quatResult, 'XYZ')
+
+  return {
+    x: THREE.MathUtils.radToDeg(eulerResult.x),
+    y: THREE.MathUtils.radToDeg(eulerResult.y),
+    z: THREE.MathUtils.radToDeg(eulerResult.z)
+  }
 }
 
 function lerp(a: number, b: number, t: number): number {
@@ -134,16 +170,46 @@ function ProductModel({ url, config, visible, damping, groupRef, activeGizmoType
           }
         }
 
-        // Set proper face culling for all materials
+        // Set proper face culling and transparency for all materials
         if (child.material) {
           const materials = Array.isArray(child.material) ? child.material : [child.material]
 
           materials.forEach((mat) => {
             // Use DoubleSide for all materials to handle models with mixed geometry
-            // The depth buffer will ensure only the closest faces are rendered
             mat.side = THREE.DoubleSide
-            mat.depthWrite = true
             mat.depthTest = true
+
+            // Handle transparency properly
+            // Check if material has transparency (opacity < 1 or alphaMap or transmission)
+            const isTransparent =
+              mat.opacity < 1 ||
+              mat.transparent === true ||
+              mat.alphaMap !== null ||
+              (mat as any).transmission > 0 // Glass/transmission materials
+
+            if (isTransparent) {
+              // Enable transparency
+              mat.transparent = true
+
+              // For highly transparent materials (like glass), disable depth write
+              // to prevent z-fighting issues
+              if (mat.opacity < 0.99) {
+                mat.depthWrite = false
+              } else {
+                mat.depthWrite = true
+              }
+
+              // Use proper blending for transparency
+              mat.blending = THREE.NormalBlending
+
+              // Set proper render order - transparent objects should render after opaque ones
+              child.renderOrder = 999
+            } else {
+              // Opaque materials
+              mat.transparent = false
+              mat.depthWrite = true
+            }
+
             mat.needsUpdate = true
           })
         }
@@ -226,6 +292,7 @@ export function DynamicProductsScene({
   gizmoType,
   onGizmoChange,
   selectedKeyframeIndex,
+  timelineFilter,
 }: {
   scrollProgress: number
   animationConfig: AnimationConfig
@@ -233,6 +300,7 @@ export function DynamicProductsScene({
   gizmoType: "translate" | "rotate"
   onGizmoChange?: (productId: string, type: "position" | "rotation", value: { x: number; y: number; z: number }) => void
   selectedKeyframeIndex?: { [productId: string]: number | null }
+  timelineFilter?: string
 }) {
   const damping = 0.1
 
@@ -267,10 +335,21 @@ export function DynamicProductsScene({
       }
     } else {
       // Comportement normal: interpolation
-      const interp = interpolateProductKeyframes(product.keyframes, scrollProgress)
+      // Filter keyframes by current timeline mode
+      const filteredKeyframes = product.keyframes.filter(
+        kf => kf.trigger === timelineFilter || !kf.trigger // Include legacy keyframes without trigger
+      )
+
+      // Si aucune keyframe ne correspond au filtre, ne rien faire
+      if (filteredKeyframes.length === 0) {
+        console.log(`[DynamicProductsScene] No keyframes for ${productId} in mode ${timelineFilter}`)
+        return
+      }
+
+      const interp = interpolateProductKeyframes(filteredKeyframes, scrollProgress)
       productConfigs[productId] = {
         position: lerpVec3(interp.prev.position, interp.next.position, interp.t),
-        rotation: lerpVec3(interp.prev.rotation, interp.next.rotation, interp.t),
+        rotation: interpolateRotationSlerp(interp.prev.rotation, interp.next.rotation, interp.t),
         scale: lerp(interp.prev.scale, interp.next.scale, interp.t),
         opacity: lerp(interp.prev.opacity, interp.next.opacity, interp.t),
       }

@@ -19,6 +19,16 @@ export interface CachedModel {
     type: string;
     createdAt: string;
     thumbnail?: string;  // Base64 thumbnail
+
+    // Base64 storage for export
+    base64Data?: string;  // data:model/gltf-binary;base64,... or data:model/obj;base64,...
+
+    // Associated textures (for OBJ files)
+    textures?: {
+        fileName: string;
+        type: string;  // image/png, image/jpeg
+        base64Data: string;  // data:image/png;base64,...
+    }[];
 }
 
 class ModelCache {
@@ -66,12 +76,17 @@ class ModelCache {
         const blob = new Blob([await file.arrayBuffer()], { type: file.type });
         const url = URL.createObjectURL(blob);
 
+        // Generate base64 representation for export
+        const base64Data = await this.fileToBase64(file);
+
         const model: CachedModel = {
             id,
             name: file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' ').replace(/-/g, ' '),
             fileName: file.name,
             blob,
             url,
+            base64Data,  // Store base64 data
+            textures: [],  // Empty textures array (filled later for OBJ)
             size: file.size,
             type: file.type || this.getMimeType(file.name),
             createdAt: new Date().toISOString(),
@@ -95,6 +110,64 @@ class ModelCache {
 
             request.onerror = () => {
                 console.error('[ModelCache] Failed to save model:', request.error);
+                reject(request.error);
+            };
+        });
+    }
+
+    /**
+     * Helper to convert File to base64
+     */
+    private async fileToBase64(file: File): Promise<string> {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    }
+
+    /**
+     * Add texture files to an existing model (for OBJ files)
+     */
+    async addTextures(modelId: string, textureFiles: File[]): Promise<void> {
+        if (!this.db) await this.init();
+
+        const model = await this.getModel(modelId);
+        if (!model) {
+            throw new Error('Model not found');
+        }
+
+        if (!model.textures) {
+            model.textures = [];
+        }
+
+        // Convert each texture to base64 and add to model
+        for (const file of textureFiles) {
+            const base64Data = await this.fileToBase64(file);
+
+            model.textures.push({
+                fileName: file.name,
+                type: file.type,
+                base64Data,
+            });
+        }
+
+        // Update model in IndexedDB (without url)
+        return new Promise((resolve, reject) => {
+            const transaction = this.db!.transaction([STORE_NAME], 'readwrite');
+            const store = transaction.objectStore(STORE_NAME);
+
+            const { url: _, ...modelToStore } = model;
+            const request = store.put(modelToStore);
+
+            request.onsuccess = () => {
+                console.log('[ModelCache] Textures added to model:', model.name, textureFiles.length);
+                resolve();
+            };
+
+            request.onerror = () => {
+                console.error('[ModelCache] Failed to add textures:', request.error);
                 reject(request.error);
             };
         });

@@ -17,8 +17,7 @@ import {
   Rocket,
   Code
 } from "lucide-react"
-import type { AnimationConfig, Model3DConfig, AnimationTriggerMode } from "./animation-editor"
-import { TRIGGER_MODE_LABELS } from "./animation-editor"
+import type { AnimationConfig, Model3DConfig } from "./animation-editor"
 import {
   Select,
   SelectContent,
@@ -67,7 +66,7 @@ export function SettingsPanel({ config, onConfigChange, simotionEnabled = false,
           keyframes: [
             {
               id: `${productId}-kf-1`,
-              scrollPosition: 0,
+              progress: 0,
               position: { x: 0, y: 0, z: 0 },
               rotation: { x: 0, y: 0, z: 0 },
               scale: 1,
@@ -191,7 +190,7 @@ export function SettingsPanel({ config, onConfigChange, simotionEnabled = false,
         htmlAnimations: config.htmlElements.map(el => ({
           selector: el.selector,
           keyframes: el.keyframes.map(kf => ({
-            scrollPosition: kf.scrollPosition,
+            progress: kf.progress,
             styles: {
               transform: `translate(${kf.positionX}%, ${kf.positionY}%) scale(${kf.scale}) rotate(${kf.rotation2D}deg)`,
               opacity: kf.opacity,
@@ -206,7 +205,7 @@ export function SettingsPanel({ config, onConfigChange, simotionEnabled = false,
           // Get first product's model URL if exists
           modelPath: Object.values(config.products)[0]?.modelUrl || null,
           keyframes: Object.values(config.products)[0]?.keyframes.map(kf => ({
-            scrollPosition: kf.scrollPosition,
+            progress: kf.progress,
             styles: {
               positionX: kf.position.x,
               positionY: kf.position.y,
@@ -355,76 +354,6 @@ export function SettingsPanel({ config, onConfigChange, simotionEnabled = false,
             </div>
           </Card>
 
-          <Card className="p-4">
-            <h3 className="font-semibold mb-4">Déclenchement des animations</h3>
-
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="animationTriggerMode">Mode de déclenchement</Label>
-                <p className="text-xs text-muted-foreground mb-2">
-                  Comment les animations doivent être déclenchées
-                </p>
-                <Select
-                  value={config.settings?.animationTriggerMode || "scroll"}
-                  onValueChange={(value) => onConfigChange({
-                    ...config,
-                    settings: { ...config.settings, animationTriggerMode: value as AnimationTriggerMode }
-                  })}
-                >
-                  <SelectTrigger id="animationTriggerMode">
-                    <SelectValue placeholder="Sélectionner un mode" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(TRIGGER_MODE_LABELS).map(([mode, label]) => (
-                      <SelectItem key={mode} value={mode}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {(config.settings?.animationTriggerMode === "time" || config.settings?.animationTriggerMode === "loop") && (
-                <>
-                  <div>
-                    <Label htmlFor="animationDuration">Durée (secondes)</Label>
-                    <p className="text-xs text-muted-foreground mb-2">
-                      Durée totale de l'animation temporelle
-                    </p>
-                    <Input
-                      id="animationDuration"
-                      type="number"
-                      min="1"
-                      max="60"
-                      step="0.5"
-                      value={config.settings?.animationDuration || 10}
-                      onChange={(e) => onConfigChange({
-                        ...config,
-                        settings: { ...config.settings, animationDuration: parseFloat(e.target.value) }
-                      })}
-                    />
-                  </div>
-
-                  {config.settings?.animationTriggerMode === "time" && (
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Label htmlFor="animationLoop">Boucle automatique</Label>
-                        <p className="text-xs text-muted-foreground">Rejouer l'animation en boucle</p>
-                      </div>
-                      <Switch
-                        id="animationLoop"
-                        checked={config.settings?.animationLoop ?? false}
-                        onCheckedChange={(checked) => onConfigChange({
-                          ...config,
-                          settings: { ...config.settings, animationLoop: checked }
-                        })}
-                      />
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          </Card>
 
           <Card className="p-4">
             <h3 className="font-semibold mb-4">Rendu 3D</h3>
@@ -458,6 +387,93 @@ export function SettingsPanel({ config, onConfigChange, simotionEnabled = false,
                     settings: { ...config.settings, useEnvironmentLighting: checked }
                   })}
                 />
+              </div>
+
+              {/* Skybox Image Import */}
+              <div className="space-y-2 border-t pt-3">
+                <Label htmlFor="skyboxImage">Skybox (Image PNG/JPG)</Label>
+                <p className="text-xs text-muted-foreground mb-2">Image d'arrière-plan 360° ou panoramique</p>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="skyboxImage"
+                    type="file"
+                    accept="image/png,image/jpeg,image/jpg"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0]
+                      if (!file) return
+
+                      // Create image to get dimensions and optimize if needed
+                      const img = new Image()
+                      img.onload = () => {
+                        const canvas = document.createElement('canvas')
+                        const ctx = canvas.getContext('2d')
+                        if (!ctx) return
+
+                        // Keep original size if <= 4096px, otherwise scale down proportionally
+                        const maxSize = 4096
+                        let width = img.width
+                        let height = img.height
+
+                        if (width > maxSize || height > maxSize) {
+                          if (width > height) {
+                            height = (height / width) * maxSize
+                            width = maxSize
+                          } else {
+                            width = (width / height) * maxSize
+                            height = maxSize
+                          }
+                        }
+
+                        canvas.width = width
+                        canvas.height = height
+
+                        // Use high-quality image rendering
+                        ctx.imageSmoothingEnabled = true
+                        ctx.imageSmoothingQuality = 'high'
+                        ctx.drawImage(img, 0, 0, width, height)
+
+                        // Export as PNG for maximum quality (no JPEG compression artifacts)
+                        const base64 = canvas.toDataURL('image/png', 1.0)
+
+                        onConfigChange({
+                          ...config,
+                          settings: { ...config.settings, skyboxImage: base64 }
+                        })
+
+                        console.log(`[Skybox] Loaded ${width}x${height}px (original: ${img.width}x${img.height}px)`)
+                      }
+
+                      const reader = new FileReader()
+                      reader.onload = (event) => {
+                        img.src = event.target?.result as string
+                      }
+                      reader.readAsDataURL(file)
+                    }}
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => document.getElementById('skyboxImage')?.click()}
+                  >
+                    {config.settings?.skyboxImage ? 'Changer' : 'Importer'} Skybox
+                  </Button>
+                  {config.settings?.skyboxImage && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onConfigChange({
+                        ...config,
+                        settings: { ...config.settings, skyboxImage: undefined }
+                      })}
+                    >
+                      Supprimer
+                    </Button>
+                  )}
+                </div>
+                {config.settings?.skyboxImage && (
+                  <p className="text-xs text-green-600">✓ Skybox chargée</p>
+                )}
               </div>
             </div>
           </Card>
