@@ -83,6 +83,25 @@ function interpolateRotationSlerp(
   rotB: { x: number; y: number; z: number }, // degrees
   t: number
 ): { x: number; y: number; z: number } {
+  // Detect continuous rotation (when angle difference > 180°)
+  // For continuous rotation (like spinning planets), use linear interpolation
+  const deltaX = Math.abs(rotB.x - rotA.x)
+  const deltaY = Math.abs(rotB.y - rotA.y)
+  const deltaZ = Math.abs(rotB.z - rotA.z)
+
+  const isContinuousRotation = deltaX > 180 || deltaY > 180 || deltaZ > 180
+
+  if (isContinuousRotation) {
+    // Linear interpolation for continuous rotation
+    // This allows rotations beyond 360° (e.g., 0° → 720° for two full rotations)
+    return {
+      x: rotA.x + (rotB.x - rotA.x) * t,
+      y: rotA.y + (rotB.y - rotA.y) * t,
+      z: rotA.z + (rotB.z - rotA.z) * t,
+    }
+  }
+
+  // For normal rotations (< 180° difference), use SLERP
   // Convert Euler degrees to Quaternions
   const eulerA = new THREE.Euler(
     THREE.MathUtils.degToRad(rotA.x),
@@ -210,6 +229,23 @@ function ProductModel({ url, config, visible, damping, groupRef, activeGizmoType
               mat.depthWrite = true
             }
 
+            // PBR Material Optimization for better lighting
+            if (mat instanceof THREE.MeshStandardMaterial || mat instanceof THREE.MeshPhysicalMaterial) {
+              // Adjust roughness for very metallic materials (they tend to be too dark)
+              if (mat.metalness > 0.7 && mat.roughness < 0.3) {
+                // Very metallic + very smooth = very dark with only specular highlights
+                // Increase roughness slightly to allow more diffuse reflection
+                mat.roughness = Math.max(mat.roughness, 0.3)
+              }
+
+              // Increase environment map intensity for better ambient lighting
+              mat.envMapIntensity = mat.envMapIntensity ? mat.envMapIntensity * 2 : 2
+            }
+
+            // Enable shadows
+            child.castShadow = true
+            child.receiveShadow = true
+
             mat.needsUpdate = true
           })
         }
@@ -255,9 +291,32 @@ function ProductModel({ url, config, visible, damping, groupRef, activeGizmoType
       const targetRotationY = THREE.MathUtils.degToRad(config.rotation.y)
       const targetRotationZ = THREE.MathUtils.degToRad(config.rotation.z)
 
-      groupRef.current.rotation.x = THREE.MathUtils.lerp(groupRef.current.rotation.x, targetRotationX, damping)
-      groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, targetRotationY, damping)
-      groupRef.current.rotation.z = THREE.MathUtils.lerp(groupRef.current.rotation.z, targetRotationZ, damping)
+      // For continuous rotation (large angles), we need special handling
+      // Detect if this is a continuous rotation by checking if target is far from current
+      const currentX = groupRef.current.rotation.x
+      const currentY = groupRef.current.rotation.y
+      const currentZ = groupRef.current.rotation.z
+
+      // Helper function to lerp angles correctly
+      const lerpAngle = (current: number, target: number, alpha: number): number => {
+        // Calculate the shortest delta between angles
+        let delta = target - current
+
+        // If delta is very large (> π), it's likely a continuous rotation
+        // Don't wrap it - allow angles beyond 2π
+        if (Math.abs(delta) <= Math.PI) {
+          // Normal rotation - use shortest path with wrapping
+          if (delta > Math.PI) delta -= 2 * Math.PI
+          if (delta < -Math.PI) delta += 2 * Math.PI
+        }
+        // For continuous rotation (|delta| > π), use direct interpolation
+
+        return current + delta * alpha
+      }
+
+      groupRef.current.rotation.x = lerpAngle(currentX, targetRotationX, damping)
+      groupRef.current.rotation.y = lerpAngle(currentY, targetRotationY, damping)
+      groupRef.current.rotation.z = lerpAngle(currentZ, targetRotationZ, damping)
     }
 
     groupRef.current.scale.setScalar(THREE.MathUtils.lerp(groupRef.current.scale.x, config.scale, damping))

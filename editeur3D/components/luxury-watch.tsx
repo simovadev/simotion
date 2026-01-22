@@ -15,15 +15,30 @@ function AppleWatchModel() {
     scene.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         if (child.material) {
-          if (Array.isArray(child.material)) {
-            child.material.forEach((mat) => {
-              mat.side = THREE.FrontSide
-              mat.needsUpdate = true
-            })
-          } else {
-            child.material.side = THREE.FrontSide
-            child.material.needsUpdate = true
-          }
+          const materials = Array.isArray(child.material) ? child.material : [child.material]
+
+          materials.forEach((mat) => {
+            mat.side = THREE.FrontSide
+
+            // PBR Material Optimization for better lighting
+            // Watches often have very metallic, smooth materials (chrome, polished gold)
+            // These need special handling to not appear too dark
+            if (mat instanceof THREE.MeshStandardMaterial || mat instanceof THREE.MeshPhysicalMaterial) {
+              if (mat.metalness > 0.7 && mat.roughness < 0.3) {
+                // Increase roughness slightly for watches
+                mat.roughness = Math.max(mat.roughness, 0.35)
+              }
+
+              // Boost environment reflection for watch metals
+              mat.envMapIntensity = mat.envMapIntensity ? mat.envMapIntensity * 2.5 : 2.5
+            }
+
+            mat.needsUpdate = true
+          })
+
+          // Enable shadows
+          child.castShadow = true
+          child.receiveShadow = true
         }
       }
     })

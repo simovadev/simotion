@@ -101,6 +101,24 @@ function ProductModel({
         child.material = child.material.clone()
         child.material.transparent = true
         child.material.side = doubleSided ? THREE.DoubleSide : THREE.FrontSide
+
+        // PBR Material Optimization for better lighting
+        if (child.material instanceof THREE.MeshStandardMaterial || child.material instanceof THREE.MeshPhysicalMaterial) {
+          // Adjust roughness for very metallic materials (they tend to be too dark)
+          if (child.material.metalness > 0.7 && child.material.roughness < 0.3) {
+            // Very metallic + very smooth = very dark with only specular highlights
+            // Increase roughness slightly to allow more diffuse reflection
+            child.material.roughness = Math.max(child.material.roughness, 0.3)
+          }
+
+          // Increase environment map intensity for better ambient lighting
+          child.material.envMapIntensity = child.material.envMapIntensity ? child.material.envMapIntensity * 2 : 2
+        }
+
+        // Enable shadows
+        child.castShadow = true
+        child.receiveShadow = true
+
         child.material.needsUpdate = true
       }
     })

@@ -20,6 +20,7 @@ import {
   RotateCcw,
   Play,
   Pause,
+  Trash,
   Trash2,
   CopyPlus,
   Upload,
@@ -31,6 +32,7 @@ import {
   Lightbulb,
   Eye,
   EyeOff,
+  Sparkles,
 } from "lucide-react"
 import { SettingsPanel } from "./settings-panel"
 import { modelCache } from "@/lib/model-cache"
@@ -130,6 +132,8 @@ export interface LightKeyframe {
   decay?: number // How fast light dims with distance (0-2, default 2)
   angle?: number // Spotlight cone angle in degrees (default 60)
   penumbra?: number // Spotlight edge softness (0-1, default 0)
+  castShadow?: boolean // Whether this light casts shadows (directional/spot lights)
+  target?: { x: number; y: number; z: number } // Target position for directional lights
 }
 
 export interface LightConfig {
@@ -194,6 +198,31 @@ export interface ScannedElement {
   boundingRect: DOMRect
 }
 
+// ============================================
+// GRAPHICS EFFECTS (Post-Processing + Particles)
+// ============================================
+
+export interface PostProcessingConfig {
+  bloom?: { enabled: boolean; intensity?: number; luminanceThreshold?: number }
+  vignette?: { enabled: boolean; darkness?: number; offset?: number }
+  chromaticAberration?: { enabled: boolean; offset?: number }
+  depthOfField?: { enabled: boolean; focusDistance?: number; bokehScale?: number }
+  noise?: { enabled: boolean; opacity?: number }
+  ssao?: { enabled: boolean; radius?: number; intensity?: number; samples?: number }
+  godRays?: { enabled: boolean; sunPosition?: { x: number; y: number; z: number }; density?: number; weight?: number; decay?: number; samples?: number }
+}
+
+export interface ParticleConfig {
+  sparkles?: { enabled: boolean; count?: number; size?: number; speed?: number; color?: string }
+  stars?: { enabled: boolean; count?: number; radius?: number }
+  rain?: { enabled: boolean; count?: number; speed?: number }
+  snow?: { enabled: boolean; count?: number; speed?: number }
+  fireflies?: { enabled: boolean; count?: number; color?: string }
+  confetti?: { enabled: boolean; count?: number; speed?: number }
+  smoke?: { enabled: boolean; count?: number; color?: string }
+  bubbles?: { enabled: boolean; count?: number; speed?: number }
+}
+
 export interface AnimationConfig {
   settings: ProjectSettings
   camera: {
@@ -205,6 +234,8 @@ export interface AnimationConfig {
   }
   lights: LightConfig[]
   htmlElements: HTMLElementConfig[] // Simotion - animated HTML elements
+  postProcessing?: PostProcessingConfig // Graphics effects - Post-processing
+  particles?: ParticleConfig // Graphics effects - Particles
   globalDamping: number
   useWorldRotation: boolean
 }
@@ -226,8 +257,44 @@ export const defaultConfig: AnimationConfig = {
     damping: 0.035,
   },
   products: {}, // Empty - will be populated by scanning
-  lights: [], // Aucune lumière par défaut (Environment lighting activé)
+
+  // Three-point lighting setup by default for professional illumination
+  lights: [
+    // Ambient light - soft global illumination
+    {
+      id: 'default-ambient',
+      type: 'ambient' as const,
+      color: '#ffffff',
+      intensity: 3,
+      visible: true,
+    },
+    // Key light - main directional light
+    {
+      id: 'default-key',
+      type: 'directional' as const,
+      color: '#ffffff',
+      intensity: 5,
+      position: { x: 5, y: 10, z: 7.5 },
+      target: { x: 0, y: 0, z: 0 },
+      castShadow: true,
+      visible: true,
+    },
+    // Fill light - softer light to reduce harsh shadows
+    {
+      id: 'default-fill',
+      type: 'directional' as const,
+      color: '#b3d9ff',
+      intensity: 2.5,
+      position: { x: -5, y: 5, z: 5 },
+      target: { x: 0, y: 0, z: 0 },
+      castShadow: false,
+      visible: true,
+    },
+  ],
+
   htmlElements: [], // Simotion - no HTML elements by default
+  postProcessing: {}, // No post-processing effects by default
+  particles: {}, // No particle effects by default
   globalDamping: 0.04,
   useWorldRotation: true,
 }
@@ -711,7 +778,7 @@ export function AnimationEditor({
 }: AnimationEditorProps) {
   const [isOpen, setIsOpen] = useState(true)
   const isPlaying = propIsPlaying ?? false
-  const [mainTab, setMainTab] = useState<"3d" | "html" | "lights" | "settings">("3d")
+  const [mainTab, setMainTab] = useState<"3d" | "html" | "lights" | "graphics" | "settings">("3d")
   const [panelWidth, setPanelWidth] = useState(480) // Wider default (was 320px)
   const [isResizing, setIsResizing] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -2065,6 +2132,15 @@ ${injectedHtml}
               <Lightbulb className="w-3 h-3" />
             </Button>
             <Button
+              variant={mainTab === "graphics" ? "default" : "ghost"}
+              size="sm"
+              className="h-7 text-xs px-2"
+              onClick={() => setMainTab("graphics")}
+              title="Effets Graphiques"
+            >
+              <Sparkles className="w-3 h-3" />
+            </Button>
+            <Button
               variant={mainTab === "settings" ? "default" : "ghost"}
               size="sm"
               className="h-7 text-xs px-2"
@@ -2079,7 +2155,8 @@ ${injectedHtml}
         </Button>
       </div>
 
-      {/* Timeline scrubber - adaptatif selon le mode */}
+      {/* Timeline scrubber - Hidden for settings/lights/graphics tabs */}
+      {(mainTab === "3d" || mainTab === "html") && (
       <div className="p-4 border-b border-border space-y-3">
         {/* Header avec contrôles play/pause et valeur actuelle */}
         <div className="flex items-center justify-between">
@@ -2275,6 +2352,7 @@ ${injectedHtml}
           </div>
         )}
       </div>
+      )}
 
       <div className="flex-1 overflow-auto">
         {mainTab === "settings" ? (
@@ -2303,15 +2381,17 @@ ${injectedHtml}
                     const random = Math.random().toString(36).substring(2, 9)
                     const newLight: LightConfig = {
                       id: `light-${timestamp}-${random}`,
-                      type: "point",
+                      type: "directional",
                       name: "Nouvelle lumière",
                       keyframes: [
                         {
                           id: `lkf-${timestamp}-${random}`,
                           progress: 0,
                           position: { x: 0, y: 10, z: 0 },
-                          intensity: 1,
+                          intensity: 5,
                           color: "#ffffff",
+                          target: { x: 0, y: 0, z: 0 },
+                          castShadow: true,
                         },
                       ],
                       visible: true,
@@ -2452,8 +2532,45 @@ ${injectedHtml}
                       <select
                         value={light.type}
                         onChange={(e) => {
+                          const newType = e.target.value as 'ambient' | 'directional' | 'point' | 'spot'
                           const newLights = [...config.lights]
-                          newLights[index] = { ...light, type: e.target.value as any }
+                          const newKeyframes = [...(light.keyframes || [])]
+
+                          // Set appropriate default intensity based on type
+                          let defaultIntensity = 1
+                          let shouldCastShadow = false
+
+                          switch (newType) {
+                            case 'ambient':
+                              defaultIntensity = 3
+                              break
+                            case 'directional':
+                              defaultIntensity = 5
+                              shouldCastShadow = true
+                              break
+                            case 'point':
+                              defaultIntensity = 10
+                              break
+                            case 'spot':
+                              defaultIntensity = 10
+                              shouldCastShadow = true
+                              break
+                          }
+
+                          // Update intensity in keyframe if exists
+                          if (newKeyframes.length > 0) {
+                            newKeyframes[0] = {
+                              ...newKeyframes[0],
+                              intensity: defaultIntensity,
+                              castShadow: shouldCastShadow,
+                            }
+                          }
+
+                          newLights[index] = {
+                            ...light,
+                            type: newType,
+                            keyframes: newKeyframes,
+                          }
                           onConfigChange({ ...config, lights: newLights })
                         }}
                         className="w-full h-7 text-xs border rounded px-2"
@@ -2467,11 +2584,12 @@ ${injectedHtml}
                     <div>
                       <Label className="text-xs text-muted-foreground">
                         Intensité
-                        <span className="ml-2 text-[10px] text-blue-500">(Astuce: 1-10 ambient, 10-100 autres)</span>
                       </Label>
                       <Input
                         type="number"
-                        step={1}
+                        min="0"
+                        max="20"
+                        step="0.5"
                         value={currentKeyframe?.intensity ?? 1}
                         onChange={(e) => {
                           const newLights = [...config.lights]
@@ -2485,7 +2603,7 @@ ${injectedHtml}
                         className="h-7 text-xs"
                       />
                       <p className="text-[9px] text-muted-foreground mt-1">
-                        Valeurs typiques: Ambient 10-20, Directional 50-200, Point/Spot 100-500
+                        Recommandé: Ambient 3, Directional 5-10, Point/Spot 10-15
                       </p>
                     </div>
                   </div>
@@ -2677,7 +2795,760 @@ ${injectedHtml}
               </div>
             )}
           </div>
-        ) : mainTab === "3d" && (
+        ) : mainTab === "graphics" ? (
+          // Graphics Panel - Post-Processing + Particles
+          <div className="p-4 space-y-6">
+            <div>
+              <Label className="text-base font-bold">Effets Graphiques</Label>
+              <p className="text-xs text-muted-foreground mt-1">Post-processing caméra et systèmes de particules</p>
+            </div>
+
+            {/* POST-PROCESSING SECTION */}
+            <div className="space-y-4 border-b border-border pb-6">
+              <Label className="text-sm font-semibold">💫 Post-Processing Caméra</Label>
+
+              <div className="space-y-3">
+                {/* Bloom */}
+                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="bloom"
+                      checked={config.postProcessing?.bloom?.enabled || false}
+                      onChange={(e) => {
+                        onConfigChange({
+                          ...config,
+                          postProcessing: {
+                            ...config.postProcessing,
+                            bloom: { ...config.postProcessing?.bloom, enabled: e.target.checked, intensity: config.postProcessing?.bloom?.intensity || 1 }
+                          }
+                        })
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <Label htmlFor="bloom" className="text-sm cursor-pointer font-medium">Bloom (Lueur lumineuse)</Label>
+                  </div>
+                  {config.postProcessing?.bloom?.enabled && (
+                    <div className="ml-6 grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Intensité</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={5}
+                          step={0.1}
+                          value={config.postProcessing.bloom.intensity || 1}
+                          onChange={(e) => {
+                            onConfigChange({
+                              ...config,
+                              postProcessing: {
+                                ...config.postProcessing,
+                                bloom: { ...config.postProcessing.bloom, intensity: Number(e.target.value) }
+                              }
+                            })
+                          }}
+                          className="h-7 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Seuil</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={2}
+                          step={0.1}
+                          value={config.postProcessing.bloom.luminanceThreshold || 0.9}
+                          onChange={(e) => {
+                            onConfigChange({
+                              ...config,
+                              postProcessing: {
+                                ...config.postProcessing,
+                                bloom: { ...config.postProcessing.bloom, luminanceThreshold: Number(e.target.value) }
+                              }
+                            })
+                          }}
+                          className="h-7 text-xs"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* God Rays / Lens Flare */}
+                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="godRays"
+                      checked={config.postProcessing?.godRays?.enabled || false}
+                      onChange={(e) => {
+                        onConfigChange({
+                          ...config,
+                          postProcessing: {
+                            ...config.postProcessing,
+                            godRays: { ...config.postProcessing?.godRays, enabled: e.target.checked, density: config.postProcessing?.godRays?.density || 0.96 }
+                          }
+                        })
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <Label htmlFor="godRays" className="text-sm cursor-pointer font-medium">☀️ God Rays / Lens Flare</Label>
+                  </div>
+                  {config.postProcessing?.godRays?.enabled && (
+                    <div className="ml-6 grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Densité</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={1}
+                          step={0.01}
+                          value={config.postProcessing.godRays.density || 0.96}
+                          onChange={(e) => {
+                            onConfigChange({
+                              ...config,
+                              postProcessing: {
+                                ...config.postProcessing,
+                                godRays: { ...config.postProcessing.godRays, density: Number(e.target.value) }
+                              }
+                            })
+                          }}
+                          className="h-7 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Poids</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={1}
+                          step={0.01}
+                          value={config.postProcessing.godRays.weight || 0.4}
+                          onChange={(e) => {
+                            onConfigChange({
+                              ...config,
+                              postProcessing: {
+                                ...config.postProcessing,
+                                godRays: { ...config.postProcessing.godRays, weight: Number(e.target.value) }
+                              }
+                            })
+                          }}
+                          className="h-7 text-xs"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Vignette */}
+                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="vignette"
+                      checked={config.postProcessing?.vignette?.enabled || false}
+                      onChange={(e) => {
+                        onConfigChange({
+                          ...config,
+                          postProcessing: {
+                            ...config.postProcessing,
+                            vignette: { ...config.postProcessing?.vignette, enabled: e.target.checked, darkness: config.postProcessing?.vignette?.darkness || 0.5 }
+                          }
+                        })
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <Label htmlFor="vignette" className="text-sm cursor-pointer font-medium">Vignette (Bords sombres)</Label>
+                  </div>
+                  {config.postProcessing?.vignette?.enabled && (
+                    <div className="ml-6">
+                      <Label className="text-xs text-muted-foreground">Obscurité</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        value={config.postProcessing.vignette.darkness || 0.5}
+                        onChange={(e) => {
+                          onConfigChange({
+                            ...config,
+                            postProcessing: {
+                              ...config.postProcessing,
+                              vignette: { ...config.postProcessing.vignette, darkness: Number(e.target.value) }
+                            }
+                          })
+                        }}
+                        className="h-7 text-xs"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Chromatic Aberration */}
+                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="chromatic"
+                      checked={config.postProcessing?.chromaticAberration?.enabled || false}
+                      onChange={(e) => {
+                        onConfigChange({
+                          ...config,
+                          postProcessing: {
+                            ...config.postProcessing,
+                            chromaticAberration: { ...config.postProcessing?.chromaticAberration, enabled: e.target.checked, offset: config.postProcessing?.chromaticAberration?.offset || 0.002 }
+                          }
+                        })
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <Label htmlFor="chromatic" className="text-sm cursor-pointer font-medium">🌈 Aberration Chromatique</Label>
+                  </div>
+                  {config.postProcessing?.chromaticAberration?.enabled && (
+                    <div className="ml-6">
+                      <Label className="text-xs text-muted-foreground">Décalage</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={0.02}
+                        step={0.001}
+                        value={config.postProcessing.chromaticAberration.offset || 0.002}
+                        onChange={(e) => {
+                          onConfigChange({
+                            ...config,
+                            postProcessing: {
+                              ...config.postProcessing,
+                              chromaticAberration: { ...config.postProcessing.chromaticAberration, offset: Number(e.target.value) }
+                            }
+                          })
+                        }}
+                        className="h-7 text-xs"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Depth of Field */}
+                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="dof"
+                      checked={config.postProcessing?.depthOfField?.enabled || false}
+                      onChange={(e) => {
+                        onConfigChange({
+                          ...config,
+                          postProcessing: {
+                            ...config.postProcessing,
+                            depthOfField: { ...config.postProcessing?.depthOfField, enabled: e.target.checked, focusDistance: config.postProcessing?.depthOfField?.focusDistance || 10 }
+                          }
+                        })
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <Label htmlFor="dof" className="text-sm cursor-pointer font-medium">📷 Profondeur de Champ</Label>
+                  </div>
+                  {config.postProcessing?.depthOfField?.enabled && (
+                    <div className="ml-6 grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Distance Focus</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={50}
+                          step={0.5}
+                          value={config.postProcessing.depthOfField.focusDistance || 10}
+                          onChange={(e) => {
+                            onConfigChange({
+                              ...config,
+                              postProcessing: {
+                                ...config.postProcessing,
+                                depthOfField: { ...config.postProcessing.depthOfField, focusDistance: Number(e.target.value) }
+                              }
+                            })
+                          }}
+                          className="h-7 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Bokeh</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={10}
+                          step={0.5}
+                          value={config.postProcessing.depthOfField.bokehScale || 2}
+                          onChange={(e) => {
+                            onConfigChange({
+                              ...config,
+                              postProcessing: {
+                                ...config.postProcessing,
+                                depthOfField: { ...config.postProcessing.depthOfField, bokehScale: Number(e.target.value) }
+                              }
+                            })
+                          }}
+                          className="h-7 text-xs"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Noise */}
+                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="noise"
+                      checked={config.postProcessing?.noise?.enabled || false}
+                      onChange={(e) => {
+                        onConfigChange({
+                          ...config,
+                          postProcessing: {
+                            ...config.postProcessing,
+                            noise: { ...config.postProcessing?.noise, enabled: e.target.checked, opacity: config.postProcessing?.noise?.opacity || 0.1 }
+                          }
+                        })
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <Label htmlFor="noise" className="text-sm cursor-pointer font-medium">📺 Grain/Bruit</Label>
+                  </div>
+                  {config.postProcessing?.noise?.enabled && (
+                    <div className="ml-6">
+                      <Label className="text-xs text-muted-foreground">Opacité</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        value={config.postProcessing.noise.opacity || 0.1}
+                        onChange={(e) => {
+                          onConfigChange({
+                            ...config,
+                            postProcessing: {
+                              ...config.postProcessing,
+                              noise: { ...config.postProcessing.noise, opacity: Number(e.target.value) }
+                            }
+                          })
+                        }}
+                        className="h-7 text-xs"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* PARTICLES SECTION */}
+            <div className="space-y-4">
+              <Label className="text-sm font-semibold">✨ Systèmes de Particules</Label>
+
+              <div className="space-y-3">
+                {/* Sparkles */}
+                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="sparkles"
+                      checked={config.particles?.sparkles?.enabled || false}
+                      onChange={(e) => {
+                        onConfigChange({
+                          ...config,
+                          particles: {
+                            ...config.particles,
+                            sparkles: { ...config.particles?.sparkles, enabled: e.target.checked, count: config.particles?.sparkles?.count || 100 }
+                          }
+                        })
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <Label htmlFor="sparkles" className="text-sm cursor-pointer font-medium">Étincelles</Label>
+                  </div>
+                  {config.particles?.sparkles?.enabled && (
+                    <div className="ml-6 grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Quantité</Label>
+                        <Input
+                          type="number"
+                          min={10}
+                          max={500}
+                          value={config.particles.sparkles.count || 100}
+                          onChange={(e) => {
+                            onConfigChange({
+                              ...config,
+                              particles: {
+                                ...config.particles,
+                                sparkles: { ...config.particles.sparkles, count: Number(e.target.value) }
+                              }
+                            })
+                          }}
+                          className="h-7 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Couleur</Label>
+                        <Input
+                          type="color"
+                          value={config.particles.sparkles.color || "#ffffff"}
+                          onChange={(e) => {
+                            onConfigChange({
+                              ...config,
+                              particles: {
+                                ...config.particles,
+                                sparkles: { ...config.particles.sparkles, color: e.target.value }
+                              }
+                            })
+                          }}
+                          className="h-7"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Stars */}
+                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="stars"
+                      checked={config.particles?.stars?.enabled || false}
+                      onChange={(e) => {
+                        onConfigChange({
+                          ...config,
+                          particles: {
+                            ...config.particles,
+                            stars: { ...config.particles?.stars, enabled: e.target.checked, count: config.particles?.stars?.count || 1000 }
+                          }
+                        })
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <Label htmlFor="stars" className="text-sm cursor-pointer font-medium">⭐ Étoiles</Label>
+                  </div>
+                  {config.particles?.stars?.enabled && (
+                    <div className="ml-6">
+                      <Label className="text-xs text-muted-foreground">Quantité</Label>
+                      <Input
+                        type="number"
+                        min={100}
+                        max={5000}
+                        value={config.particles.stars.count || 1000}
+                        onChange={(e) => {
+                          onConfigChange({
+                            ...config,
+                            particles: {
+                              ...config.particles,
+                              stars: { ...config.particles.stars, count: Number(e.target.value) }
+                            }
+                          })
+                        }}
+                        className="h-7 text-xs"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Rain */}
+                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="rain"
+                      checked={config.particles?.rain?.enabled || false}
+                      onChange={(e) => {
+                        onConfigChange({
+                          ...config,
+                          particles: {
+                            ...config.particles,
+                            rain: { ...config.particles?.rain, enabled: e.target.checked, count: config.particles?.rain?.count || 1000 }
+                          }
+                        })
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <Label htmlFor="rain" className="text-sm cursor-pointer font-medium">🌧️ Pluie</Label>
+                  </div>
+                  {config.particles?.rain?.enabled && (
+                    <div className="ml-6">
+                      <Label className="text-xs text-muted-foreground">Quantité</Label>
+                      <Input
+                        type="number"
+                        min={100}
+                        max={5000}
+                        value={config.particles.rain.count || 1000}
+                        onChange={(e) => {
+                          onConfigChange({
+                            ...config,
+                            particles: {
+                              ...config.particles,
+                              rain: { ...config.particles.rain, count: Number(e.target.value) }
+                            }
+                          })
+                        }}
+                        className="h-7 text-xs"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Snow */}
+                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="snow"
+                      checked={config.particles?.snow?.enabled || false}
+                      onChange={(e) => {
+                        onConfigChange({
+                          ...config,
+                          particles: {
+                            ...config.particles,
+                            snow: { ...config.particles?.snow, enabled: e.target.checked, count: config.particles?.snow?.count || 500 }
+                          }
+                        })
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <Label htmlFor="snow" className="text-sm cursor-pointer font-medium">❄️ Neige</Label>
+                  </div>
+                  {config.particles?.snow?.enabled && (
+                    <div className="ml-6">
+                      <Label className="text-xs text-muted-foreground">Quantité</Label>
+                      <Input
+                        type="number"
+                        min={50}
+                        max={2000}
+                        value={config.particles.snow.count || 500}
+                        onChange={(e) => {
+                          onConfigChange({
+                            ...config,
+                            particles: {
+                              ...config.particles,
+                              snow: { ...config.particles.snow, count: Number(e.target.value) }
+                            }
+                          })
+                        }}
+                        className="h-7 text-xs"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Fireflies */}
+                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="fireflies"
+                      checked={config.particles?.fireflies?.enabled || false}
+                      onChange={(e) => {
+                        onConfigChange({
+                          ...config,
+                          particles: {
+                            ...config.particles,
+                            fireflies: { ...config.particles?.fireflies, enabled: e.target.checked, count: config.particles?.fireflies?.count || 50 }
+                          }
+                        })
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <Label htmlFor="fireflies" className="text-sm cursor-pointer font-medium">🔆 Lucioles</Label>
+                  </div>
+                  {config.particles?.fireflies?.enabled && (
+                    <div className="ml-6 grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Quantité</Label>
+                        <Input
+                          type="number"
+                          min={10}
+                          max={200}
+                          value={config.particles.fireflies.count || 50}
+                          onChange={(e) => {
+                            onConfigChange({
+                              ...config,
+                              particles: {
+                                ...config.particles,
+                                fireflies: { ...config.particles.fireflies, count: Number(e.target.value) }
+                              }
+                            })
+                          }}
+                          className="h-7 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Couleur</Label>
+                        <Input
+                          type="color"
+                          value={config.particles.fireflies.color || "#ffff00"}
+                          onChange={(e) => {
+                            onConfigChange({
+                              ...config,
+                              particles: {
+                                ...config.particles,
+                                fireflies: { ...config.particles.fireflies, color: e.target.value }
+                              }
+                            })
+                          }}
+                          className="h-7"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Confetti */}
+                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="confetti"
+                      checked={config.particles?.confetti?.enabled || false}
+                      onChange={(e) => {
+                        onConfigChange({
+                          ...config,
+                          particles: {
+                            ...config.particles,
+                            confetti: { ...config.particles?.confetti, enabled: e.target.checked, count: config.particles?.confetti?.count || 200 }
+                          }
+                        })
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <Label htmlFor="confetti" className="text-sm cursor-pointer font-medium">🎊 Confettis</Label>
+                  </div>
+                  {config.particles?.confetti?.enabled && (
+                    <div className="ml-6">
+                      <Label className="text-xs text-muted-foreground">Quantité</Label>
+                      <Input
+                        type="number"
+                        min={50}
+                        max={1000}
+                        value={config.particles.confetti.count || 200}
+                        onChange={(e) => {
+                          onConfigChange({
+                            ...config,
+                            particles: {
+                              ...config.particles,
+                              confetti: { ...config.particles.confetti, count: Number(e.target.value) }
+                            }
+                          })
+                        }}
+                        className="h-7 text-xs"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Smoke */}
+                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="smoke"
+                      checked={config.particles?.smoke?.enabled || false}
+                      onChange={(e) => {
+                        onConfigChange({
+                          ...config,
+                          particles: {
+                            ...config.particles,
+                            smoke: { ...config.particles?.smoke, enabled: e.target.checked, count: config.particles?.smoke?.count || 50 }
+                          }
+                        })
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <Label htmlFor="smoke" className="text-sm cursor-pointer font-medium">💨 Fumée</Label>
+                  </div>
+                  {config.particles?.smoke?.enabled && (
+                    <div className="ml-6 grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Quantité</Label>
+                        <Input
+                          type="number"
+                          min={10}
+                          max={200}
+                          value={config.particles.smoke.count || 50}
+                          onChange={(e) => {
+                            onConfigChange({
+                              ...config,
+                              particles: {
+                                ...config.particles,
+                                smoke: { ...config.particles.smoke, count: Number(e.target.value) }
+                              }
+                            })
+                          }}
+                          className="h-7 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Couleur</Label>
+                        <Input
+                          type="color"
+                          value={config.particles.smoke.color || "#888888"}
+                          onChange={(e) => {
+                            onConfigChange({
+                              ...config,
+                              particles: {
+                                ...config.particles,
+                                smoke: { ...config.particles.smoke, color: e.target.value }
+                              }
+                            })
+                          }}
+                          className="h-7"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Bubbles */}
+                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="bubbles"
+                      checked={config.particles?.bubbles?.enabled || false}
+                      onChange={(e) => {
+                        onConfigChange({
+                          ...config,
+                          particles: {
+                            ...config.particles,
+                            bubbles: { ...config.particles?.bubbles, enabled: e.target.checked, count: config.particles?.bubbles?.count || 100 }
+                          }
+                        })
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <Label htmlFor="bubbles" className="text-sm cursor-pointer font-medium">🫧 Bulles</Label>
+                  </div>
+                  {config.particles?.bubbles?.enabled && (
+                    <div className="ml-6">
+                      <Label className="text-xs text-muted-foreground">Quantité</Label>
+                      <Input
+                        type="number"
+                        min={20}
+                        max={500}
+                        value={config.particles.bubbles.count || 100}
+                        onChange={(e) => {
+                          onConfigChange({
+                            ...config,
+                            particles: {
+                              ...config.particles,
+                              bubbles: { ...config.particles.bubbles, count: Number(e.target.value) }
+                            }
+                          })
+                        }}
+                        className="h-7 text-xs"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : mainTab === "3d" ? (
           // 3D Scene Editor
           <div suppressHydrationWarning>
           <Tabs defaultValue="camera" className="w-full">
@@ -2858,7 +3729,7 @@ ${injectedHtml}
             ))}
           </Tabs>
           </div>
-        )}
+        ) : null}
       </div>
 
       {/* Footer Actions */}

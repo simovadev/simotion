@@ -2,8 +2,18 @@
 
 import { useRef, useState, useEffect, useCallback, useMemo } from "react"
 import { Canvas, useFrame, useThree, useLoader } from "@react-three/fiber"
-import { Environment, ContactShadows, TransformControls, Html } from "@react-three/drei"
-import { EffectComposer, DepthOfField } from "@react-three/postprocessing"
+import { Environment, ContactShadows, TransformControls, Html, Sparkles, Stars } from "@react-three/drei"
+import {
+  EffectComposer,
+  DepthOfField,
+  Bloom,
+  Vignette,
+  ChromaticAberration,
+  Noise,
+  ToneMapping,
+  GodRays,
+  SSAO
+} from "@react-three/postprocessing"
 import * as THREE from "three"
 import { DynamicProductsScene } from "./dynamic-products-scene"
 import {
@@ -139,6 +149,7 @@ function interpolateLightKeyframes(
   decay: number
   angle: number
   penumbra: number
+  castShadow: boolean
 } {
   if (keyframes.length === 0) {
     return {
@@ -150,6 +161,7 @@ function interpolateLightKeyframes(
       decay: 2,
       angle: 60,
       penumbra: 0,
+      castShadow: false,
     }
   }
   if (keyframes.length === 1) {
@@ -164,6 +176,7 @@ function interpolateLightKeyframes(
       decay: keyframes[0].decay ?? 2,
       angle: keyframes[0].angle ?? 60,
       penumbra: keyframes[0].penumbra ?? 0,
+      castShadow: keyframes[0].castShadow ?? false,
     }
   }
 
@@ -190,6 +203,7 @@ function interpolateLightKeyframes(
       decay: prev.decay ?? 2,
       angle: prev.angle ?? 60,
       penumbra: prev.penumbra ?? 0,
+      castShadow: prev.castShadow ?? false,
     }
   }
 
@@ -218,6 +232,7 @@ function interpolateLightKeyframes(
     decay: (prev.decay ?? 2) + ((next.decay ?? 2) - (prev.decay ?? 2)) * smoothT,
     angle: (prev.angle ?? 60) + ((next.angle ?? 60) - (prev.angle ?? 60)) * smoothT,
     penumbra: (prev.penumbra ?? 0) + ((next.penumbra ?? 0) - (prev.penumbra ?? 0)) * smoothT,
+    castShadow: next.castShadow ?? prev.castShadow ?? false,
   }
 }
 
@@ -852,35 +867,551 @@ function SkyboxImage({ imageUrl }: { imageUrl: string }) {
   return <primitive attach="background" object={texture} />
 }
 
-// Depth of Field Effect Manager
-function DepthOfFieldManager({
+// PART 5: Post-Processing Manager - All visual effects
+function PostProcessingManager({
   animationConfig,
-  scrollProgress,
-  timelineFilter,
 }: {
   animationConfig: AnimationConfig
-  scrollProgress: number
-  timelineFilter: string
+  scrollProgress?: number
+  timelineFilter?: string
 }) {
-  // Filter keyframes by current timeline mode
-  const filteredKeyframes = animationConfig.camera.keyframes.filter(
-    kf => kf.trigger === timelineFilter || !kf.trigger
-  )
+  const pp = animationConfig.postProcessing
 
-  const target = interpolateCameraKeyframes(filteredKeyframes, scrollProgress)
+  // Check if any post-processing effect is enabled
+  const hasBloom = pp?.bloom?.enabled
+  const hasVignette = pp?.vignette?.enabled
+  const hasChromaticAberration = pp?.chromaticAberration?.enabled
+  const hasDepthOfField = pp?.depthOfField?.enabled
+  const hasNoise = pp?.noise?.enabled
+  const hasSSAO = pp?.ssao?.enabled
+  const hasGodRays = pp?.godRays?.enabled
 
-  if (!target.focusEnabled) {
-    return null // No depth of field effect
+  const hasAnyEffect = hasBloom || hasVignette || hasChromaticAberration || hasDepthOfField || hasNoise || hasSSAO || hasGodRays
+
+  if (!hasAnyEffect) return null
+
+  const effects = []
+
+  // Add Bloom
+  if (hasBloom && pp.bloom) {
+    effects.push(
+      <Bloom
+        key="bloom"
+        intensity={pp.bloom.intensity ?? 1}
+        luminanceThreshold={pp.bloom.luminanceThreshold ?? 0.9}
+        mipmapBlur
+      />
+    )
   }
+
+  // Add Vignette
+  if (hasVignette && pp.vignette) {
+    effects.push(
+      <Vignette
+        key="vignette"
+        darkness={pp.vignette.darkness ?? 0.5}
+        offset={pp.vignette.offset ?? 0.5}
+      />
+    )
+  }
+
+  // Add Chromatic Aberration
+  if (hasChromaticAberration && pp.chromaticAberration) {
+    effects.push(
+      <ChromaticAberration
+        key="chromatic"
+        offset={[pp.chromaticAberration.offset ?? 0.002, pp.chromaticAberration.offset ?? 0.002]}
+      />
+    )
+  }
+
+  // Add Depth of Field
+  if (hasDepthOfField && pp.depthOfField) {
+    effects.push(
+      <DepthOfField
+        key="dof"
+        focusDistance={pp.depthOfField.focusDistance ?? 10}
+        focalLength={0.02}
+        bokehScale={pp.depthOfField.bokehScale ?? 2}
+      />
+    )
+  }
+
+  // Add Noise
+  if (hasNoise && pp.noise) {
+    effects.push(
+      <Noise
+        key="noise"
+        opacity={pp.noise.opacity ?? 0.1}
+      />
+    )
+  }
+
+  // Add SSAO (Screen Space Ambient Occlusion)
+  if (hasSSAO && pp.ssao) {
+    effects.push(
+      <SSAO
+        key="ssao"
+        radius={pp.ssao.radius ?? 5}
+        intensity={pp.ssao.intensity ?? 1}
+        samples={pp.ssao.samples ?? 16}
+        rings={4}
+        distanceThreshold={0.6}
+        distanceFalloff={0.1}
+        rangeThreshold={0.0005}
+        rangeFalloff={0.001}
+        luminanceInfluence={0.7}
+        bias={0.035}
+      />
+    )
+  }
+
+  // Always add Tone Mapping
+  effects.push(
+    <ToneMapping
+      key="tonemapping"
+      exposure={1}
+    />
+  )
 
   return (
     <EffectComposer>
-      <DepthOfField
-        focusDistance={target.focusDistance / 100} // Convert to 0-1 range
-        focalLength={target.aperture}
-        bokehScale={target.maxBlur * 1000}
-      />
+      {effects}
     </EffectComposer>
+  )
+}
+
+// God Rays Effect Component - Renders sun mesh and god rays effect
+function GodRaysEffect({
+  animationConfig,
+}: {
+  animationConfig: AnimationConfig
+  scrollProgress?: number
+  timelineFilter?: string
+}) {
+  const sunRef = useRef<THREE.Mesh>(null)
+  const pp = animationConfig.postProcessing
+
+  if (!pp?.godRays?.enabled) return null
+
+  const sunPosition = pp.godRays.sunPosition ?? { x: 100, y: 50, z: -100 }
+
+  return (
+    <>
+      {/* Sun mesh - light source for god rays */}
+      <mesh
+        ref={sunRef}
+        position={[sunPosition.x, sunPosition.y, sunPosition.z]}
+      >
+        <sphereGeometry args={[5, 32, 32]} />
+        <meshBasicMaterial color="#ffffff" toneMapped={false} />
+      </mesh>
+
+      {/* God Rays post-processing effect */}
+      {sunRef.current && (
+        <EffectComposer>
+          <GodRays
+            sun={sunRef.current}
+            density={pp.godRays.density ?? 0.96}
+            weight={pp.godRays.weight ?? 0.4}
+            decay={pp.godRays.decay ?? 0.9}
+            samples={pp.godRays.samples ?? 60}
+            clampMax={1}
+          />
+        </EffectComposer>
+      )}
+    </>
+  )
+}
+
+// Rain Particle System
+function RainParticles({ count = 1000, speed = 1 }: { count?: number; speed?: number }) {
+  const particlesRef = useRef<THREE.Points>(null)
+
+  useEffect(() => {
+    if (!particlesRef.current) return
+
+    const geometry = new THREE.BufferGeometry()
+    const positions = new Float32Array(count * 3)
+    const velocities = new Float32Array(count)
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 100
+      positions[i * 3 + 1] = Math.random() * 100
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 100
+      velocities[i] = Math.random() * 0.5 + 0.5
+    }
+
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    geometry.setAttribute('velocity', new THREE.BufferAttribute(velocities, 1))
+  }, [count])
+
+  useFrame((state, delta) => {
+    if (!particlesRef.current) return
+
+    const positions = particlesRef.current.geometry.attributes.position.array as Float32Array
+    const velocities = particlesRef.current.geometry.attributes.velocity?.array as Float32Array
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3 + 1] -= velocities[i] * speed * delta * 30
+
+      if (positions[i * 3 + 1] < -10) {
+        positions[i * 3 + 1] = 50
+      }
+    }
+
+    particlesRef.current.geometry.attributes.position.needsUpdate = true
+  })
+
+  return (
+    <points ref={particlesRef}>
+      <bufferGeometry />
+      <pointsMaterial size={0.1} color="#6bb6ff" transparent opacity={0.6} />
+    </points>
+  )
+}
+
+// Snow Particle System
+function SnowParticles({ count = 500, speed = 0.5 }: { count?: number; speed?: number }) {
+  const particlesRef = useRef<THREE.Points>(null)
+
+  useEffect(() => {
+    if (!particlesRef.current) return
+
+    const geometry = new THREE.BufferGeometry()
+    const positions = new Float32Array(count * 3)
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 100
+      positions[i * 3 + 1] = Math.random() * 100
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 100
+    }
+
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  }, [count])
+
+  useFrame((state, delta) => {
+    if (!particlesRef.current) return
+
+    const positions = particlesRef.current.geometry.attributes.position.array as Float32Array
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3 + 1] -= speed * delta * 5
+      positions[i * 3] += Math.sin(state.clock.elapsedTime + i) * delta * 0.5
+
+      if (positions[i * 3 + 1] < -10) {
+        positions[i * 3 + 1] = 50
+      }
+    }
+
+    particlesRef.current.geometry.attributes.position.needsUpdate = true
+  })
+
+  return (
+    <points ref={particlesRef}>
+      <bufferGeometry />
+      <pointsMaterial size={0.5} color="#ffffff" transparent opacity={0.8} />
+    </points>
+  )
+}
+
+// Fireflies Particle System
+function FirefliesParticles({ count = 100, color = "#ffff00" }: { count?: number; color?: string }) {
+  const particlesRef = useRef<THREE.Points>(null)
+
+  useEffect(() => {
+    if (!particlesRef.current) return
+
+    const geometry = new THREE.BufferGeometry()
+    const positions = new Float32Array(count * 3)
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 50
+      positions[i * 3 + 1] = Math.random() * 20 + 2
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 50
+    }
+
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  }, [count])
+
+  useFrame((state) => {
+    if (!particlesRef.current) return
+
+    const positions = particlesRef.current.geometry.attributes.position.array as Float32Array
+    const material = particlesRef.current.material as THREE.PointsMaterial
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] += Math.sin(state.clock.elapsedTime * 0.5 + i) * 0.01
+      positions[i * 3 + 1] += Math.cos(state.clock.elapsedTime * 0.3 + i) * 0.01
+      positions[i * 3 + 2] += Math.sin(state.clock.elapsedTime * 0.4 + i) * 0.01
+    }
+
+    // Pulsing glow effect
+    material.opacity = 0.5 + Math.sin(state.clock.elapsedTime * 2) * 0.3
+
+    particlesRef.current.geometry.attributes.position.needsUpdate = true
+  })
+
+  return (
+    <points ref={particlesRef}>
+      <bufferGeometry />
+      <pointsMaterial size={0.3} color={color} transparent opacity={0.8} />
+    </points>
+  )
+}
+
+// Confetti Particle System
+function ConfettiParticles({ count = 200, speed = 1 }: { count?: number; speed?: number }) {
+  const particlesRef = useRef<THREE.Points>(null)
+  const colors = useMemo(() => ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff'], [])
+
+  useEffect(() => {
+    if (!particlesRef.current) return
+
+    const geometry = new THREE.BufferGeometry()
+    const positions = new Float32Array(count * 3)
+    const colorsArray = new Float32Array(count * 3)
+    const velocities = new Float32Array(count * 3)
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 50
+      positions[i * 3 + 1] = Math.random() * 50 + 20
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 50
+
+      velocities[i * 3] = (Math.random() - 0.5) * 2
+      velocities[i * 3 + 1] = -Math.random() * 2 - 1
+      velocities[i * 3 + 2] = (Math.random() - 0.5) * 2
+
+      const color = new THREE.Color(colors[Math.floor(Math.random() * colors.length)])
+      colorsArray[i * 3] = color.r
+      colorsArray[i * 3 + 1] = color.g
+      colorsArray[i * 3 + 2] = color.b
+    }
+
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    geometry.setAttribute('color', new THREE.BufferAttribute(colorsArray, 3))
+    geometry.setAttribute('velocity', new THREE.BufferAttribute(velocities, 3))
+  }, [count, colors])
+
+  useFrame((state, delta) => {
+    if (!particlesRef.current) return
+
+    const positions = particlesRef.current.geometry.attributes.position.array as Float32Array
+    const velocities = particlesRef.current.geometry.attributes.velocity?.array as Float32Array
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] += velocities[i * 3] * speed * delta * 5
+      positions[i * 3 + 1] += velocities[i * 3 + 1] * speed * delta * 5
+      positions[i * 3 + 2] += velocities[i * 3 + 2] * speed * delta * 5
+
+      if (positions[i * 3 + 1] < -10) {
+        positions[i * 3 + 1] = 50
+      }
+    }
+
+    particlesRef.current.geometry.attributes.position.needsUpdate = true
+  })
+
+  return (
+    <points ref={particlesRef}>
+      <bufferGeometry />
+      <pointsMaterial size={1} vertexColors transparent opacity={0.9} />
+    </points>
+  )
+}
+
+// Smoke Particle System
+function SmokeParticles({ count = 50, color = "#888888" }: { count?: number; color?: string }) {
+  const particlesRef = useRef<THREE.Points>(null)
+
+  useEffect(() => {
+    if (!particlesRef.current) return
+
+    const geometry = new THREE.BufferGeometry()
+    const positions = new Float32Array(count * 3)
+    const scales = new Float32Array(count)
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 10
+      positions[i * 3 + 1] = Math.random() * 5
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 10
+      scales[i] = Math.random()
+    }
+
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    geometry.setAttribute('scale', new THREE.BufferAttribute(scales, 1))
+  }, [count])
+
+  useFrame((state, delta) => {
+    if (!particlesRef.current) return
+
+    const positions = particlesRef.current.geometry.attributes.position.array as Float32Array
+    const scales = particlesRef.current.geometry.attributes.scale?.array as Float32Array
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3 + 1] += delta * 2
+      positions[i * 3] += Math.sin(state.clock.elapsedTime + i) * delta * 0.5
+      positions[i * 3 + 2] += Math.cos(state.clock.elapsedTime + i) * delta * 0.5
+      scales[i] += delta * 0.3
+
+      if (positions[i * 3 + 1] > 30 || scales[i] > 3) {
+        positions[i * 3 + 1] = 0
+        scales[i] = 0.1
+      }
+    }
+
+    particlesRef.current.geometry.attributes.position.needsUpdate = true
+    if (particlesRef.current.geometry.attributes.scale) {
+      particlesRef.current.geometry.attributes.scale.needsUpdate = true
+    }
+  })
+
+  return (
+    <points ref={particlesRef}>
+      <bufferGeometry />
+      <pointsMaterial size={2} color={color} transparent opacity={0.3} />
+    </points>
+  )
+}
+
+// Bubbles Particle System
+function BubblesParticles({ count = 100, speed = 0.5 }: { count?: number; speed?: number }) {
+  const particlesRef = useRef<THREE.Points>(null)
+
+  useEffect(() => {
+    if (!particlesRef.current) return
+
+    const geometry = new THREE.BufferGeometry()
+    const positions = new Float32Array(count * 3)
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 50
+      positions[i * 3 + 1] = Math.random() * 20 - 10
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 50
+    }
+
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  }, [count])
+
+  useFrame((state, delta) => {
+    if (!particlesRef.current) return
+
+    const positions = particlesRef.current.geometry.attributes.position.array as Float32Array
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3 + 1] += speed * delta * 5
+      positions[i * 3] += Math.sin(state.clock.elapsedTime * 2 + i) * delta * 0.5
+      positions[i * 3 + 2] += Math.cos(state.clock.elapsedTime * 2 + i) * delta * 0.5
+
+      if (positions[i * 3 + 1] > 30) {
+        positions[i * 3 + 1] = -10
+      }
+    }
+
+    particlesRef.current.geometry.attributes.position.needsUpdate = true
+  })
+
+  return (
+    <points ref={particlesRef}>
+      <bufferGeometry />
+      <pointsMaterial size={0.8} color="#88ccff" transparent opacity={0.5} />
+    </points>
+  )
+}
+
+// Particle Effects Manager
+function ParticleEffects({
+  animationConfig,
+}: {
+  animationConfig: AnimationConfig
+  scrollProgress?: number
+  timelineFilter?: string
+}) {
+  const particles = animationConfig.particles
+
+  // Check which particle systems are enabled
+  const hasSparkles = particles?.sparkles?.enabled
+  const hasStars = particles?.stars?.enabled
+  const hasRain = particles?.rain?.enabled
+  const hasSnow = particles?.snow?.enabled
+  const hasFireflies = particles?.fireflies?.enabled
+  const hasConfetti = particles?.confetti?.enabled
+  const hasSmoke = particles?.smoke?.enabled
+  const hasBubbles = particles?.bubbles?.enabled
+
+  return (
+    <>
+      {/* Sparkles - Glittering particles */}
+      {hasSparkles && particles.sparkles && (
+        <Sparkles
+          count={particles.sparkles.count ?? 100}
+          size={particles.sparkles.size ?? 2}
+          speed={particles.sparkles.speed ?? 0.3}
+          color={particles.sparkles.color ?? "#ffffff"}
+          scale={10}
+        />
+      )}
+
+      {/* Stars - Starfield */}
+      {hasStars && particles.stars && (
+        <Stars
+          count={particles.stars.count ?? 5000}
+          radius={particles.stars.radius ?? 100}
+          depth={50}
+          factor={4}
+          saturation={0}
+          fade
+        />
+      )}
+
+      {/* Rain */}
+      {hasRain && particles.rain && (
+        <RainParticles
+          count={particles.rain.count ?? 1000}
+          speed={particles.rain.speed ?? 1}
+        />
+      )}
+
+      {/* Snow */}
+      {hasSnow && particles.snow && (
+        <SnowParticles
+          count={particles.snow.count ?? 500}
+          speed={particles.snow.speed ?? 0.5}
+        />
+      )}
+
+      {/* Fireflies */}
+      {hasFireflies && particles.fireflies && (
+        <FirefliesParticles
+          count={particles.fireflies.count ?? 100}
+          color={particles.fireflies.color ?? "#ffff00"}
+        />
+      )}
+
+      {/* Confetti */}
+      {hasConfetti && particles.confetti && (
+        <ConfettiParticles
+          count={particles.confetti.count ?? 200}
+          speed={particles.confetti.speed ?? 1}
+        />
+      )}
+
+      {/* Smoke */}
+      {hasSmoke && particles.smoke && (
+        <SmokeParticles
+          count={particles.smoke.count ?? 50}
+          color={particles.smoke.color ?? "#888888"}
+        />
+      )}
+
+      {/* Bubbles */}
+      {hasBubbles && particles.bubbles && (
+        <BubblesParticles
+          count={particles.bubbles.count ?? 100}
+          speed={particles.bubbles.speed ?? 0.5}
+        />
+      )}
+    </>
   )
 }
 
@@ -940,7 +1471,7 @@ function Scene({
       {animationConfig.lights.map((light) => {
         if (!light.visible) return null
 
-        const { position, rotation, intensity, color, range, decay, angle, penumbra } = interpolateLightKeyframes(
+        const { position, rotation, intensity, color, range, decay, angle, penumbra, castShadow } = interpolateLightKeyframes(
           light.keyframes,
           scrollProgress,
         )
@@ -962,7 +1493,16 @@ function Scene({
                 position={[position.x, position.y, position.z]}
                 intensity={intensity}
                 color={color}
-                castShadow
+                castShadow={castShadow}
+                shadow-mapSize-width={2048}
+                shadow-mapSize-height={2048}
+                shadow-camera-left={-50}
+                shadow-camera-right={50}
+                shadow-camera-top={50}
+                shadow-camera-bottom={-50}
+                shadow-camera-near={0.5}
+                shadow-camera-far={500}
+                shadow-bias={-0.0001}
                 target-position={[
                   position.x + Math.sin(rotationRadians.y) * Math.cos(rotationRadians.x),
                   position.y - Math.sin(rotationRadians.x),
@@ -1040,35 +1580,40 @@ function Scene({
       {/* Skybox custom image or environment lighting */}
       {animationConfig.settings?.skyboxImage ? (
         <SkyboxImage imageUrl={animationConfig.settings.skyboxImage} />
-      ) : (animationConfig.settings?.useEnvironmentLighting ?? false) ? (
-        <Environment preset="studio" />
+      ) : (animationConfig.settings?.useEnvironmentLighting ?? true) ? (
+        <Environment preset="sunset" background={false} />
       ) : null}
 
-      {/* Si pas d'environment lighting ni skybox, ajouter des lumières de remplissage automatiques pour éviter les faces noires */}
-      {!animationConfig.settings?.skyboxImage && !(animationConfig.settings?.useEnvironmentLighting ?? false) && (
+      {/* Fallback lights - render if no custom lights are defined */}
+      {(animationConfig.lights?.length === 0 || !animationConfig.lights) && (
         <>
           {/* Lumière hémisphérique forte pour simuler le ciel */}
           <hemisphereLight
-            args={["#ffffff", "#444444", 1.5]}
-            position={[0, 1, 0]}
+            args={["#ffffff", "#888888", 3]}
+            position={[0, 50, 0]}
           />
-          {/* Lumière directionnelle de remplissage (fill light) depuis l'avant-gauche */}
+          {/* Front key light - main light source */}
           <directionalLight
-            position={[-10, 10, 10]}
+            position={[0, 10, 10]}
+            intensity={6}
+            castShadow
+            shadow-mapSize-width={2048}
+            shadow-mapSize-height={2048}
+            shadow-camera-left={-50}
+            shadow-camera-right={50}
+            shadow-camera-top={50}
+            shadow-camera-bottom={-50}
+            shadow-bias={-0.0001}
+          />
+          {/* Back fill lights - reduce harsh shadows */}
+          <directionalLight
+            position={[-5, 5, -5]}
+            intensity={4}
+            color="#b3d9ff"
+          />
+          <directionalLight
+            position={[5, 5, -5]}
             intensity={3}
-            color="#ffffff"
-          />
-          {/* Lumière directionnelle de remplissage depuis l'avant-droite */}
-          <directionalLight
-            position={[10, 8, 8]}
-            intensity={2}
-            color="#ffffff"
-          />
-          {/* Lumière arrière pour éviter les silhouettes noires */}
-          <directionalLight
-            position={[0, 5, -15]}
-            intensity={1.5}
-            color="#ffffff"
           />
         </>
       )}
@@ -1750,6 +2295,57 @@ export function ScrollExperience() {
           },
         }
       })
+    },
+    [],
+  )
+
+  // Capture free camera state into a keyframe
+  const handleCaptureCameraState = useCallback(
+    (keyframeIndex: number) => {
+      if (!cameraRef.current) {
+        console.warn('[ScrollExperience] Cannot capture camera state: camera ref not available')
+        return
+      }
+
+      const camera = cameraRef.current as THREE.PerspectiveCamera
+
+      // Get current direction to calculate lookAt
+      const direction = new THREE.Vector3()
+      camera.getWorldDirection(direction)
+
+      // Calculate lookAt point (10 units forward from camera)
+      const lookAtPoint = camera.position.clone().add(direction.multiplyScalar(10))
+
+      // Update the keyframe at the specified index
+      setAnimationConfig((prev) => {
+        const newKeyframes = [...prev.camera.keyframes]
+        if (newKeyframes[keyframeIndex]) {
+          newKeyframes[keyframeIndex] = {
+            ...newKeyframes[keyframeIndex],
+            position: {
+              x: camera.position.x,
+              y: camera.position.y,
+              z: camera.position.z,
+            },
+            lookAt: {
+              x: lookAtPoint.x,
+              y: lookAtPoint.y,
+              z: lookAtPoint.z,
+            },
+            fov: camera.fov,
+          }
+        }
+
+        return {
+          ...prev,
+          camera: {
+            ...prev.camera,
+            keyframes: newKeyframes.sort((a, b) => a.progress - b.progress),
+          },
+        }
+      })
+
+      console.log('[ScrollExperience] Captured camera state for keyframe', keyframeIndex)
     },
     [],
   )
@@ -2638,6 +3234,13 @@ export function ScrollExperience() {
             antialias: true,
             // Enable proper sorting for transparent objects
             sortObjects: true,
+            // Enable better tone mapping for PBR materials
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 1.2,
+          }}
+          shadows={{
+            enabled: true,
+            type: THREE.PCFSoftShadowMap,
           }}
         >
           {/* Transparent background when preview is active, otherwise light gray */}
@@ -2662,7 +3265,17 @@ export function ScrollExperience() {
             cameraRef={cameraRef}
             timelineFilter={timelineFilter}
           />
-          <DepthOfFieldManager
+          <PostProcessingManager
+            animationConfig={animationConfig}
+            scrollProgress={animationProgress}
+            timelineFilter={timelineFilter}
+          />
+          <GodRaysEffect
+            animationConfig={animationConfig}
+            scrollProgress={animationProgress}
+            timelineFilter={timelineFilter}
+          />
+          <ParticleEffects
             animationConfig={animationConfig}
             scrollProgress={animationProgress}
             timelineFilter={timelineFilter}
@@ -2749,6 +3362,7 @@ export function ScrollExperience() {
         }}
         simotionEnabled={simotionEnabled}
         onSimotionEnabledChange={setSimotionEnabled}
+        onCaptureCameraState={handleCaptureCameraState}
       />
     </div>
   )
