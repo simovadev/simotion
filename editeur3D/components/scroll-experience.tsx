@@ -3527,6 +3527,21 @@ export function ScrollExperience() {
         enabled={simotionEnabled && selectedElementConfig !== null}
       />
 
+      {/* Direct HTML content container (replaces iframe) */}
+      {injectedHtml && (
+        <div
+          className="fixed inset-0 z-5"
+          style={{
+            pointerEvents: 'none',
+            overflow: 'hidden',
+          }}
+        >
+          <style dangerouslySetInnerHTML={{ __html: injectedStyles || '' }} />
+          <div dangerouslySetInnerHTML={{ __html: injectedStylesheets || '' }} />
+          <div dangerouslySetInnerHTML={{ __html: injectedHtml }} />
+        </div>
+      )}
+
       <div
         className="fixed inset-0 z-10"
         style={{
