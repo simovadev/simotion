@@ -7,6 +7,7 @@ import { useFrame } from "@react-three/fiber"
 import { useGLTF, TransformControls } from "@react-three/drei"
 import * as THREE from "three"
 import type { AnimationConfig, ProductKeyframe } from "./animation-editor"
+import { GizmoOverlay } from "./scroll-experience"
 
 const APPLE_WATCH_URL = "/models/apple_watch_series_11.glb"
 const IPHONE_URL = "/models/iphone_17_air.glb"
@@ -97,6 +98,9 @@ function ProductModel({
   const clonedScene = useMemo(() => {
     const clone = scene.clone()
     clone.traverse((child) => {
+      // Configure all objects to be on layer 0 (scene objects, not gizmos)
+      child.layers.set(0)
+
       if (child instanceof THREE.Mesh) {
         child.material = child.material.clone()
         child.material.transparent = true
@@ -294,30 +298,32 @@ export function AppleProductsScene({
         doubleSided={animationConfig.products.macbook?.doubleSided !== false}
       />
 
-      {/* Transform Controls Gizmo */}
+      {/* Transform Controls Gizmo - Rendered on layer 1 without post-processing */}
       {gizmoMode && activeRef?.current && onGizmoChange && (
-        <TransformControls
-          object={activeRef.current}
-          mode={gizmoType}
-          onObjectChange={() => {
-            if (!activeRef.current) return
+        <GizmoOverlay>
+          <TransformControls
+            object={activeRef.current}
+            mode={gizmoType}
+            onObjectChange={() => {
+              if (!activeRef.current) return
 
-            if (gizmoType === "translate") {
-              onGizmoChange(gizmoMode, "position", {
-                x: activeRef.current.position.x,
-                y: activeRef.current.position.y,
-                z: activeRef.current.position.z,
-              })
-            } else if (gizmoType === "rotate") {
-              // Convert radians to degrees
-              onGizmoChange(gizmoMode, "rotation", {
-                x: THREE.MathUtils.radToDeg(activeRef.current.rotation.x),
-                y: THREE.MathUtils.radToDeg(activeRef.current.rotation.y),
-                z: THREE.MathUtils.radToDeg(activeRef.current.rotation.z),
-              })
-            }
-          }}
-        />
+              if (gizmoType === "translate") {
+                onGizmoChange(gizmoMode, "position", {
+                  x: activeRef.current.position.x,
+                  y: activeRef.current.position.y,
+                  z: activeRef.current.position.z,
+                })
+              } else if (gizmoType === "rotate") {
+                // Convert radians to degrees
+                onGizmoChange(gizmoMode, "rotation", {
+                  x: THREE.MathUtils.radToDeg(activeRef.current.rotation.x),
+                  y: THREE.MathUtils.radToDeg(activeRef.current.rotation.y),
+                  z: THREE.MathUtils.radToDeg(activeRef.current.rotation.z),
+                })
+              }
+            }}
+          />
+        </GizmoOverlay>
       )}
     </Suspense>
   )

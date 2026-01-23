@@ -145,7 +145,8 @@ export function WidgetBridge({ onConfigLoad, onProjectIdChange, onHTMLLoad }: Wi
     // Mais affiche une barre d'info si en mode embed
     if (!isEmbedded) return null;
 
-    return (
+    // HIDDEN for clean iOS-style UI - Barre masquée pour interface épurée
+    return false && (
         <div
             style={{
                 position: 'fixed',

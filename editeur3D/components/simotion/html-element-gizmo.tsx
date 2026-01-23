@@ -235,6 +235,7 @@ export function HTMLElementGizmo({
           pointerEvents: 'auto',
         }}
         onMouseDown={(e) => handleMouseDown(e, 'translate')}
+        onContextMenu={(e) => e.preventDefault()}
       >
         <Move size={20} color="white" />
       </div>
@@ -257,6 +258,7 @@ export function HTMLElementGizmo({
           pointerEvents: 'auto',
         }}
         onMouseDown={(e) => handleMouseDown(e, 'rotate')}
+        onContextMenu={(e) => e.preventDefault()}
       >
         <RotateCw size={20} color="white" />
       </div>

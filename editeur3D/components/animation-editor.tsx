@@ -11,10 +11,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
   ChevronDown,
   ChevronUp,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
   RotateCcw,
@@ -33,9 +36,30 @@ import {
   Eye,
   EyeOff,
   Sparkles,
+  GripVertical,
+  Zap,
+  Info,
 } from "lucide-react"
+import { cn } from "@/lib/utils"
 import { SettingsPanel } from "./settings-panel"
 import { modelCache } from "@/lib/model-cache"
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core'
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 
 // ============================================
 // ANIMATION TRIGGER MODES
@@ -58,6 +82,16 @@ export const TRIGGER_MODE_LABELS: Record<AnimationTriggerMode, string> = {
   loop: "Boucle (Loop)"
 }
 
+export type CameraTransitionEffect = 'none' | 'cut' | 'fade-to-black' | 'cross-dissolve' | 'fade-to-white' | 'blur-transition'
+
+export interface CameraTransition {
+  id: string
+  progress: number                        // Position on timeline (e.g., 15%)
+  type: CameraTransitionEffect            // Visual effect type
+  duration: number                        // Duration in % (e.g., 2% = transition over 2% of timeline)
+  trigger?: AnimationTriggerMode          // Which timeline mode this transition belongs to
+}
+
 export interface CameraKeyframe {
   id: string
   progress: number
@@ -70,6 +104,9 @@ export interface CameraKeyframe {
   focusDistance?: number                  // Distance to focus point (in meters)
   aperture?: number                       // Aperture size (controls blur intensity, 0.0001-0.1)
   maxBlur?: number                        // Maximum blur amount (0-0.01)
+  // Transition to next keyframe
+  transitionToNext?: CameraTransitionEffect  // Transition effect to apply when moving to the next keyframe
+  transitionBlurIntensity?: number           // Blur intensity for transitions (1-100, default 20)
 }
 
 export interface ProductKeyframe {
@@ -151,15 +188,50 @@ export interface LightConfig {
 export interface HTMLElementKeyframe {
   id: string
   progress: number           // 0-1 normalized (works for any trigger type)
+
+  // Position & Dimensions
   positionX: number          // percentage (0-100)
   positionY: number          // percentage (0-100)
   width: number | 'auto'     // pixels or auto
   height: number | 'auto'    // pixels or auto
+
+  // Basic Transform
   opacity: number            // 0-1
   scale: number              // 1 = 100%
   rotation2D: number         // degrees
   transformOrigin: string    // e.g. "center center"
   zIndex: number             // z-index (< 10 = derrière 3D, > 10 = devant 3D)
+
+  // Advanced Transform
+  skewX?: number             // degrees
+  skewY?: number             // degrees
+
+  // CSS Filters
+  blur?: number              // pixels (0 = no blur)
+
+  // Colors
+  backgroundColor?: string   // CSS color (e.g. "#ff0000", "rgba(255,0,0,0.5)")
+  borderColor?: string       // CSS color
+  textColor?: string         // CSS color
+
+  // Borders
+  borderWidth?: number       // pixels
+  borderRadius?: number      // pixels
+
+  // Box Shadow
+  boxShadowX?: number        // pixels
+  boxShadowY?: number        // pixels
+  boxShadowBlur?: number     // pixels
+  boxShadowSpread?: number   // pixels
+  boxShadowColor?: string    // CSS color
+
+  // Clip Path (for reveal effects)
+  clipPath?: string          // CSS clip-path value (e.g. "inset(0 50% 0 0)")
+
+  // Typography
+  fontSize?: number          // pixels (relative change)
+  letterSpacing?: number     // pixels
+  fontFamily?: string        // Font family (e.g. "Arial", "Times New Roman")
 }
 
 export interface HTMLElementAnimation {
@@ -183,6 +255,8 @@ export interface HTMLElementConfig {
     opacity: string
     width: string
     height: string
+    fontSize: string
+    fontFamily: string
   }
   visible: boolean
   inFrontOf3D: boolean       // If true, element is cloned and rendered in front of 3D scene
@@ -227,6 +301,7 @@ export interface AnimationConfig {
   settings: ProjectSettings
   camera: {
     keyframes: CameraKeyframe[]
+    transitions: CameraTransition[] // Visual transitions between keyframes
     damping: number
   }
   products: {
@@ -254,6 +329,7 @@ export const defaultConfig: AnimationConfig = {
   },
   camera: {
     keyframes: [], // Pas de keyframes par défaut
+    transitions: [], // Pas de transitions par défaut
     damping: 0.035,
   },
   products: {}, // Empty - will be populated by scanning
@@ -308,9 +384,12 @@ export const defaultConfig: AnimationConfig = {
  * for backward compatibility with saved configs
  */
 export function migrateHTMLElementToV2(element: any): HTMLElementConfig {
-  // If already in new format, return as is
+  // If already in new format, return as is (with inFrontOf3D default)
   if (element.animations && Array.isArray(element.animations)) {
-    return element as HTMLElementConfig
+    return {
+      ...element,
+      inFrontOf3D: element.inFrontOf3D !== undefined ? element.inFrontOf3D : true
+    } as HTMLElementConfig
   }
 
   // Migrate from old format (direct keyframes array)
@@ -318,6 +397,7 @@ export function migrateHTMLElementToV2(element: any): HTMLElementConfig {
 
   return {
     ...element,
+    inFrontOf3D: element.inFrontOf3D !== undefined ? element.inFrontOf3D : true,
     animations: keyframes.length > 0 ? [{
       id: `scroll-${Date.now()}`,
       name: "Scroll Animation",
@@ -399,11 +479,11 @@ function Vector3Input({ label, value, onChange, step = 0.1 }: Vector3InputProps)
 
   return (
     <div className="space-y-2">
-      <Label className="text-xs text-muted-foreground">{label}</Label>
+      <Label className="text-xs text-white/70">{label}</Label>
       <div className="grid grid-cols-3 gap-2">
         {(["x", "y", "z"] as const).map((axis) => (
           <div key={axis} className="flex items-center gap-1">
-            <span className="text-xs text-muted-foreground w-3">{axis.toUpperCase()}</span>
+            <span className="text-xs text-white/70 w-3">{axis.toUpperCase()}</span>
             <Input
               type="number"
               step={step}
@@ -426,9 +506,10 @@ interface KeyframeEditorProps {
   onDuplicate: () => void
   isSelected?: boolean
   onSelect?: () => void
+  isLastKeyframe?: boolean  // For camera keyframes - determines if transition selector should be shown
 }
 
-function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate, isSelected, onSelect }: KeyframeEditorProps) {
+function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate, isSelected, onSelect, isLastKeyframe }: KeyframeEditorProps) {
   const [expanded, setExpanded] = useState(false)
 
   const handleClick = () => {
@@ -440,15 +521,32 @@ function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate, isSel
   }
 
   return (
-    <div className={`border rounded-lg overflow-hidden transition-all ${isSelected ? 'border-orange-500 ring-2 ring-orange-500/30 shadow-lg' : 'border-border'}`}>
+    <div className={`border rounded-lg overflow-hidden transition-all ${isSelected ? 'border-white/30 ring-2 ring-white/30/30 shadow-lg' : 'border-white/20'}`}>
       <div
-        className={`flex items-center justify-between p-3 cursor-pointer transition-colors ${isSelected ? 'bg-orange-500/20' : 'bg-secondary/50'}`}
+        className={`flex items-center justify-between p-3 cursor-pointer transition-colors ${isSelected ? 'bg-white/[0.10]' : 'bg-white/[0.08]'}`}
         onClick={handleClick}
       >
         <div className="flex items-center gap-3">
-          <div className={`w-2 h-2 rounded-full ${isSelected ? 'bg-orange-500 animate-pulse' : 'bg-primary'}`} />
+          <div className={`w-2 h-2 rounded-full ${isSelected ? 'bg-white/[0.15] animate-pulse' : 'bg-primary'}`} />
           <span className="text-sm font-medium">@ {(keyframe.progress * 100).toFixed(0)}%</span>
-          {isSelected && <span className="text-xs bg-orange-500 text-white px-2 py-0.5 rounded-full">Sélectionné</span>}
+          {isSelected && <span className="text-xs bg-white/[0.15] text-white px-2 py-0.5 rounded-full">Sélectionné</span>}
+          {/* Transition badge */}
+          {type === 'camera' && (keyframe as CameraKeyframe).transitionToNext && (
+            <Badge variant="outline" className="h-5 text-[10px] bg-amber-500/20 border-amber-500/40">
+              <Zap className="h-2.5 w-2.5 mr-1" />
+              {(() => {
+                const transitionLabels: Record<CameraTransitionEffect, string> = {
+                  'none': 'Aucune',
+                  'cut': 'Cut',
+                  'fade-to-black': 'Fade noir',
+                  'fade-to-white': 'Fade blanc',
+                  'cross-dissolve': 'Dissolve',
+                  'blur-transition': 'Blur',
+                }
+                return transitionLabels[(keyframe as CameraKeyframe).transitionToNext!]
+              })()}
+            </Badge>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -461,7 +559,7 @@ function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate, isSel
             }}
             title="Duplicate keyframe"
           >
-            <CopyPlus className="w-4 h-4 text-muted-foreground" />
+            <CopyPlus className="w-4 h-4 text-white/70" />
           </Button>
           <Button
             variant="ghost"
@@ -480,9 +578,9 @@ function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate, isSel
       </div>
 
       {expanded && (
-        <div className="p-3 space-y-4 bg-background">
+        <div className="p-3 space-y-4 bg-transparent">
           <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground">Progress Position</Label>
+            <Label className="text-xs text-white/70">Progress Position</Label>
             <div className="flex items-center gap-3">
               <Input
                 type="number"
@@ -508,7 +606,7 @@ function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate, isSel
                 onChange={(lookAt) => onUpdate({ ...keyframe, lookAt })}
               />
               <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">FOV</Label>
+                <Label className="text-xs text-white/70">FOV</Label>
                 <div className="flex items-center gap-3">
                   <Input
                     type="number"
@@ -517,83 +615,86 @@ function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate, isSel
                     onChange={(e) => onUpdate({ ...keyframe, fov: Number.parseFloat(e.target.value) || 28 })}
                     className="h-7 text-xs flex-1"
                   />
-                  <span className="text-xs text-muted-foreground">°</span>
+                  <span className="text-xs text-white/70">°</span>
                 </div>
               </div>
+
+              {/* Transition to next keyframe selector */}
+              {!isLastKeyframe && (() => {
+                const cameraKf = keyframe as CameraKeyframe
+                const showTransitionSelector = true
+
+                const transitionLabels: Record<CameraTransitionEffect, string> = {
+                  'none': 'Aucune (interpolation fluide)',
+                  'cut': 'Cut (instantané)',
+                  'fade-to-black': 'Fade au noir',
+                  'fade-to-white': 'Fade au blanc',
+                  'cross-dissolve': 'Fondu enchaîné avec flou',
+                  'blur-transition': 'Transition floue intense',
+                }
+
+                return (
+                  <div className="space-y-2 pt-3 border-t border-white/10">
+                    <Label className="text-xs text-amber-300/90 flex items-center gap-2">
+                      <Zap className="h-3 w-3" />
+                      Transition vers la keyframe suivante
+                    </Label>
+                    <select
+                      value={cameraKf.transitionToNext || 'none'}
+                      onChange={(e) => {
+                        const value = e.target.value as CameraTransitionEffect
+                        onUpdate({
+                          ...keyframe,
+                          transitionToNext: value === 'none' ? undefined : value
+                        } as CameraKeyframe)
+                      }}
+                      className="w-full h-8 text-xs bg-amber-500/10 border border-amber-500/30 rounded-md px-2 text-white hover:bg-amber-500/20 transition-colors"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {Object.entries(transitionLabels).map(([value, label]) => (
+                        <option key={value} value={value}>{label}</option>
+                      ))}
+                    </select>
+
+                    {cameraKf.transitionToNext && (
+                      <>
+                        <p className="text-[10px] text-amber-300/70 flex items-center gap-1">
+                          <Info className="h-3 w-3" />
+                          Effet appliqué durant tout le mouvement vers la prochaine keyframe
+                        </p>
+
+                        {/* Blur intensity control for blur-based transitions */}
+                        {(cameraKf.transitionToNext === 'cross-dissolve' || cameraKf.transitionToNext === 'blur-transition') && (
+                          <div className="space-y-2 pt-2">
+                            <Label className="text-[10px] text-amber-300/70">Intensité du flou</Label>
+                            <div className="flex items-center gap-3">
+                              <Input
+                                type="number"
+                                step={1}
+                                min={1}
+                                max={100}
+                                value={cameraKf.transitionBlurIntensity || 20}
+                                onChange={(e) => {
+                                  onUpdate({
+                                    ...keyframe,
+                                    transitionBlurIntensity: Number.parseFloat(e.target.value) || 20
+                                  } as CameraKeyframe)
+                                }}
+                                className="h-7 text-xs flex-1"
+                                onClick={(e) => e.stopPropagation()}
+                              />
+                              <span className="text-xs text-amber-300/70">px</span>
+                            </div>
+                            <p className="text-[9px] text-amber-300/60">1-100, défaut: 20px</p>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )
+              })()}
 
               {/* Depth of Field */}
-              <div className="space-y-2 p-3 border border-border rounded-md">
-                <div className="flex items-center justify-between">
-                  <Label className="text-xs font-semibold">Depth of Field (Focus)</Label>
-                  <Button
-                    variant={((keyframe as CameraKeyframe).focusEnabled ?? false) ? "default" : "outline"}
-                    size="sm"
-                    className="h-6 text-xs"
-                    onClick={() => {
-                      const updated = { ...keyframe, focusEnabled: !((keyframe as CameraKeyframe).focusEnabled ?? false) }
-                      onUpdate(updated)
-                    }}
-                  >
-                    {((keyframe as CameraKeyframe).focusEnabled ?? false) ? "ON" : "OFF"}
-                  </Button>
-                </div>
-
-                {((keyframe as CameraKeyframe).focusEnabled ?? false) && (
-                  <>
-                    {/* Focus Distance */}
-                    <div className="space-y-1">
-                      <Label className="text-xs text-muted-foreground">Focus Distance (m)</Label>
-                      <Input
-                        type="number"
-                        min="0.1"
-                        max="100"
-                        step="0.5"
-                        value={(keyframe as CameraKeyframe).focusDistance ?? 10}
-                        onChange={(e) => {
-                          const updated = { ...keyframe, focusDistance: parseFloat(e.target.value) }
-                          onUpdate(updated)
-                        }}
-                        className="h-7 text-xs"
-                      />
-                    </div>
-
-                    {/* Aperture */}
-                    <div className="space-y-1">
-                      <Label className="text-xs text-muted-foreground">Aperture</Label>
-                      <Input
-                        type="number"
-                        min="0.0001"
-                        max="0.1"
-                        step="0.001"
-                        value={(keyframe as CameraKeyframe).aperture ?? 0.025}
-                        onChange={(e) => {
-                          const updated = { ...keyframe, aperture: parseFloat(e.target.value) }
-                          onUpdate(updated)
-                        }}
-                        className="h-7 text-xs"
-                      />
-                      <p className="text-xs text-muted-foreground">Plus élevé = plus de flou</p>
-                    </div>
-
-                    {/* Max Blur */}
-                    <div className="space-y-1">
-                      <Label className="text-xs text-muted-foreground">Max Blur</Label>
-                      <Input
-                        type="number"
-                        min="0"
-                        max="0.01"
-                        step="0.0001"
-                        value={(keyframe as CameraKeyframe).maxBlur ?? 0.005}
-                        onChange={(e) => {
-                          const updated = { ...keyframe, maxBlur: parseFloat(e.target.value) }
-                          onUpdate(updated)
-                        }}
-                        className="h-7 text-xs"
-                      />
-                    </div>
-                  </>
-                )}
-              </div>
             </>
           )}
 
@@ -606,7 +707,7 @@ function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate, isSel
                 step={5}
               />
               <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">Scale</Label>
+                <Label className="text-xs text-white/70">Scale</Label>
                 <div className="flex items-center gap-3">
                   <Input
                     type="number"
@@ -618,7 +719,7 @@ function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate, isSel
                 </div>
               </div>
               <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">Opacity</Label>
+                <Label className="text-xs text-white/70">Opacity</Label>
                 <div className="flex items-center gap-3">
                   <Input
                     type="number"
@@ -637,6 +738,59 @@ function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate, isSel
   )
 }
 
+// Sortable wrapper for KeyframeEditor with drag handle
+interface SortableKeyframeProps {
+  id: string
+  keyframe: CameraKeyframe
+  originalIndex: number
+  isSelected: boolean
+  isLastKeyframe?: boolean
+  onUpdate: (updated: CameraKeyframe) => void
+  onDelete: () => void
+  onDuplicate: () => void
+  onSelect: () => void
+}
+
+function SortableKeyframe({ id, keyframe, originalIndex, isSelected, isLastKeyframe, onUpdate, onDelete, onDuplicate, onSelect }: SortableKeyframeProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id })
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  }
+
+  return (
+    <div ref={setNodeRef} style={style} className="flex items-start gap-2">
+      <button
+        className="mt-3 cursor-grab active:cursor-grabbing text-white/40 hover:text-white/70 transition-colors"
+        {...attributes}
+        {...listeners}
+      >
+        <GripVertical className="h-4 w-4" />
+      </button>
+      <div className="flex-1">
+        <KeyframeEditor
+          keyframe={keyframe}
+          type="camera"
+          onUpdate={onUpdate}
+          onDelete={onDelete}
+          onDuplicate={onDuplicate}
+          isSelected={isSelected}
+          onSelect={onSelect}
+          isLastKeyframe={isLastKeyframe}
+        />
+      </div>
+    </div>
+  )
+}
 
 function isLikelyRadians(rotation: { x: number; y: number; z: number }): boolean {
   // If any rotation value is between -7 and 7 (but not 0), it's likely radians
@@ -727,6 +881,10 @@ interface AnimationEditorProps {
   onFreeCameraModeChange: (enabled: boolean) => void
   showLightGizmos: boolean
   onShowLightGizmosChange: (show: boolean) => void
+  showEnvironmentGizmo: boolean
+  onShowEnvironmentGizmoChange: (show: boolean) => void
+  showDOFFocusPlane?: boolean
+  onShowDOFFocusPlaneChange?: (show: boolean) => void
   selectedProductKeyframeIndex: { [productId: string]: number | null }
   onSelectProductKeyframe: (productId: string, index: number | null) => void
   selectedCameraKeyframeIndex: number | null
@@ -742,6 +900,82 @@ interface AnimationEditorProps {
   // Timeline playback
   isPlaying?: boolean
   onIsPlayingChange?: (playing: boolean) => void
+  // Layout mode
+  layoutMode?: 'floating' | 'side'
+  collapsed?: boolean
+  onCollapsedChange?: (collapsed: boolean) => void
+}
+
+// Collapsed Side Panel Component
+function CollapsedSidePanel({
+  onExpand,
+  mainTab,
+  onMainTabChange
+}: {
+  onExpand: () => void
+  mainTab: string
+  onMainTabChange: (tab: string) => void
+}) {
+  return (
+    <div className="flex flex-col items-center gap-3 p-3 h-full bg-background/5">
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-8 w-8 text-white hover:bg-white/20"
+        onClick={onExpand}
+      >
+        <ChevronLeft className="w-4 h-4" />
+      </Button>
+
+      <div className="flex flex-col gap-2">
+        <Button
+          variant={mainTab === "3d" ? "default" : "ghost"}
+          size="icon"
+          className="h-8 w-8 text-white hover:bg-white/20"
+          onClick={() => { onMainTabChange("3d"); onExpand(); }}
+          title="Scène 3D"
+        >
+          🎬
+        </Button>
+        <Button
+          variant={mainTab === "html" ? "default" : "ghost"}
+          size="icon"
+          className="h-8 w-8 text-white hover:bg-white/20"
+          onClick={() => { onMainTabChange("html"); onExpand(); }}
+          title="HTML"
+        >
+          H
+        </Button>
+        <Button
+          variant={mainTab === "lights" ? "default" : "ghost"}
+          size="icon"
+          className="h-8 w-8 text-white hover:bg-white/20"
+          onClick={() => { onMainTabChange("lights"); onExpand(); }}
+          title="Lumières"
+        >
+          <Lightbulb className="w-4 h-4" />
+        </Button>
+        <Button
+          variant={mainTab === "graphics" ? "default" : "ghost"}
+          size="icon"
+          className="h-8 w-8 text-white hover:bg-white/20"
+          onClick={() => { onMainTabChange("graphics"); onExpand(); }}
+          title="Effets Graphiques"
+        >
+          <Sparkles className="w-4 h-4" />
+        </Button>
+        <Button
+          variant={mainTab === "settings" ? "default" : "ghost"}
+          size="icon"
+          className="h-8 w-8 text-white hover:bg-white/20"
+          onClick={() => { onMainTabChange("settings"); onExpand(); }}
+          title="Paramètres"
+        >
+          <SettingsIcon className="w-4 h-4" />
+        </Button>
+      </div>
+    </div>
+  )
 }
 
 export function AnimationEditor({
@@ -763,6 +997,10 @@ export function AnimationEditor({
   onFreeCameraModeChange,
   showLightGizmos,
   onShowLightGizmosChange,
+  showEnvironmentGizmo,
+  onShowEnvironmentGizmoChange,
+  showDOFFocusPlane,
+  onShowDOFFocusPlaneChange,
   selectedProductKeyframeIndex,
   onSelectProductKeyframe,
   selectedCameraKeyframeIndex,
@@ -775,6 +1013,9 @@ export function AnimationEditor({
   onTimelineFilterChange,
   isPlaying: propIsPlaying,
   onIsPlayingChange,
+  layoutMode = 'floating',
+  collapsed = false,
+  onCollapsedChange,
 }: AnimationEditorProps) {
   const [isOpen, setIsOpen] = useState(true)
   const isPlaying = propIsPlaying ?? false
@@ -802,6 +1043,14 @@ export function AnimationEditor({
   const [timelineMaxDuration, setTimelineMaxDuration] = useState<number>(10)
 
   const SNAP_THRESHOLD = 30
+
+  // Drag & drop sensors for camera timeline
+  const dndSensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  )
 
   // Auto-migrate lights without keyframes
   useEffect(() => {
@@ -954,10 +1203,20 @@ export function AnimationEditor({
   }, [isPlaying, onScrollChange])
 
   const addCameraKeyframe = () => {
+    // Find the last keyframe in the current timeline
+    const filteredKeyframes = config.camera.keyframes.filter(kf => kf.trigger === timelineFilter || !kf.trigger)
+
+    // Calculate progress for new keyframe: after the last one, or at 0% if none exist
+    let newProgress = 0
+    if (filteredKeyframes.length > 0) {
+      const lastKeyframe = filteredKeyframes[filteredKeyframes.length - 1]
+      newProgress = Math.min(lastKeyframe.progress + 0.1, 1) // +10% or max 100%
+    }
+
     // Create temporary keyframe with default values
     const tempKeyframe: CameraKeyframe = {
       id: `cam-${Date.now()}`,
-      progress: currentScroll,
+      progress: newProgress,
       position: { x: 0, y: 5, z: 50 },
       lookAt: { x: 0, y: 0, z: 0 },
       fov: 28,
@@ -982,9 +1241,20 @@ export function AnimationEditor({
   const addProductKeyframe = (product: string) => {
     if (!config.products[product]) return
 
+    // Find the last keyframe in the current timeline for this product
+    const existingKeyframes = config.products[product].keyframes || []
+    const filteredKeyframes = existingKeyframes.filter(kf => kf.trigger === timelineFilter || !kf.trigger)
+
+    // Calculate progress for new keyframe: after the last one, or at 0% if none exist
+    let newProgress = 0
+    if (filteredKeyframes.length > 0) {
+      const lastKeyframe = filteredKeyframes[filteredKeyframes.length - 1]
+      newProgress = Math.min(lastKeyframe.progress + 0.1, 1) // +10% or max 100%
+    }
+
     const newKeyframe: ProductKeyframe = {
       id: `${product}-${Date.now()}`,
-      progress: currentScroll,
+      progress: newProgress,
       position: { x: 0, y: 0, z: 0 },
       rotation: { x: 0, y: 0, z: 0 },
       scale: 1,
@@ -997,7 +1267,7 @@ export function AnimationEditor({
         ...config.products,
         [product]: {
           ...config.products[product],
-          keyframes: [...(config.products[product].keyframes || []), newKeyframe].sort(
+          keyframes: [...existingKeyframes, newKeyframe].sort(
             (a, b) => a.progress - b.progress,
           ),
         },
@@ -1080,6 +1350,14 @@ export function AnimationEditor({
     const domElement = element.element
     const computedStyle = window.getComputedStyle(domElement)
 
+    // Detect structural/background elements that should stay BEHIND 3D
+    const isStructural = element.tagName.toLowerCase() === 'body' ||
+                         element.tagName.toLowerCase() === 'section' ||
+                         element.selector.toLowerCase().includes('body') ||
+                         element.selector.toLowerCase().includes('section') ||
+                         element.classes.some(cls => cls.toLowerCase().startsWith('bg-') ||
+                                                    cls.toLowerCase().includes('background'))
+
     const newElement: HTMLElementConfig = {
       id: `html-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
       name,
@@ -1092,6 +1370,7 @@ export function AnimationEditor({
         height: computedStyle.height,
       },
       visible: true,
+      inFrontOf3D: !isStructural, // By default TRUE (devant), EXCEPT for body/section/backgrounds
       animations: [{
         id: `scroll-${Date.now()}`,
         name: "Scroll Animation",
@@ -1714,7 +1993,7 @@ ${injectedHtml}
     switch (animation.trigger) {
       case 'scroll':
         return (
-          <div className="text-xs text-muted-foreground">
+          <div className="text-xs text-white/70">
             Les keyframes utilisent la position de scroll (0-100%)
           </div>
         )
@@ -1785,7 +2064,7 @@ ${injectedHtml}
                 </SelectContent>
               </Select>
             </div>
-            <div className="col-span-2 text-xs text-muted-foreground">
+            <div className="col-span-2 text-xs text-white/70">
               Les keyframes représentent les états: progress 0 = avant, progress 1 = après
             </div>
           </div>
@@ -1806,7 +2085,7 @@ ${injectedHtml}
                 className="h-7 text-xs"
                 placeholder="0.5"
               />
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-xs text-white/70 mt-1">
                 0 = haut de l'écran, 1 = bas
               </p>
             </div>
@@ -2020,7 +2299,7 @@ ${injectedHtml}
 
         {/* Width/Height en mode avancé (optionnel) */}
         <details className="text-xs">
-          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+          <summary className="cursor-pointer text-white/70 hover:text-foreground">
             Dimensions avancées
           </summary>
           <div className="grid grid-cols-2 gap-2 mt-2">
@@ -2084,80 +2363,138 @@ ${injectedHtml}
   return (
     <div
       ref={panelRef}
-      className="simotion-editor fixed z-[100] max-h-[90vh] overflow-hidden flex flex-col bg-background border border-border rounded-xl shadow-2xl transition-[left,top] duration-150"
-      style={{
+      className={cn(
+        "simotion-editor fixed overflow-hidden flex flex-col transition-all duration-300",
+
+        // Side panel mode - iOS style + responsive
+        layoutMode === 'side' && [
+          "right-0 top-0 h-full z-90",
+          // iOS Thin Material
+          "backdrop-blur-[20px] saturate-[150%]",
+          "bg-white/[0.05] dark:bg-white/[0.08]",
+          "border-l border-white/20",
+          "shadow-[-8px_0_32px_rgba(0,0,0,0.08)]",
+          // Responsive widths
+          collapsed
+            ? "w-12 sm:w-16" // 48px mobile, 64px desktop
+            : "w-full sm:w-[400px] lg:w-[480px]", // Full mobile, 400px tablet, 480px desktop
+        ],
+
+        // Floating mode (legacy)
+        layoutMode === 'floating' && [
+          "z-[100] max-h-[90vh]",
+          "bg-background border border-white/20 rounded-xl shadow-2xl",
+        ]
+      )}
+      style={layoutMode === 'floating' ? {
         left: panelPosition.x,
         top: panelPosition.y,
         width: `${panelWidth}px`,
         cursor: isDragging ? "grabbing" : "auto",
         transition: isDragging ? "none" : "left 0.15s ease-out, top 0.15s ease-out",
-      }}
+      } : undefined}
     >
-      {/* Resize handle on the right edge */}
-      <div
-        className="absolute top-0 right-0 w-1 h-full cursor-ew-resize hover:bg-primary/50 transition-colors z-10"
-        onMouseDown={handleResizeMouseDown}
-        style={{ cursor: isResizing ? "ew-resize" : "ew-resize" }}
-      />
-      <div
-        className="flex items-center justify-between p-3 border-b border-border cursor-grab active:cursor-grabbing select-none"
-        onMouseDown={handleHeaderMouseDown}
-      >
-        <div className="flex items-center gap-2">
-          <Move className="w-4 h-4 text-muted-foreground" />
-          <div className="flex items-center gap-1 bg-secondary rounded-lg p-1">
-            <Button
-              variant={mainTab === "3d" ? "default" : "ghost"}
-              size="sm"
-              className="h-7 text-xs px-3"
-              onClick={() => setMainTab("3d")}
-            >
-              Scène 3D
-            </Button>
-            <Button
-              variant={mainTab === "html" ? "default" : "ghost"}
-              size="sm"
-              className="h-7 text-xs px-3"
-              onClick={() => setMainTab("html")}
-              title="Simotion - Animation HTML"
-            >
-              HTML
-            </Button>
-            <Button
-              variant={mainTab === "lights" ? "default" : "ghost"}
-              size="sm"
-              className="h-7 text-xs px-2"
-              onClick={() => setMainTab("lights")}
-            >
-              <Lightbulb className="w-3 h-3" />
-            </Button>
-            <Button
-              variant={mainTab === "graphics" ? "default" : "ghost"}
-              size="sm"
-              className="h-7 text-xs px-2"
-              onClick={() => setMainTab("graphics")}
-              title="Effets Graphiques"
-            >
-              <Sparkles className="w-3 h-3" />
-            </Button>
-            <Button
-              variant={mainTab === "settings" ? "default" : "ghost"}
-              size="sm"
-              className="h-7 text-xs px-2"
-              onClick={() => setMainTab("settings")}
-            >
-              <SettingsIcon className="w-3 h-3" />
-            </Button>
-          </div>
-        </div>
-        <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setIsOpen(false)}>
-          ✕
-        </Button>
-      </div>
+      {collapsed && layoutMode === 'side' ? (
+        <CollapsedSidePanel
+          onExpand={() => onCollapsedChange?.(false)}
+          mainTab={mainTab}
+          onMainTabChange={setMainTab}
+        />
+      ) : (
+        <>
+          {/* Resize handle (floating mode only) */}
+          {layoutMode === 'floating' && (
+            <div
+              className="absolute top-0 right-0 w-1 h-full cursor-ew-resize hover:bg-primary/50 transition-colors z-10"
+              onMouseDown={handleResizeMouseDown}
+              style={{ cursor: isResizing ? "ew-resize" : "ew-resize" }}
+            />
+          )}
 
-      {/* Timeline scrubber - Hidden for settings/lights/graphics tabs */}
-      {(mainTab === "3d" || mainTab === "html") && (
-      <div className="p-4 border-b border-border space-y-3">
+          {/* Header */}
+          <div
+            className={cn(
+              "flex items-center gap-2 p-3 border-b",
+              layoutMode === 'side' ? "border-white/20 bg-transparent" : "border-white/20 cursor-grab active:cursor-grabbing select-none"
+            )}
+            {...(layoutMode === 'floating' && { onMouseDown: handleHeaderMouseDown })}
+          >
+            {/* Collapse button (side mode only) */}
+            {layoutMode === 'side' && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-white hover:bg-white/20"
+                onClick={() => onCollapsedChange?.(true)}
+              >
+                <ChevronRight className="w-4 h-4" />
+              </Button>
+            )}
+
+            {/* Draggable handle (floating mode only) */}
+            {layoutMode === 'floating' && (
+              <Move className="w-4 h-4 text-white/70" />
+            )}
+
+            {/* Tabs */}
+            <div className={cn("flex items-center gap-1 rounded-lg p-1 flex-1", layoutMode === 'side' ? "bg-white/5" : "bg-white/[0.05]")}>
+              <Button
+                variant={mainTab === "3d" ? "default" : "ghost"}
+                size="sm"
+                className={cn("h-7 text-xs px-3", layoutMode === 'side' && "text-white hover:bg-white/20")}
+                onClick={() => setMainTab("3d")}
+              >
+                Scène 3D
+              </Button>
+              <Button
+                variant={mainTab === "html" ? "default" : "ghost"}
+                size="sm"
+                className={cn("h-7 text-xs px-3", layoutMode === 'side' && "text-white hover:bg-white/20")}
+                onClick={() => setMainTab("html")}
+                title="Simotion - Animation HTML"
+              >
+                HTML
+              </Button>
+              <Button
+                variant={mainTab === "lights" ? "default" : "ghost"}
+                size="sm"
+                className={cn("h-7 text-xs px-2", layoutMode === 'side' && "text-white hover:bg-white/20")}
+                onClick={() => setMainTab("lights")}
+              >
+                <Lightbulb className="w-3 h-3" />
+              </Button>
+              <Button
+                variant={mainTab === "graphics" ? "default" : "ghost"}
+                size="sm"
+                className={cn("h-7 text-xs px-2", layoutMode === 'side' && "text-white hover:bg-white/20")}
+                onClick={() => setMainTab("graphics")}
+                title="Effets Graphiques"
+              >
+                <Sparkles className="w-3 h-3" />
+              </Button>
+              <Button
+                variant={mainTab === "settings" ? "default" : "ghost"}
+                size="sm"
+                className={cn("h-7 text-xs px-2", layoutMode === 'side' && "text-white hover:bg-white/20")}
+                onClick={() => setMainTab("settings")}
+              >
+                <SettingsIcon className="w-3 h-3" />
+              </Button>
+            </div>
+
+            {/* Close button (floating mode only) */}
+            {layoutMode === 'floating' && (
+              <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setIsOpen(false)}>
+                ✕
+              </Button>
+            )}
+          </div>
+        </>
+      )}
+
+      {/* Timeline scrubber - Now in BottomControlBar - Disabled */}
+      {false && (mainTab === "3d" || mainTab === "html") && (
+      <div className="p-4 border-b border-white/20 space-y-3">
         {/* Header avec contrôles play/pause et valeur actuelle */}
         <div className="flex items-center justify-between">
           <Label className="text-xs font-semibold">Timeline</Label>
@@ -2209,7 +2546,7 @@ ${injectedHtml}
               onChange={(e) => setTimelineMaxDuration(parseFloat(e.target.value) || 10)}
               className="h-6 w-16 text-xs"
             />
-            <span className="text-xs text-muted-foreground">secondes</span>
+            <span className="text-xs text-white/70">secondes</span>
           </div>
         )}
 
@@ -2226,13 +2563,13 @@ ${injectedHtml}
               onChange={(e) => setTimelineMaxDuration(parseFloat(e.target.value) || 2)}
               className="h-6 w-16 text-xs"
             />
-            <span className="text-xs text-muted-foreground">secondes</span>
+            <span className="text-xs text-white/70">secondes</span>
           </div>
         )}
 
         {/* Message pour hover/click */}
         {(timelineFilter === 'hover' || timelineFilter === 'click') && (
-          <div className="text-xs text-muted-foreground bg-muted p-2 rounded">
+          <div className="text-xs text-white/70 bg-white/[0.05] p-2 rounded">
             Les animations {TRIGGER_MODE_LABELS[timelineFilter]} utilisent 2 états (Avant/Après).
             Le slider permet de prévisualiser les états.
           </div>
@@ -2247,7 +2584,7 @@ ${injectedHtml}
         />
 
         {/* Barre de timeline avec keyframes */}
-        <div className="relative h-2 bg-secondary rounded-full">
+        <div className="relative h-2 bg-white/[0.05] rounded-full">
           {mainTab === "3d" && (
             <>
                 {/* Camera - filter by current timeline mode */}
@@ -2267,7 +2604,7 @@ ${injectedHtml}
                     ?.filter(kf => kf.trigger === timelineFilter || !kf.trigger) // Show only keyframes for current mode
                     ?.map((kf) => {
                     // Generate dynamic colors for each product
-                    const colors = ["bg-green-500", "bg-orange-500", "bg-purple-500", "bg-pink-500", "bg-yellow-500", "bg-red-500", "bg-indigo-500", "bg-teal-500"];
+                    const colors = ["bg-green-500", "bg-white/[0.15]", "bg-purple-500", "bg-pink-500", "bg-yellow-500", "bg-red-500", "bg-indigo-500", "bg-teal-500"];
                     const colorClass = colors[productIndex % colors.length];
 
                     return (
@@ -2293,7 +2630,7 @@ ${injectedHtml}
                         <div
                           key={kf.id}
                           className={`absolute top-0 w-1 h-2 rounded-full -translate-x-1/2 cursor-pointer hover:scale-150 transition-transform ${
-                            isSelected ? 'bg-orange-500 h-3 ring-2 ring-orange-300' : 'bg-violet-500'
+                            isSelected ? 'bg-white/[0.15] h-3 ring-2 ring-orange-300' : 'bg-violet-500'
                           }`}
                           style={{ left: `${kf.progress * 100}%` }}
                           title={`${el.name} [${TRIGGER_MODE_LABELS[anim.trigger]}] @ ${(kf.progress * 100).toFixed(0)}%`}
@@ -2310,7 +2647,7 @@ ${injectedHtml}
           </div>
         {/* Légende - adaptée selon le mode */}
         {timelineFilter !== 'hover' && timelineFilter !== 'click' && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
+          <div className="flex items-center gap-2 text-xs text-white/70 flex-wrap">
             <span className="bg-violet-600 text-white px-2 py-0.5 rounded text-xs font-medium">
               Mode: {TRIGGER_MODE_LABELS[timelineFilter]}
             </span>
@@ -2322,7 +2659,7 @@ ${injectedHtml}
                   <span className="w-2 h-2 bg-blue-500 rounded-full" /> Cam
                 </span>
                 {Object.entries(config.products).map(([key, product], productIndex) => {
-                  const colors = ["bg-green-500", "bg-orange-500", "bg-purple-500", "bg-pink-500", "bg-yellow-500", "bg-red-500", "bg-indigo-500", "bg-teal-500"];
+                  const colors = ["bg-green-500", "bg-white/[0.15]", "bg-purple-500", "bg-pink-500", "bg-yellow-500", "bg-red-500", "bg-indigo-500", "bg-teal-500"];
                   const colorClass = colors[productIndex % colors.length];
                   const shortName = product.name.length > 12 ? product.name.substring(0, 12) + "..." : product.name;
 
@@ -2357,7 +2694,14 @@ ${injectedHtml}
       <div className="flex-1 overflow-auto">
         {mainTab === "settings" ? (
           // Settings Panel
-          <SettingsPanel config={config} onConfigChange={onConfigChange} />
+          <SettingsPanel
+            config={config}
+            onConfigChange={onConfigChange}
+            showEnvironmentGizmo={showEnvironmentGizmo}
+            onShowEnvironmentGizmoChange={onShowEnvironmentGizmoChange}
+            showLightGizmos={showLightGizmos}
+            onShowLightGizmosChange={onShowLightGizmosChange}
+          />
         ) : mainTab === "lights" ? (
           // Lights Panel
           <div className="p-4 space-y-4">
@@ -2427,7 +2771,7 @@ ${injectedHtml}
                   className={`border-2 rounded-lg p-4 space-y-4 transition-all ${
                     isGizmoActive
                       ? 'border-primary bg-primary/5 shadow-lg'
-                      : 'border-border hover:border-primary/50'
+                      : 'border-white/20 hover:border-primary/50'
                   }`}
                 >
                   {/* Header with name, type badge and controls */}
@@ -2462,8 +2806,8 @@ ${injectedHtml}
 
                         {/* Gizmo Controls - Always visible for non-ambient lights */}
                         {light.type !== "ambient" && (
-                          <div className="bg-muted/50 rounded-md p-2 space-y-2">
-                            <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                          <div className="bg-white/[0.10] rounded-md p-2 space-y-2">
+                            <Label className="text-xs font-semibold text-white/70 uppercase tracking-wide">
                               Contrôles Gizmo 3D
                             </Label>
                             <div className="flex items-center gap-2">
@@ -2503,7 +2847,7 @@ ${injectedHtml}
                               )}
                             </div>
                             {isGizmoActive && (
-                              <p className="text-xs text-muted-foreground">
+                              <p className="text-xs text-white/70">
                                 ✨ Le gizmo est visible dans la scène 3D. Mode actif: <span className="font-semibold text-primary">{lightGizmoType === "translate" ? "Déplacement" : "Rotation"}</span>
                               </p>
                             )}
@@ -2528,7 +2872,7 @@ ${injectedHtml}
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <Label className="text-xs text-muted-foreground">Type</Label>
+                      <Label className="text-xs text-white/70">Type</Label>
                       <select
                         value={light.type}
                         onChange={(e) => {
@@ -2582,7 +2926,7 @@ ${injectedHtml}
                       </select>
                     </div>
                     <div>
-                      <Label className="text-xs text-muted-foreground">
+                      <Label className="text-xs text-white/70">
                         Intensité
                       </Label>
                       <Input
@@ -2602,14 +2946,14 @@ ${injectedHtml}
                         }}
                         className="h-7 text-xs"
                       />
-                      <p className="text-[9px] text-muted-foreground mt-1">
+                      <p className="text-[9px] text-white/70 mt-1">
                         Recommandé: Ambient 3, Directional 5-10, Point/Spot 10-15
                       </p>
                     </div>
                   </div>
 
                   <div>
-                    <Label className="text-xs text-muted-foreground">Couleur</Label>
+                    <Label className="text-xs text-white/70">Couleur</Label>
                     <Input
                       type="color"
                       value={currentKeyframe?.color ?? "#ffffff"}
@@ -2628,10 +2972,10 @@ ${injectedHtml}
 
                   {light.type !== "ambient" && currentKeyframe && (
                     <div>
-                      <Label className="text-xs text-muted-foreground">Position</Label>
+                      <Label className="text-xs text-white/70">Position</Label>
                       <div className="grid grid-cols-3 gap-2">
                         <div>
-                          <Label className="text-xs text-muted-foreground">X</Label>
+                          <Label className="text-xs text-white/70">X</Label>
                           <Input
                             type="number"
                             step={1}
@@ -2652,7 +2996,7 @@ ${injectedHtml}
                           />
                         </div>
                         <div>
-                          <Label className="text-xs text-muted-foreground">Y</Label>
+                          <Label className="text-xs text-white/70">Y</Label>
                           <Input
                             type="number"
                             step={1}
@@ -2673,7 +3017,7 @@ ${injectedHtml}
                           />
                         </div>
                         <div>
-                          <Label className="text-xs text-muted-foreground">Z</Label>
+                          <Label className="text-xs text-white/70">Z</Label>
                           <Input
                             type="number"
                             step={1}
@@ -2705,17 +3049,17 @@ ${injectedHtml}
           <div className="p-4 space-y-4">
             <div className="flex items-center justify-between">
               <Label className="text-sm font-semibold">Simotion - Éléments HTML</Label>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs text-white/70">
                 {config.htmlElements?.length || 0} élément(s)
               </span>
             </div>
 
 
             {/* Scanner Mode Toggle */}
-            <div className="flex items-center justify-between p-3 bg-card rounded-lg border border-border">
+            <div className="flex items-center justify-between p-3 backdrop-blur-md bg-white/[0.03] dark:bg-white/[0.05] rounded-lg border border-white/20">
               <div className="space-y-1">
                 <Label className="text-sm">Mode Scanner</Label>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-white/70">
                   {simotionEnabled
                     ? "Cliquez sur un élément pour l'ajouter"
                     : "Activez pour sélectionner des éléments"}
@@ -2731,14 +3075,14 @@ ${injectedHtml}
               </Button>
             </div>
 
-            <div className="bg-muted rounded-lg p-3 text-xs text-muted-foreground space-y-1">
+            <div className="bg-white/[0.05] rounded-lg p-3 text-xs text-white/70 space-y-1">
               <p>Les éléments ajoutés apparaissent dans la timeline avec une couleur <span className="text-violet-400">violette</span>.</p>
             </div>
 
             {/* List of configured HTML elements */}
             {config.htmlElements?.length > 0 ? (
               <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">Éléments configurés</Label>
+                <Label className="text-xs text-white/70">Éléments configurés</Label>
                 {config.htmlElements.map((element) => {
                   const migratedEl = migrateHTMLElementToV2(element)
                   const totalKeyframes = migratedEl.animations.reduce((sum, anim) => sum + anim.keyframes.length, 0)
@@ -2746,13 +3090,13 @@ ${injectedHtml}
                   return (
                   <div key={element.id} className="space-y-2">
                     <div
-                      className="p-2 bg-white rounded-lg border border-border shadow-sm hover:border-violet-500 transition-colors"
+                      className="p-2 backdrop-blur-md bg-white/[0.05] dark:bg-white/[0.08] rounded-lg border border-white/20 shadow-sm hover:border-violet-500 transition-colors"
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 bg-violet-500 rounded-full" />
                           <span className="text-sm text-foreground">{element.name}</span>
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-xs text-white/70">
                             ({migratedEl.animations.length} animation{migratedEl.animations.length > 1 ? 's' : ''}, {totalKeyframes} keyframe{totalKeyframes > 1 ? 's' : ''})
                           </span>
                         </div>
@@ -2766,7 +3110,7 @@ ${injectedHtml}
                               toggleHTMLElementVisibility(element.id)
                             }}
                           >
-                            {element.visible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3 text-muted-foreground" />}
+                            {element.visible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3 text-white/70" />}
                           </Button>
                           <Button
                             variant="ghost"
@@ -2788,7 +3132,7 @@ ${injectedHtml}
                 })}
               </div>
             ) : (
-              <div className="text-center py-8 text-muted-foreground text-sm">
+              <div className="text-center py-8 text-white/70 text-sm">
                 Aucun élément HTML configuré.
                 <br />
                 <span className="text-xs">Activez le mode scanner pour commencer.</span>
@@ -2800,16 +3144,16 @@ ${injectedHtml}
           <div className="p-4 space-y-6">
             <div>
               <Label className="text-base font-bold">Effets Graphiques</Label>
-              <p className="text-xs text-muted-foreground mt-1">Post-processing caméra et systèmes de particules</p>
+              <p className="text-xs text-white/70 mt-1">Post-processing caméra et systèmes de particules</p>
             </div>
 
             {/* POST-PROCESSING SECTION */}
-            <div className="space-y-4 border-b border-border pb-6">
+            <div className="space-y-4 border-b border-white/20 pb-6">
               <Label className="text-sm font-semibold">💫 Post-Processing Caméra</Label>
 
               <div className="space-y-3">
                 {/* Bloom */}
-                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                <div className="p-3 bg-white/[0.08] rounded-lg space-y-2">
                   <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -2831,7 +3175,7 @@ ${injectedHtml}
                   {config.postProcessing?.bloom?.enabled && (
                     <div className="ml-6 grid grid-cols-2 gap-2">
                       <div>
-                        <Label className="text-xs text-muted-foreground">Intensité</Label>
+                        <Label className="text-xs text-white/70">Intensité</Label>
                         <Input
                           type="number"
                           min={0}
@@ -2851,7 +3195,7 @@ ${injectedHtml}
                         />
                       </div>
                       <div>
-                        <Label className="text-xs text-muted-foreground">Seuil</Label>
+                        <Label className="text-xs text-white/70">Seuil</Label>
                         <Input
                           type="number"
                           min={0}
@@ -2875,7 +3219,7 @@ ${injectedHtml}
                 </div>
 
                 {/* God Rays / Lens Flare */}
-                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                <div className="p-3 bg-white/[0.08] rounded-lg space-y-2">
                   <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -2897,7 +3241,7 @@ ${injectedHtml}
                   {config.postProcessing?.godRays?.enabled && (
                     <div className="ml-6 grid grid-cols-2 gap-2">
                       <div>
-                        <Label className="text-xs text-muted-foreground">Densité</Label>
+                        <Label className="text-xs text-white/70">Densité</Label>
                         <Input
                           type="number"
                           min={0}
@@ -2917,7 +3261,7 @@ ${injectedHtml}
                         />
                       </div>
                       <div>
-                        <Label className="text-xs text-muted-foreground">Poids</Label>
+                        <Label className="text-xs text-white/70">Poids</Label>
                         <Input
                           type="number"
                           min={0}
@@ -2941,7 +3285,7 @@ ${injectedHtml}
                 </div>
 
                 {/* Vignette */}
-                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                <div className="p-3 bg-white/[0.08] rounded-lg space-y-2">
                   <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -2962,7 +3306,7 @@ ${injectedHtml}
                   </div>
                   {config.postProcessing?.vignette?.enabled && (
                     <div className="ml-6">
-                      <Label className="text-xs text-muted-foreground">Obscurité</Label>
+                      <Label className="text-xs text-white/70">Obscurité</Label>
                       <Input
                         type="number"
                         min={0}
@@ -2985,7 +3329,7 @@ ${injectedHtml}
                 </div>
 
                 {/* Chromatic Aberration */}
-                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                <div className="p-3 bg-white/[0.08] rounded-lg space-y-2">
                   <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -3006,7 +3350,7 @@ ${injectedHtml}
                   </div>
                   {config.postProcessing?.chromaticAberration?.enabled && (
                     <div className="ml-6">
-                      <Label className="text-xs text-muted-foreground">Décalage</Label>
+                      <Label className="text-xs text-white/70">Décalage</Label>
                       <Input
                         type="number"
                         min={0}
@@ -3029,7 +3373,7 @@ ${injectedHtml}
                 </div>
 
                 {/* Depth of Field */}
-                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                <div className="p-3 bg-white/[0.08] rounded-lg space-y-2">
                   <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -3051,7 +3395,7 @@ ${injectedHtml}
                   {config.postProcessing?.depthOfField?.enabled && (
                     <div className="ml-6 grid grid-cols-2 gap-2">
                       <div>
-                        <Label className="text-xs text-muted-foreground">Distance Focus</Label>
+                        <Label className="text-xs text-white/70">Distance Focus</Label>
                         <Input
                           type="number"
                           min={0}
@@ -3071,7 +3415,7 @@ ${injectedHtml}
                         />
                       </div>
                       <div>
-                        <Label className="text-xs text-muted-foreground">Bokeh</Label>
+                        <Label className="text-xs text-white/70">Bokeh</Label>
                         <Input
                           type="number"
                           min={0}
@@ -3090,12 +3434,27 @@ ${injectedHtml}
                           className="h-7 text-xs"
                         />
                       </div>
+
+                      {/* DOF Focus Plane Toggle */}
+                      {showDOFFocusPlane !== undefined && onShowDOFFocusPlaneChange && (
+                        <div className="col-span-2 flex items-center gap-2 mt-2 p-2 bg-white/[0.05] rounded">
+                          <Checkbox
+                            id="show-dof-plane"
+                            checked={showDOFFocusPlane}
+                            onCheckedChange={(checked) => onShowDOFFocusPlaneChange(checked as boolean)}
+                            className="w-3 h-3"
+                          />
+                          <Label htmlFor="show-dof-plane" className="text-xs cursor-pointer text-white/80">
+                            Afficher le plan de focus
+                          </Label>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
 
                 {/* Noise */}
-                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                <div className="p-3 bg-white/[0.08] rounded-lg space-y-2">
                   <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -3116,7 +3475,7 @@ ${injectedHtml}
                   </div>
                   {config.postProcessing?.noise?.enabled && (
                     <div className="ml-6">
-                      <Label className="text-xs text-muted-foreground">Opacité</Label>
+                      <Label className="text-xs text-white/70">Opacité</Label>
                       <Input
                         type="number"
                         min={0}
@@ -3146,7 +3505,7 @@ ${injectedHtml}
 
               <div className="space-y-3">
                 {/* Sparkles */}
-                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                <div className="p-3 bg-white/[0.08] rounded-lg space-y-2">
                   <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -3168,7 +3527,7 @@ ${injectedHtml}
                   {config.particles?.sparkles?.enabled && (
                     <div className="ml-6 grid grid-cols-2 gap-2">
                       <div>
-                        <Label className="text-xs text-muted-foreground">Quantité</Label>
+                        <Label className="text-xs text-white/70">Quantité</Label>
                         <Input
                           type="number"
                           min={10}
@@ -3187,7 +3546,7 @@ ${injectedHtml}
                         />
                       </div>
                       <div>
-                        <Label className="text-xs text-muted-foreground">Couleur</Label>
+                        <Label className="text-xs text-white/70">Couleur</Label>
                         <Input
                           type="color"
                           value={config.particles.sparkles.color || "#ffffff"}
@@ -3208,7 +3567,7 @@ ${injectedHtml}
                 </div>
 
                 {/* Stars */}
-                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                <div className="p-3 bg-white/[0.08] rounded-lg space-y-2">
                   <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -3229,7 +3588,7 @@ ${injectedHtml}
                   </div>
                   {config.particles?.stars?.enabled && (
                     <div className="ml-6">
-                      <Label className="text-xs text-muted-foreground">Quantité</Label>
+                      <Label className="text-xs text-white/70">Quantité</Label>
                       <Input
                         type="number"
                         min={100}
@@ -3251,7 +3610,7 @@ ${injectedHtml}
                 </div>
 
                 {/* Rain */}
-                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                <div className="p-3 bg-white/[0.08] rounded-lg space-y-2">
                   <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -3272,7 +3631,7 @@ ${injectedHtml}
                   </div>
                   {config.particles?.rain?.enabled && (
                     <div className="ml-6">
-                      <Label className="text-xs text-muted-foreground">Quantité</Label>
+                      <Label className="text-xs text-white/70">Quantité</Label>
                       <Input
                         type="number"
                         min={100}
@@ -3294,7 +3653,7 @@ ${injectedHtml}
                 </div>
 
                 {/* Snow */}
-                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                <div className="p-3 bg-white/[0.08] rounded-lg space-y-2">
                   <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -3315,7 +3674,7 @@ ${injectedHtml}
                   </div>
                   {config.particles?.snow?.enabled && (
                     <div className="ml-6">
-                      <Label className="text-xs text-muted-foreground">Quantité</Label>
+                      <Label className="text-xs text-white/70">Quantité</Label>
                       <Input
                         type="number"
                         min={50}
@@ -3337,7 +3696,7 @@ ${injectedHtml}
                 </div>
 
                 {/* Fireflies */}
-                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                <div className="p-3 bg-white/[0.08] rounded-lg space-y-2">
                   <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -3359,7 +3718,7 @@ ${injectedHtml}
                   {config.particles?.fireflies?.enabled && (
                     <div className="ml-6 grid grid-cols-2 gap-2">
                       <div>
-                        <Label className="text-xs text-muted-foreground">Quantité</Label>
+                        <Label className="text-xs text-white/70">Quantité</Label>
                         <Input
                           type="number"
                           min={10}
@@ -3378,7 +3737,7 @@ ${injectedHtml}
                         />
                       </div>
                       <div>
-                        <Label className="text-xs text-muted-foreground">Couleur</Label>
+                        <Label className="text-xs text-white/70">Couleur</Label>
                         <Input
                           type="color"
                           value={config.particles.fireflies.color || "#ffff00"}
@@ -3399,7 +3758,7 @@ ${injectedHtml}
                 </div>
 
                 {/* Confetti */}
-                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                <div className="p-3 bg-white/[0.08] rounded-lg space-y-2">
                   <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -3420,7 +3779,7 @@ ${injectedHtml}
                   </div>
                   {config.particles?.confetti?.enabled && (
                     <div className="ml-6">
-                      <Label className="text-xs text-muted-foreground">Quantité</Label>
+                      <Label className="text-xs text-white/70">Quantité</Label>
                       <Input
                         type="number"
                         min={50}
@@ -3442,7 +3801,7 @@ ${injectedHtml}
                 </div>
 
                 {/* Smoke */}
-                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                <div className="p-3 bg-white/[0.08] rounded-lg space-y-2">
                   <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -3464,7 +3823,7 @@ ${injectedHtml}
                   {config.particles?.smoke?.enabled && (
                     <div className="ml-6 grid grid-cols-2 gap-2">
                       <div>
-                        <Label className="text-xs text-muted-foreground">Quantité</Label>
+                        <Label className="text-xs text-white/70">Quantité</Label>
                         <Input
                           type="number"
                           min={10}
@@ -3483,7 +3842,7 @@ ${injectedHtml}
                         />
                       </div>
                       <div>
-                        <Label className="text-xs text-muted-foreground">Couleur</Label>
+                        <Label className="text-xs text-white/70">Couleur</Label>
                         <Input
                           type="color"
                           value={config.particles.smoke.color || "#888888"}
@@ -3504,7 +3863,7 @@ ${injectedHtml}
                 </div>
 
                 {/* Bubbles */}
-                <div className="p-3 bg-muted/30 rounded-lg space-y-2">
+                <div className="p-3 bg-white/[0.08] rounded-lg space-y-2">
                   <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -3525,7 +3884,7 @@ ${injectedHtml}
                   </div>
                   {config.particles?.bubbles?.enabled && (
                     <div className="ml-6">
-                      <Label className="text-xs text-muted-foreground">Quantité</Label>
+                      <Label className="text-xs text-white/70">Quantité</Label>
                       <Input
                         type="number"
                         min={20}
@@ -3566,18 +3925,20 @@ ${injectedHtml}
             {/* Camera Tab */}
             <TabsContent value="camera" className="p-4 space-y-4">
               <div className="flex items-center justify-between">
-                <Label className="text-sm">Camera Keyframes</Label>
-                <Button variant="outline" size="sm" onClick={addCameraKeyframe}>
-                  + Add
-                </Button>
+                <Label className="text-sm">Camera Timeline</Label>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={addCameraKeyframe}>
+                    + Keyframe
+                  </Button>
+                </div>
               </div>
 
               {/* Free Camera Mode Toggle */}
-              <div className="space-y-2 border rounded-md p-3 bg-muted/30">
+              <div className="space-y-2 border rounded-md p-3 bg-white/[0.08]">
                 <div className="flex items-center justify-between">
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">Mode Caméra Libre</Label>
-                    <p className="text-[10px] text-muted-foreground">Clic droit + souris pour regarder, WASD/Flèches pour se déplacer, Q/E pour monter/descendre</p>
+                    <p className="text-[10px] text-white/70">Clic droit + souris pour regarder, WASD/Flèches pour se déplacer, Q/E pour monter/descendre</p>
                   </div>
                   <Button
                     variant={freeCameraMode ? "default" : "secondary"}
@@ -3591,7 +3952,7 @@ ${injectedHtml}
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">Damping</Label>
+                <Label className="text-xs text-white/70">Damping</Label>
                 <div className="flex items-center gap-3">
                   <Input
                     type="number"
@@ -3608,27 +3969,82 @@ ${injectedHtml}
                 </div>
               </div>
               <div className="space-y-2">
-                {config.camera.keyframes
-                  .filter(kf => kf.trigger === timelineFilter || !kf.trigger) // Filter by current timeline mode
-                  .map((kf, filteredIndex) => {
-                    // Find original index in unfiltered array
-                    const originalIndex = config.camera.keyframes.findIndex(k => k.id === kf.id)
-                    return (
-                      <KeyframeEditor
-                        key={kf.id}
-                        keyframe={kf}
-                        type="camera"
-                        onUpdate={(updated) => updateCameraKeyframe(originalIndex, updated as CameraKeyframe)}
-                        onDelete={() => deleteCameraKeyframe(originalIndex)}
-                        onDuplicate={() => duplicateCameraKeyframe(originalIndex)}
-                        isSelected={selectedCameraKeyframeIndex === originalIndex}
-                        onSelect={() => onSelectCameraKeyframe(selectedCameraKeyframeIndex === originalIndex ? null : originalIndex)}
-                      />
-                    )
-                  })}
-                {config.camera.keyframes.filter(kf => kf.trigger === timelineFilter || !kf.trigger).length === 0 && (
-                  <p className="text-sm text-muted-foreground">Aucun keyframe pour ce mode de timeline. Cliquez sur "+ Add Camera Keyframe" pour en créer un.</p>
-                )}
+                {/* Simplified timeline: only keyframes with drag & drop */}
+                {(() => {
+                  const filteredKeyframes = config.camera.keyframes.filter(
+                    kf => kf.trigger === timelineFilter || !kf.trigger
+                  )
+
+                  if (filteredKeyframes.length === 0) {
+                    return <p className="text-sm text-white/70">Aucune keyframe. Ajoutez-en avec "+ Keyframe".</p>
+                  }
+
+                  const handleDragEnd = (event: DragEndEvent) => {
+                    const { active, over } = event
+                    if (!over || active.id === over.id) return
+
+                    const oldIndex = filteredKeyframes.findIndex(kf => kf.id === active.id)
+                    const newIndex = filteredKeyframes.findIndex(kf => kf.id === over.id)
+                    if (oldIndex === -1 || newIndex === -1) return
+
+                    // Reorder keyframes
+                    const reorderedKeyframes = arrayMove(filteredKeyframes, oldIndex, newIndex)
+
+                    // Recalculate progress values
+                    const step = reorderedKeyframes.length > 1 ? 1 / (reorderedKeyframes.length - 1) : 0
+                    const updatedKeyframes = reorderedKeyframes.map((kf, index) => ({
+                      ...kf,
+                      progress: index * step
+                    }))
+
+                    // Update only camera.keyframes
+                    onConfigChange({
+                      ...config,
+                      camera: {
+                        ...config.camera,
+                        keyframes: [
+                          ...config.camera.keyframes.filter(kf => kf.trigger !== timelineFilter && kf.trigger),
+                          ...updatedKeyframes
+                        ].sort((a, b) => a.progress - b.progress)
+                      }
+                    })
+                  }
+
+                  return (
+                    <DndContext
+                      sensors={dndSensors}
+                      collisionDetection={closestCenter}
+                      onDragEnd={handleDragEnd}
+                    >
+                      <SortableContext
+                        items={filteredKeyframes.map(kf => kf.id)}
+                        strategy={verticalListSortingStrategy}
+                      >
+                        {filteredKeyframes.map((kf, index) => {
+                          const originalIndex = config.camera.keyframes.findIndex(k => k.id === kf.id)
+                          const isLast = index === filteredKeyframes.length - 1
+
+                          return (
+                            <SortableKeyframe
+                              key={kf.id}
+                              id={kf.id}
+                              keyframe={kf}
+                              originalIndex={originalIndex}
+                              isSelected={selectedCameraKeyframeIndex === originalIndex}
+                              isLastKeyframe={isLast}
+                              onUpdate={(updated) => updateCameraKeyframe(originalIndex, updated as CameraKeyframe)}
+                              onDelete={() => deleteCameraKeyframe(originalIndex)}
+                              onDuplicate={() => duplicateCameraKeyframe(originalIndex)}
+                              onSelect={() => onSelectCameraKeyframe(
+                                selectedCameraKeyframeIndex === originalIndex ? null : originalIndex
+                              )}
+                            />
+                          )
+                        })}
+                      </SortableContext>
+                    </DndContext>
+                  )
+                })()}
               </div>
             </TabsContent>
 
@@ -3648,19 +4064,6 @@ ${injectedHtml}
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1">
-                    <Button
-                      variant={grabMode === productKey ? "default" : "outline"}
-                      size="sm"
-                      className="h-7 px-2"
-                      onClick={() => {
-                        onGrabModeChange(grabMode === productKey ? null : productKey)
-                        if (gizmoMode === productKey) onGizmoModeChange(null)
-                      }}
-                      title="Déplacer avec la souris"
-                    >
-                      <Hand className="w-3 h-3 mr-1" />
-                      Grab
-                    </Button>
                     <Button
                       variant={gizmoMode === productKey && gizmoType === "translate" ? "default" : "outline"}
                       size="sm"
@@ -3705,7 +4108,7 @@ ${injectedHtml}
                     </Button>
                   </div>
                 </div>
-                <div className="space-y-2 max-h-64 overflow-auto">
+                <div className="space-y-2">
                   {product?.keyframes
                     ?.filter(kf => kf.trigger === timelineFilter || !kf.trigger) // Filter by current timeline mode
                     ?.map((kf, i) => {
@@ -3723,7 +4126,7 @@ ${injectedHtml}
                           onSelect={() => onSelectProductKeyframe(productKey, selectedProductKeyframeIndex[productKey] === originalIndex ? null : originalIndex)}
                         />
                       )
-                    }) || <p className="text-sm text-muted-foreground">Aucun keyframe pour ce mode de timeline. Cliquez sur "+ Add" pour en créer un.</p>}
+                    }) || <p className="text-sm text-white/70">Aucun keyframe pour ce mode de timeline. Cliquez sur "+ Add" pour en créer un.</p>}
                 </div>
               </TabsContent>
             ))}
@@ -3732,10 +4135,11 @@ ${injectedHtml}
         ) : null}
       </div>
 
-      {/* Footer Actions */}
-      <div className="p-4 border-t border-border space-y-2">
+      {/* Footer Actions - Hidden when collapsed in side mode */}
+      {(layoutMode === 'floating' || !collapsed) && (
+      <div className="p-4 border-t border-white/20 space-y-2">
         <div className="space-y-2">
-          <Label className="text-xs text-muted-foreground">Global Damping</Label>
+          <Label className="text-xs text-white/70">Global Damping</Label>
           <div className="flex items-center gap-3">
             <Input
               type="number"
@@ -3752,7 +4156,7 @@ ${injectedHtml}
           </div>
         </div>
         <div className="flex items-center justify-between">
-          <Label className="text-xs text-muted-foreground">World Rotation</Label>
+          <Label className="text-xs text-white/70">World Rotation</Label>
           <Switch
             checked={config.useWorldRotation}
             onCheckedChange={(checked) => onConfigChange({ ...config, useWorldRotation: checked })}
@@ -3782,12 +4186,14 @@ ${injectedHtml}
         {/* Production Build Button */}
         <Button
           size="sm"
-          className="w-full bg-gradient-to-r from-violet-600 to-pink-600 hover:from-violet-700 hover:to-pink-700 text-white"
+          variant="outline"
+          className="w-full"
           onClick={handleProductionBuild}
         >
           <Download className="w-3 h-3 mr-2" /> Production Build
         </Button>
       </div>
+      )}
     </div>
   )
 }

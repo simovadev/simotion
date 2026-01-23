@@ -33,9 +33,22 @@ interface SettingsPanelProps {
   onConfigChange: (config: AnimationConfig) => void
   simotionEnabled?: boolean
   onSimotionEnabledChange?: (enabled: boolean) => void
+  showEnvironmentGizmo?: boolean
+  onShowEnvironmentGizmoChange?: (show: boolean) => void
+  showLightGizmos?: boolean
+  onShowLightGizmosChange?: (show: boolean) => void
 }
 
-export function SettingsPanel({ config, onConfigChange, simotionEnabled = false, onSimotionEnabledChange }: SettingsPanelProps) {
+export function SettingsPanel({
+  config,
+  onConfigChange,
+  simotionEnabled = false,
+  onSimotionEnabledChange,
+  showEnvironmentGizmo = false,
+  onShowEnvironmentGizmoChange,
+  showLightGizmos = false,
+  onShowLightGizmosChange
+}: SettingsPanelProps) {
   const [projectName, setProjectName] = useState(config.settings.projectName)
   const [projectDescription, setProjectDescription] = useState(config.settings.projectDescription)
 
@@ -285,8 +298,8 @@ export function SettingsPanel({ config, onConfigChange, simotionEnabled = false,
   }
 
   return (
-    <div className="h-full bg-background border-l border-border overflow-y-auto">
-      <div className="p-4 border-b border-border flex items-center justify-between sticky top-0 bg-background z-10">
+    <div className="h-full bg-transparent border-l border-white/20 overflow-y-auto">
+      <div className="p-4 border-b border-white/20 flex items-center justify-between sticky top-0 backdrop-blur-xl bg-white/[0.03] z-10">
         <div className="flex items-center gap-2">
           <SettingsIcon className="w-5 h-5" />
           <h2 className="text-lg font-semibold">Simotion</h2>
@@ -386,6 +399,30 @@ export function SettingsPanel({ config, onConfigChange, simotionEnabled = false,
                     ...config,
                     settings: { ...config.settings, useEnvironmentLighting: checked }
                   })}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="showEnvironmentGizmo">Gizmo d'environnement 3D</Label>
+                  <p className="text-xs text-muted-foreground">Grille et axes XYZ dans la scène</p>
+                </div>
+                <Switch
+                  id="showEnvironmentGizmo"
+                  checked={showEnvironmentGizmo}
+                  onCheckedChange={(checked) => onShowEnvironmentGizmoChange?.(checked)}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="showLightGizmos">Gizmos de lumière</Label>
+                  <p className="text-xs text-muted-foreground">Afficher les indicateurs visuels des lumières</p>
+                </div>
+                <Switch
+                  id="showLightGizmos"
+                  checked={showLightGizmos}
+                  onCheckedChange={(checked) => onShowLightGizmosChange?.(checked)}
                 />
               </div>
 

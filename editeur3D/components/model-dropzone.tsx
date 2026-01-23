@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Upload, Trash2, Box, Loader2 } from 'lucide-react';
 import { modelCache, CachedModel } from '@/lib/model-cache';
+import { extractModel, type ExtractedModel } from '@/lib/model-extractor';
+import { convertToGLB } from '@/lib/model-converter';
+import { ModelImportPreview, type ImportConfig } from './model-import-preview';
 
 interface ModelDropzoneProps {
     onModelAdded?: (model: CachedModel) => void;
@@ -17,6 +20,7 @@ export function ModelDropzone({ onModelAdded, onModelDeleted, onModelSelected }:
     const [models, setModels] = useState<CachedModel[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+    const [previewModel, setPreviewModel] = useState<ExtractedModel | null>(null);
 
     // Charger les modèles au montage
     useEffect(() => {
@@ -53,7 +57,7 @@ export function ModelDropzone({ onModelAdded, onModelDeleted, onModelSelected }:
         setIsDragging(false);
 
         const files = Array.from(e.dataTransfer.files);
-        const validExtensions = ['.glb', '.gltf', '.obj', '.fbx'];
+        const validExtensions = ['.glb', '.gltf', '.obj', '.fbx', '.zip'];
 
         for (const file of files) {
             const ext = '.' + file.name.split('.').pop()?.toLowerCase();
@@ -64,79 +68,100 @@ export function ModelDropzone({ onModelAdded, onModelDeleted, onModelSelected }:
             }
 
             try {
-                setUploadProgress(`${file.name}...`);
-                const model = await modelCache.saveModel(file);
-                setModels(prev => [...prev, model]);
-                onModelAdded?.(model);
-                console.log('[ModelDropzone] Model added:', model.name);
+                setUploadProgress(`Analyse de ${file.name}...`);
+
+                // Extract model (handles ZIP automatically)
+                const extracted = await extractModel(file);
+
+                // Show preview
+                setPreviewModel(extracted);
+                setUploadProgress(null);
+
+                // Only process one file at a time for preview
+                break;
             } catch (error) {
-                console.error('[ModelDropzone] Failed to save model:', error);
+                console.error('[ModelDropzone] Failed to extract model:', error);
+                setUploadProgress(null);
             }
         }
-
-        setUploadProgress(null);
-    }, [onModelAdded]);
+    }, []);
 
     const handleFileInput = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []);
 
         for (const file of files) {
             try {
-                setUploadProgress(`${file.name}...`);
-                const model = await modelCache.saveModel(file);
+                setUploadProgress(`Analyse de ${file.name}...`);
 
-                // If OBJ file, prompt for textures
-                if (file.name.toLowerCase().endsWith('.obj')) {
-                    const textureInput = document.createElement('input');
-                    textureInput.type = 'file';
-                    textureInput.multiple = true;
-                    textureInput.accept = '.png,.jpg,.jpeg';
+                // Extract model (handles ZIP automatically)
+                const extracted = await extractModel(file);
 
-                    textureInput.onchange = async (texEvent: Event) => {
-                        const target = texEvent.target as HTMLInputElement;
-                        if (target.files && target.files.length > 0) {
-                            const textureFiles = Array.from(target.files);
+                // Show preview
+                setPreviewModel(extracted);
+                setUploadProgress(null);
 
-                            try {
-                                setUploadProgress(`Adding ${textureFiles.length} texture(s)...`);
-                                await modelCache.addTextures(model.id, textureFiles);
-                                console.log('[ModelDropzone] Textures added:', textureFiles.length);
-
-                                // Refresh models list to show updated textures
-                                await loadModels();
-                            } catch (error) {
-                                console.error('[ModelDropzone] Failed to add textures:', error);
-                            } finally {
-                                setUploadProgress(null);
-                            }
-                        } else {
-                            setUploadProgress(null);
-                        }
-                    };
-
-                    // Show dialog
-                    textureInput.click();
-
-                    // Set timeout to cancel if user doesn't select files
-                    setTimeout(() => {
-                        if (uploadProgress) {
-                            setUploadProgress(null);
-                        }
-                    }, 30000); // 30 second timeout
-                } else {
-                    setUploadProgress(null);
-                }
-
-                setModels(prev => [...prev, model]);
-                onModelAdded?.(model);
+                // Only process one file at a time for preview
+                break;
             } catch (error) {
-                console.error('[ModelDropzone] Failed to save model:', error);
+                console.error('[ModelDropzone] Failed to extract model:', error);
                 setUploadProgress(null);
             }
         }
 
         e.target.value = '';
-    }, [onModelAdded, uploadProgress]);
+    }, []);
+
+    const handleImportConfirm = useCallback(async (config: ImportConfig) => {
+        if (!previewModel) return;
+
+        try {
+            setUploadProgress(`Import de ${previewModel.metadata.name}...`);
+
+            let finalBlob: Blob = previewModel.mainFile instanceof Blob
+                ? previewModel.mainFile
+                : new Blob([previewModel.mainFile]);
+
+            // Always process through converter to apply transparency and other optimizations
+            if (config.convertToGLB || previewModel.type === 'glb') {
+                setUploadProgress(previewModel.type === 'glb' ? 'Traitement du modèle...' : 'Conversion en GLB...');
+                const result = await convertToGLB(previewModel);
+                finalBlob = result.glb;
+            }
+
+            // Create final file
+            const fileName = previewModel.metadata.name + (config.convertToGLB ? '.glb' : `.${previewModel.type}`);
+            const finalFile = new File([finalBlob], fileName, { type: finalBlob.type });
+
+            // Save to cache
+            setUploadProgress(`Sauvegarde...`);
+            const model = await modelCache.saveModel(finalFile);
+
+            // Add textures to cache if any
+            if (previewModel.textures.size > 0) {
+                const textureFiles = Array.from(previewModel.textures.entries()).map(
+                    ([name, blob]) => new File([blob], name, { type: blob.type })
+                );
+                await modelCache.addTextures(model.id, textureFiles);
+            }
+
+            // Update models list
+            setModels(prev => [...prev, model]);
+            onModelAdded?.(model);
+
+            console.log('[ModelDropzone] Model imported successfully:', model.name);
+
+            // Close preview
+            setPreviewModel(null);
+        } catch (error) {
+            console.error('[ModelDropzone] Failed to import model:', error);
+        } finally {
+            setUploadProgress(null);
+        }
+    }, [previewModel, onModelAdded]);
+
+    const handleImportCancel = useCallback(() => {
+        setPreviewModel(null);
+    }, []);
 
     const handleDelete = useCallback(async (modelId: string, e: React.MouseEvent) => {
         e.stopPropagation();
@@ -176,14 +201,14 @@ export function ModelDropzone({ onModelAdded, onModelDeleted, onModelSelected }:
                             {isDragging ? 'Déposez ici' : 'Glissez-déposez vos modèles 3D'}
                         </p>
                         <p className="text-xs text-muted-foreground mt-1">
-                            GLB, GLTF, OBJ, FBX
+                            GLB, GLTF, OBJ, FBX, ZIP
                         </p>
                     </div>
 
                     <label>
                         <input
                             type="file"
-                            accept=".glb,.gltf,.obj,.fbx"
+                            accept=".glb,.gltf,.obj,.fbx,.zip"
                             multiple
                             onChange={handleFileInput}
                             className="hidden"
@@ -272,6 +297,15 @@ export function ModelDropzone({ onModelAdded, onModelDeleted, onModelSelected }:
                     <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
                     <span className="text-xs text-muted-foreground">Chargement...</span>
                 </div>
+            )}
+
+            {/* Import Preview */}
+            {previewModel && (
+                <ModelImportPreview
+                    extracted={previewModel}
+                    onConfirm={handleImportConfirm}
+                    onCancel={handleImportCancel}
+                />
             )}
         </div>
     );

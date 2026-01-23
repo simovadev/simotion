@@ -9,6 +9,8 @@ const DB_NAME = 'simotion-models';
 const DB_VERSION = 1;
 const STORE_NAME = 'models';
 
+export type ModelType = 'glb' | 'gltf' | 'obj' | 'fbx';
+
 export interface CachedModel {
     id: string;
     name: string;
@@ -29,6 +31,15 @@ export interface CachedModel {
         type: string;  // image/png, image/jpeg
         base64Data: string;  // data:image/png;base64,...
     }[];
+
+    // Model format information
+    modelType?: ModelType;
+
+    // Conversion metadata (if model was converted from another format)
+    converted?: {
+        toGLB: boolean;
+        originalFormat: string;
+    };
 }
 
 class ModelCache {

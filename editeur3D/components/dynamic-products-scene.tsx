@@ -6,6 +6,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { TransformControls } from "@react-three/drei"
 import * as THREE from "three"
 import type { AnimationConfig, ProductKeyframe } from "./animation-editor"
+import { GizmoOverlay } from "./scroll-experience"
 
 function LoadingFallback() {
   return (
@@ -169,6 +170,9 @@ function ProductModel({ url, config, visible, damping, groupRef, activeGizmoType
 
     // Set up initial geometry and material properties
     cloned.traverse((child) => {
+      // Configure all objects to be on layer 0 (scene objects, not gizmos)
+      child.layers.set(0)
+
       if (child instanceof THREE.Mesh) {
         // Clone geometry to avoid affecting original
         if (child.geometry) {
@@ -322,24 +326,25 @@ function ProductModel({ url, config, visible, damping, groupRef, activeGizmoType
     groupRef.current.scale.setScalar(THREE.MathUtils.lerp(groupRef.current.scale.x, config.scale, damping))
 
     // Update material properties
+    // If visible is false, force opacity to 0 regardless of keyframes
+    const targetOpacity = visible ? config.opacity : 0
+
     if (clonedSceneRef.current) {
       clonedSceneRef.current.traverse((child) => {
         if (child instanceof THREE.Mesh && child.material) {
           if (Array.isArray(child.material)) {
             child.material.forEach((mat) => {
               mat.transparent = true
-              mat.opacity = THREE.MathUtils.lerp(mat.opacity || 1, config.opacity, damping)
+              mat.opacity = THREE.MathUtils.lerp(mat.opacity || 1, targetOpacity, damping)
             })
           } else {
             child.material.transparent = true
-            child.material.opacity = THREE.MathUtils.lerp(child.material.opacity || 1, config.opacity, damping)
+            child.material.opacity = THREE.MathUtils.lerp(child.material.opacity || 1, targetOpacity, damping)
           }
         }
       })
     }
   })
-
-  if (!visible) return null
 
   return <group ref={groupRef} />
 }
@@ -431,36 +436,38 @@ export function DynamicProductsScene({
             url={product.modelUrl}
             groupRef={productRefs.current[productId]}
             config={productConfigs[productId]}
-            visible={product.visible !== false && productConfigs[productId].opacity > 0.01}
+            visible={product.visible !== false}
             damping={damping}
             activeGizmoType={gizmoMode === productId ? gizmoType : null}
           />
         )
       })}
 
-      {/* Transform Controls Gizmo */}
+      {/* Transform Controls Gizmo - Rendered on layer 1 without post-processing */}
       {gizmoMode && activeRef?.current && onGizmoChange && (
-        <TransformControls
-          object={activeRef.current}
-          mode={gizmoType}
-          onObjectChange={() => {
-            if (activeRef.current) {
-              if (gizmoType === "translate") {
-                onGizmoChange(gizmoMode, "position", {
-                  x: activeRef.current.position.x,
-                  y: activeRef.current.position.y,
-                  z: activeRef.current.position.z,
-                })
-              } else if (gizmoType === "rotate") {
-                onGizmoChange(gizmoMode, "rotation", {
-                  x: THREE.MathUtils.radToDeg(activeRef.current.rotation.x),
-                  y: THREE.MathUtils.radToDeg(activeRef.current.rotation.y),
-                  z: THREE.MathUtils.radToDeg(activeRef.current.rotation.z),
-                })
+        <GizmoOverlay>
+          <TransformControls
+            object={activeRef.current}
+            mode={gizmoType}
+            onObjectChange={() => {
+              if (activeRef.current) {
+                if (gizmoType === "translate") {
+                  onGizmoChange(gizmoMode, "position", {
+                    x: activeRef.current.position.x,
+                    y: activeRef.current.position.y,
+                    z: activeRef.current.position.z,
+                  })
+                } else if (gizmoType === "rotate") {
+                  onGizmoChange(gizmoMode, "rotation", {
+                    x: THREE.MathUtils.radToDeg(activeRef.current.rotation.x),
+                    y: THREE.MathUtils.radToDeg(activeRef.current.rotation.y),
+                    z: THREE.MathUtils.radToDeg(activeRef.current.rotation.z),
+                  })
+                }
               }
-            }
-          }}
-        />
+            }}
+          />
+        </GizmoOverlay>
       )}
     </Suspense>
   )

@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
-import { X, Plus, Trash2, Eye, EyeOff, Layers } from "lucide-react"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { X, Plus, Trash2, Eye, EyeOff, Layers, ChevronDown } from "lucide-react"
 import type { HTMLElementConfig, HTMLElementKeyframe, HTMLElementAnimation, ScannedElement, AnimationTriggerMode } from "../animation-editor"
 import { migrateHTMLElementToV2, TRIGGER_MODE_LABELS } from "../animation-editor"
 
@@ -32,6 +33,28 @@ interface Position {
   x: number
   y: number
 }
+
+// Liste des polices courantes
+const COMMON_FONTS = [
+  { value: 'inherit', label: 'Police par défaut' },
+  { value: 'Arial, sans-serif', label: 'Arial' },
+  { value: '"Times New Roman", Times, serif', label: 'Times New Roman' },
+  { value: '"Courier New", Courier, monospace', label: 'Courier New' },
+  { value: 'Georgia, serif', label: 'Georgia' },
+  { value: 'Verdana, sans-serif', label: 'Verdana' },
+  { value: 'Helvetica, Arial, sans-serif', label: 'Helvetica' },
+  { value: '"Comic Sans MS", cursive', label: 'Comic Sans MS' },
+  { value: 'Impact, Charcoal, sans-serif', label: 'Impact' },
+  { value: '"Lucida Console", Monaco, monospace', label: 'Lucida Console' },
+  { value: '"Palatino Linotype", "Book Antiqua", Palatino, serif', label: 'Palatino' },
+  { value: 'Tahoma, Geneva, sans-serif', label: 'Tahoma' },
+  { value: '"Trebuchet MS", Helvetica, sans-serif', label: 'Trebuchet MS' },
+  { value: '"Century Gothic", sans-serif', label: 'Century Gothic' },
+  { value: '"Lucida Sans Unicode", "Lucida Grande", sans-serif', label: 'Lucida Sans' },
+  { value: '"Arial Black", Gadget, sans-serif', label: 'Arial Black' },
+  { value: 'Garamond, serif', label: 'Garamond' },
+  { value: 'system-ui, -apple-system, sans-serif', label: 'System UI' },
+]
 
 function getSmartPosition(elementRect: DOMRect): Position {
   const menuWidth = 320
@@ -267,7 +290,7 @@ export function ContextualMenu({
   return (
     <div
       ref={menuRef}
-      className="simotion-menu fixed z-[9999] w-80 bg-card border border-border rounded-lg shadow-2xl"
+      className="simotion-menu fixed z-[9999] w-80 backdrop-blur-md bg-white/[0.08] border border-white/20 rounded-lg shadow-2xl"
       style={{
         left: position.x,
         top: position.y,
@@ -275,11 +298,11 @@ export function ContextualMenu({
     >
       {/* Header */}
       <div
-        className="flex items-center justify-between p-3 bg-muted border-b border-border cursor-move"
+        className="flex items-center justify-between p-3 bg-white/[0.05] border-b border-white/20 cursor-move"
         onMouseDown={handleDragStart}
       >
         <div className="flex items-center gap-2">
-          <span className="text-orange-400 font-mono text-sm">{element.tagName}</span>
+          <span className="text-white/70 font-mono text-sm">{element.tagName}</span>
           {element.id && <span className="text-blue-400 text-xs">#{element.id}</span>}
         </div>
         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onClose}>
@@ -291,7 +314,7 @@ export function ContextualMenu({
         {/* Not configured - Add element */}
         {!config && (
           <div className="space-y-3">
-            <div className="text-sm text-muted-foreground">
+            <div className="text-sm text-white/70">
               This element is not yet configured for animation.
             </div>
             <div className="space-y-2">
@@ -303,7 +326,7 @@ export function ContextualMenu({
                 className="h-8 text-sm"
               />
             </div>
-            <Button onClick={handleAddElement} className="w-full bg-orange-600 hover:bg-orange-700">
+            <Button onClick={handleAddElement} variant="outline" className="w-full">
               <Plus className="h-4 w-4 mr-2" />
               Add to Animation
             </Button>
@@ -350,7 +373,7 @@ export function ContextualMenu({
               </div>
 
               {!currentAnimation || currentKeyframes.length === 0 ? (
-                <div className="text-xs text-muted-foreground py-2">
+                <div className="text-xs text-white/70 py-2">
                   No keyframes for this animation mode. Add one to start animating.
                 </div>
               ) : (
@@ -368,8 +391,8 @@ export function ContextualMenu({
                         }}
                         className={`px-2 py-1 rounded text-xs transition-colors ${
                           selectedKeyframe?.id === kf.id
-                            ? 'bg-orange-600 text-white'
-                            : 'bg-muted text-foreground hover:bg-muted/80'
+                            ? 'bg-white/[0.15] text-white'
+                            : 'bg-white/[0.05] text-white hover:bg-white/[0.10]'
                         }`}
                       >
                         {(kf.progress * 100).toFixed(0)}%
@@ -383,7 +406,7 @@ export function ContextualMenu({
             {selectedKeyframe && (
               <div className="space-y-3 pt-2 border-t border-border">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-xs text-white/70">
                     Editing @ {(selectedKeyframe.progress * 100).toFixed(0)}%
                   </span>
                   <Button
@@ -436,7 +459,7 @@ export function ContextualMenu({
                         Après
                       </Button>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="text-xs text-white/70 mt-1">
                       {selectedKeyframe.progress === 0 ? 'État initial' : 'État au survol/clic'}
                     </p>
                   </div>
@@ -503,6 +526,312 @@ export function ContextualMenu({
                   />
                 </div>
 
+                {/* === ADVANCED TRANSFORMS === */}
+                <details className="group">
+                  <summary className="flex items-center justify-between cursor-pointer py-1 text-xs text-white/70 hover:text-white">
+                    <span>Transformations avancées</span>
+                    <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="pt-2 space-y-3">
+                    {/* Skew X/Y */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <Label className="text-xs">Skew X (°)</Label>
+                        <Slider
+                          value={[selectedKeyframe.skewX ?? 0]}
+                          min={-45}
+                          max={45}
+                          step={1}
+                          onValueChange={([v]) => handleKeyframeUpdate('skewX', v)}
+                          className="py-2"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Skew Y (°)</Label>
+                        <Slider
+                          value={[selectedKeyframe.skewY ?? 0]}
+                          min={-45}
+                          max={45}
+                          step={1}
+                          onValueChange={([v]) => handleKeyframeUpdate('skewY', v)}
+                          className="py-2"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </details>
+
+                {/* === CSS FILTERS === */}
+                <details className="group">
+                  <summary className="flex items-center justify-between cursor-pointer py-1 text-xs text-white/70 hover:text-white">
+                    <span>Filtres CSS</span>
+                    <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="pt-2 space-y-3">
+                    {/* Blur */}
+                    <div className="space-y-1">
+                      <Label className="text-xs">Blur ({selectedKeyframe.blur ?? 0}px)</Label>
+                      <Slider
+                        value={[selectedKeyframe.blur ?? 0]}
+                        min={0}
+                        max={20}
+                        step={0.5}
+                        onValueChange={([v]) => handleKeyframeUpdate('blur', v)}
+                        className="py-2"
+                      />
+                    </div>
+                  </div>
+                </details>
+
+                {/* === COLORS === */}
+                <details className="group">
+                  <summary className="flex items-center justify-between cursor-pointer py-1 text-xs text-white/70 hover:text-white">
+                    <span>Couleurs</span>
+                    <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="pt-2 space-y-3">
+                    {/* Background Color */}
+                    <div className="space-y-1">
+                      <Label className="text-xs">Couleur de fond</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          type="color"
+                          value={selectedKeyframe.backgroundColor || '#ffffff'}
+                          onChange={(e) => handleKeyframeUpdate('backgroundColor', e.target.value)}
+                          className="h-7 w-12 p-0 border-0"
+                        />
+                        <Input
+                          type="text"
+                          value={selectedKeyframe.backgroundColor || ''}
+                          onChange={(e) => handleKeyframeUpdate('backgroundColor', e.target.value || null)}
+                          placeholder="transparent"
+                          className="h-7 text-xs flex-1"
+                        />
+                      </div>
+                    </div>
+                    {/* Border Color */}
+                    <div className="space-y-1">
+                      <Label className="text-xs">Couleur bordure</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          type="color"
+                          value={selectedKeyframe.borderColor || '#ffffff'}
+                          onChange={(e) => handleKeyframeUpdate('borderColor', e.target.value)}
+                          className="h-7 w-12 p-0 border-0"
+                        />
+                        <Input
+                          type="text"
+                          value={selectedKeyframe.borderColor || ''}
+                          onChange={(e) => handleKeyframeUpdate('borderColor', e.target.value || null)}
+                          placeholder="none"
+                          className="h-7 text-xs flex-1"
+                        />
+                      </div>
+                    </div>
+                    {/* Text Color */}
+                    <div className="space-y-1">
+                      <Label className="text-xs">Couleur texte</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          type="color"
+                          value={selectedKeyframe.textColor || '#ffffff'}
+                          onChange={(e) => handleKeyframeUpdate('textColor', e.target.value)}
+                          className="h-7 w-12 p-0 border-0"
+                        />
+                        <Input
+                          type="text"
+                          value={selectedKeyframe.textColor || ''}
+                          onChange={(e) => handleKeyframeUpdate('textColor', e.target.value || null)}
+                          placeholder="inherit"
+                          className="h-7 text-xs flex-1"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </details>
+
+                {/* === BORDERS === */}
+                <details className="group">
+                  <summary className="flex items-center justify-between cursor-pointer py-1 text-xs text-white/70 hover:text-white">
+                    <span>Bordures</span>
+                    <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="pt-2 space-y-3">
+                    {/* Border Width */}
+                    <div className="space-y-1">
+                      <Label className="text-xs">Épaisseur ({selectedKeyframe.borderWidth ?? 0}px)</Label>
+                      <Slider
+                        value={[selectedKeyframe.borderWidth ?? 0]}
+                        min={0}
+                        max={20}
+                        step={1}
+                        onValueChange={([v]) => handleKeyframeUpdate('borderWidth', v)}
+                        className="py-2"
+                      />
+                    </div>
+                    {/* Border Radius */}
+                    <div className="space-y-1">
+                      <Label className="text-xs">Arrondi ({selectedKeyframe.borderRadius ?? 0}px)</Label>
+                      <Slider
+                        value={[selectedKeyframe.borderRadius ?? 0]}
+                        min={0}
+                        max={100}
+                        step={1}
+                        onValueChange={([v]) => handleKeyframeUpdate('borderRadius', v)}
+                        className="py-2"
+                      />
+                    </div>
+                  </div>
+                </details>
+
+                {/* === BOX SHADOW === */}
+                <details className="group">
+                  <summary className="flex items-center justify-between cursor-pointer py-1 text-xs text-white/70 hover:text-white">
+                    <span>Ombre</span>
+                    <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="pt-2 space-y-3">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <Label className="text-xs">Offset X ({selectedKeyframe.boxShadowX ?? 0}px)</Label>
+                        <Slider
+                          value={[selectedKeyframe.boxShadowX ?? 0]}
+                          min={-50}
+                          max={50}
+                          step={1}
+                          onValueChange={([v]) => handleKeyframeUpdate('boxShadowX', v)}
+                          className="py-2"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Offset Y ({selectedKeyframe.boxShadowY ?? 0}px)</Label>
+                        <Slider
+                          value={[selectedKeyframe.boxShadowY ?? 0]}
+                          min={-50}
+                          max={50}
+                          step={1}
+                          onValueChange={([v]) => handleKeyframeUpdate('boxShadowY', v)}
+                          className="py-2"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Blur ({selectedKeyframe.boxShadowBlur ?? 0}px)</Label>
+                      <Slider
+                        value={[selectedKeyframe.boxShadowBlur ?? 0]}
+                        min={0}
+                        max={50}
+                        step={1}
+                        onValueChange={([v]) => handleKeyframeUpdate('boxShadowBlur', v)}
+                        className="py-2"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Spread ({selectedKeyframe.boxShadowSpread ?? 0}px)</Label>
+                      <Slider
+                        value={[selectedKeyframe.boxShadowSpread ?? 0]}
+                        min={-20}
+                        max={50}
+                        step={1}
+                        onValueChange={([v]) => handleKeyframeUpdate('boxShadowSpread', v)}
+                        className="py-2"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Couleur ombre</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          type="color"
+                          value={selectedKeyframe.boxShadowColor || '#000000'}
+                          onChange={(e) => handleKeyframeUpdate('boxShadowColor', e.target.value)}
+                          className="h-7 w-12 p-0 border-0"
+                        />
+                        <Input
+                          type="text"
+                          value={selectedKeyframe.boxShadowColor || ''}
+                          onChange={(e) => handleKeyframeUpdate('boxShadowColor', e.target.value || null)}
+                          placeholder="rgba(0,0,0,0.3)"
+                          className="h-7 text-xs flex-1"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </details>
+
+                {/* === CLIP PATH === */}
+                <details className="group">
+                  <summary className="flex items-center justify-between cursor-pointer py-1 text-xs text-white/70 hover:text-white">
+                    <span>Clip / Reveal</span>
+                    <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="pt-2 space-y-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs">Clip Path</Label>
+                      <Input
+                        type="text"
+                        value={selectedKeyframe.clipPath || ''}
+                        onChange={(e) => handleKeyframeUpdate('clipPath', e.target.value || null)}
+                        placeholder="inset(0 50% 0 0)"
+                        className="h-7 text-xs"
+                      />
+                      <p className="text-[10px] text-white/50">
+                        Ex: inset(0 0 50% 0), circle(50%), polygon(...)
+                      </p>
+                    </div>
+                  </div>
+                </details>
+
+                {/* === TYPOGRAPHY === */}
+                <details className="group">
+                  <summary className="flex items-center justify-between cursor-pointer py-1 text-xs text-white/70 hover:text-white">
+                    <span>Typographie</span>
+                    <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="pt-2 space-y-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs">Font Size Δ ({selectedKeyframe.fontSize ?? 0}px)</Label>
+                      <Slider
+                        value={[selectedKeyframe.fontSize ?? 0]}
+                        min={-20}
+                        max={50}
+                        step={1}
+                        onValueChange={([v]) => handleKeyframeUpdate('fontSize', v)}
+                        className="py-2"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Letter Spacing ({selectedKeyframe.letterSpacing ?? 0}px)</Label>
+                      <Slider
+                        value={[selectedKeyframe.letterSpacing ?? 0]}
+                        min={-5}
+                        max={20}
+                        step={0.5}
+                        onValueChange={([v]) => handleKeyframeUpdate('letterSpacing', v)}
+                        className="py-2"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Font Family</Label>
+                      <Select
+                        value={selectedKeyframe.fontFamily || 'inherit'}
+                        onValueChange={(value) => handleKeyframeUpdate('fontFamily', value === 'inherit' ? null : value)}
+                      >
+                        <SelectTrigger className="h-8 text-xs w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {COMMON_FONTS.map((font) => (
+                            <SelectItem key={font.value} value={font.value} className="text-xs">
+                              {font.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-[10px] text-white/70">Animation progressive du style de texte</p>
+                    </div>
+                  </div>
+                </details>
+
                 {/* Profondeur - Toggle Devant/Derrière 3D PAR ÉLÉMENT */}
                 <div className="space-y-1">
                   <Label className="text-xs">Profondeur</Label>
@@ -514,7 +843,7 @@ export function ContextualMenu({
                     <Layers className="h-4 w-4 mr-2" />
                     {config?.inFrontOf3D ? 'Devant la 3D' : 'Derrière la 3D'}
                   </Button>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-[10px] text-white/70">
                     {config?.inFrontOf3D
                       ? 'Cet élément apparaît au-dessus de la scène 3D'
                       : 'Cet élément apparaît en arrière-plan de la scène 3D'

@@ -103,6 +103,128 @@
     scrollbar-width: none;
   }
 
+  /* ============================================
+     iOS-Style Glassmorphism Materials
+     ============================================ */
+  @layer utilities {
+    /* Ultra Material - Controls principaux */
+    .ios-ultra-material {
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      background-color: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    }
+
+    /* Thin Material - Panneaux secondaires */
+    .ios-thin-material {
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      background-color: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: -8px 0 32px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Dark mode variants */
+    .dark .ios-ultra-material {
+      background-color: rgba(255, 255, 255, 0.10);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .dark .ios-thin-material {
+      background-color: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    /* Text shadows pour lisibilité sur glass */
+    .glass-text {
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Scrollbar hiding (for mode badges) */
+    .scrollbar-hide {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .scrollbar-hide::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  /* ============================================
+     Force white text in simotion-editor
+     ============================================ */
+  .simotion-editor,
+  .simotion-editor * {
+    color: white !important;
+  }
+
+  .simotion-editor input::placeholder,
+  .simotion-editor textarea::placeholder {
+    color: rgba(255, 255, 255, 0.5) !important;
+  }
+
+  /* ============================================
+     Typography - SF Pro System Fonts
+     ============================================ */
+  @layer base {
+    /* SF Pro Display for headers, badges */
+    .font-sf-display {
+      font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    /* SF Pro Text for UI controls */
+    .font-sf-text {
+      font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+    }
+  }
+
+  /* ============================================
+     Animations - Spring Transitions
+     ============================================ */
+  .simotion-editor {
+    transition-property: width, transform, opacity;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1); /* Spring easing */
+    transition-duration: 450ms;
+  }
+
+  /* Timeline slider pulse animation */
+  @keyframes pulse-subtle {
+    0%, 100% {
+      opacity: 1;
+      filter: brightness(1);
+    }
+    50% {
+      opacity: 0.85;
+      filter: brightness(1.1);
+    }
+  }
+
+  .timeline-playing {
+    animation: pulse-subtle 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+
+  /* Hover scale micro-interaction */
+  .hover-scale {
+    transition: all 450ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .hover-scale:hover {
+    transform: scale(1.05);
+  }
+
+  .hover-scale:active {
+    transform: scale(0.95);
+  }
+
   /* Hide scrollbar on Simotion iframe */
   .simotion-injected-content {
     overflow: hidden !important;
@@ -112,21 +234,6 @@
     display: none !important;
     width: 0 !important;
     height: 0 !important;
-  }
-
-  /* Force tout le texte en noir */
-  label, p, span, input, textarea, button {
-    color: oklch(0.13 0 0) !important;
-  }
-
-  /* Exceptions pour les placeholders */
-  input::placeholder, textarea::placeholder {
-    color: oklch(0.5 0 0) !important;
-  }
-
-  /* Force les backgrounds blancs */
-  div[class*="sticky"], div[class*="border-b"] {
-    background-color: oklch(0.99 0 0) !important;
   }
 }
 

@@ -16,12 +16,14 @@ import {
 } from "@react-three/postprocessing"
 import * as THREE from "three"
 import { DynamicProductsScene } from "./dynamic-products-scene"
+import { BottomControlBar } from "./bottom-control-bar"
 import {
   AnimationEditor,
   defaultConfig,
   migrateHTMLElementToV2,
   type AnimationConfig,
   type CameraKeyframe,
+  type CameraTransition,
   type LightConfig,
   type LightKeyframe,
   type ScannedElement,
@@ -37,6 +39,8 @@ import {
   HTMLElementRenderer,
   HTMLElementGizmo,
 } from "./simotion"
+import { Button } from "@/components/ui/button"
+import { AlertCircle } from "lucide-react"
 
 // Interpolate between camera keyframes
 function interpolateCameraKeyframes(
@@ -102,6 +106,7 @@ function interpolateCameraKeyframes(
     }
   }
 
+  // Always interpolate smoothly - no camera jumps
   const t = (scrollProgress - prev.progress) / (next.progress - prev.progress)
   const smoothT = t * t * (3 - 2 * t)
 
@@ -236,6 +241,70 @@ function interpolateLightKeyframes(
   }
 }
 
+/**
+ * Calcule l'état de transition actuel
+ * Retourne null si pas de transition, ou un objet avec les infos de transition
+ */
+/**
+ * Calculate current transition state V2
+ * Returns the active transition and progress within the segment
+ */
+function getTransitionStateV2(
+  keyframes: CameraKeyframe[],
+  scrollProgress: number,
+  timelineFilter?: string
+): {
+  fromKeyframe: CameraKeyframe
+  toKeyframe: CameraKeyframe
+  transitionType: CameraTransitionEffect
+  progress: number  // 0-1.1 within this segment (extended 10% beyond)
+  blurIntensity: number  // Blur intensity for this transition
+} | null {
+  // Filter by timeline
+  const filtered = keyframes.filter(
+    kf => kf.trigger === timelineFilter || !kf.trigger
+  )
+
+  if (filtered.length < 2) return null
+
+  // Find current segment
+  let fromIndex = 0
+  for (let i = 0; i < filtered.length; i++) {
+    if (filtered[i].progress <= scrollProgress) {
+      fromIndex = i
+    }
+  }
+
+  const toIndex = Math.min(fromIndex + 1, filtered.length - 1)
+
+  // No segment if at the end
+  if (fromIndex === toIndex) return null
+
+  const from = filtered[fromIndex]
+  const to = filtered[toIndex]
+
+  // Calculate progress within this segment (0-1)
+  const segmentProgress = (scrollProgress - from.progress) / (to.progress - from.progress)
+
+  // Extend transition 10% beyond the next keyframe to mask damping return
+  // Transition is active from 0 to 1.1 (110% of segment)
+  const transitionExtension = 0.1
+  const extendedProgress = segmentProgress
+
+  // If we're past the extended transition, return null (transition finished)
+  if (extendedProgress > 1 + transitionExtension) {
+    return null
+  }
+
+  return {
+    fromKeyframe: from,
+    toKeyframe: to,
+    transitionType: from.transitionToNext || 'none',
+    progress: extendedProgress,
+    blurIntensity: from.transitionBlurIntensity || 20  // Default 20
+  }
+}
+
 // Contrôles caméra type Unity/Blender pour l'éditeur
 function FreeCameraController({
   enabled,
@@ -245,6 +314,10 @@ function FreeCameraController({
   const { camera, gl } = useThree()
   const moveSpeed = useRef(0.5)
   const lookSpeed = useRef(0.002)
+  const minSpeed = useRef(0.1)
+  const maxSpeed = useRef(10)
+  const speedAdjustment = useRef(0.001) // Sensibilité de la molette pour ajuster la vitesse
+  const isAzerty = useRef<boolean | null>(null) // null = pas encore détecté
 
   const keys = useRef({
     forward: false,
@@ -265,60 +338,73 @@ function FreeCameraController({
     if (!enabled) return
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      switch (e.key.toLowerCase()) {
-        case 'w':
-        case 'arrowup':
-          keys.current.forward = true
-          break
-        case 's':
-        case 'arrowdown':
-          keys.current.backward = true
-          break
-        case 'a':
-        case 'arrowleft':
-          keys.current.left = true
-          break
-        case 'd':
-        case 'arrowright':
-          keys.current.right = true
-          break
-        case 'e':
-        case ' ':
-          keys.current.up = true
-          break
-        case 'q':
-        case 'shift':
-          keys.current.down = true
-          break
+      // Détection automatique AZERTY vs QWERTY
+      if (isAzerty.current === null) {
+        if (e.key.toLowerCase() === 'z' && e.code === 'KeyW') {
+          isAzerty.current = true
+          console.log('[FreeCameraController] Clavier AZERTY détecté (ZQSD)')
+        } else if (e.key.toLowerCase() === 'w' && e.code === 'KeyW') {
+          isAzerty.current = false
+          console.log('[FreeCameraController] Clavier QWERTY détecté (WASD)')
+        }
+      }
+
+      const key = e.key.toLowerCase()
+      const code = e.code
+
+      // Avant (WASD/ZQSD)
+      if (key === 'z' || key === 'w' || code === 'KeyW' || code === 'ArrowUp') {
+        keys.current.forward = true
+      }
+      // Arrière (S)
+      else if (key === 's' || code === 'KeyS' || code === 'ArrowDown') {
+        keys.current.backward = true
+      }
+      // Gauche (A/Q)
+      else if (key === 'q' || key === 'a' || code === 'KeyA' || code === 'ArrowLeft') {
+        keys.current.left = true
+      }
+      // Droite (D)
+      else if (key === 'd' || code === 'KeyD' || code === 'ArrowRight') {
+        keys.current.right = true
+      }
+      // Haut (E ou Espace)
+      else if (key === 'e' || key === ' ') {
+        keys.current.up = true
+      }
+      // Bas (Shift ou A en QWERTY)
+      else if (key === 'shift' || (key === 'a' && isAzerty.current === false)) {
+        keys.current.down = true
       }
     }
 
     const handleKeyUp = (e: KeyboardEvent) => {
-      switch (e.key.toLowerCase()) {
-        case 'w':
-        case 'arrowup':
-          keys.current.forward = false
-          break
-        case 's':
-        case 'arrowdown':
-          keys.current.backward = false
-          break
-        case 'a':
-        case 'arrowleft':
-          keys.current.left = false
-          break
-        case 'd':
-        case 'arrowright':
-          keys.current.right = false
-          break
-        case 'e':
-        case ' ':
-          keys.current.up = false
-          break
-        case 'q':
-        case 'shift':
-          keys.current.down = false
-          break
+      const key = e.key.toLowerCase()
+      const code = e.code
+
+      // Avant (WASD/ZQSD)
+      if (key === 'z' || key === 'w' || code === 'KeyW' || code === 'ArrowUp') {
+        keys.current.forward = false
+      }
+      // Arrière (S)
+      else if (key === 's' || code === 'KeyS' || code === 'ArrowDown') {
+        keys.current.backward = false
+      }
+      // Gauche (A/Q)
+      else if (key === 'q' || key === 'a' || code === 'KeyA' || code === 'ArrowLeft') {
+        keys.current.left = false
+      }
+      // Droite (D)
+      else if (key === 'd' || code === 'KeyD' || code === 'ArrowRight') {
+        keys.current.right = false
+      }
+      // Haut (E ou Espace)
+      else if (key === 'e' || key === ' ') {
+        keys.current.up = false
+      }
+      // Bas (Shift ou A en QWERTY)
+      else if (key === 'shift' || (key === 'a' && isAzerty.current === false)) {
+        keys.current.down = false
       }
     }
 
@@ -366,12 +452,14 @@ function FreeCameraController({
 
     const handleWheel = (e: WheelEvent) => {
       e.preventDefault()
-      // Adjust move speed with mouse wheel
-      // deltaY > 0 = scroll down = slower
-      // deltaY < 0 = scroll up = faster
-      const delta = e.deltaY * 0.001
-      moveSpeed.current = Math.max(0.05, Math.min(5, moveSpeed.current - delta))
-      console.log('[FreeCameraController] Move speed:', moveSpeed.current.toFixed(2))
+
+      // Ajuster la vitesse de déplacement avec la molette
+      // Molette vers le haut (deltaY négatif) = augmenter la vitesse
+      // Molette vers le bas (deltaY positif) = diminuer la vitesse
+      const speedDelta = -e.deltaY * speedAdjustment.current
+      moveSpeed.current = Math.max(minSpeed.current, Math.min(maxSpeed.current, moveSpeed.current + speedDelta))
+
+      console.log('[FreeCameraController] Vitesse ajustée:', moveSpeed.current.toFixed(2))
     }
 
     window.addEventListener('keydown', handleKeyDown)
@@ -457,8 +545,20 @@ function CameraController({
       kf => kf.trigger === timelineFilter || !kf.trigger // Include legacy keyframes without trigger
     )
 
+    // Calculate transition state for visual overlay effects only
+    const transitionState = getTransitionStateV2(
+      animationConfig.camera.keyframes,
+      scrollProgress,
+      timelineFilter
+    )
+
+    // Camera always interpolates smoothly - no jumps
     const target = interpolateCameraKeyframes(filteredKeyframes, scrollProgress)
-    const damping = animationConfig.camera.damping
+
+    // Reduce damping during transitions for more responsive movement
+    // When a transition is active (not 'none'), use much higher damping value for direct movement
+    const isTransitionActive = transitionState && transitionState.transitionType !== 'none'
+    const damping = isTransitionActive ? 0.8 : animationConfig.camera.damping
 
     currentPosition.current.lerp(target.position, damping)
     currentLookAt.current.lerp(target.lookAt, damping)
@@ -788,6 +888,38 @@ function GrabHelper({ grabMode, onPositionChange, animationConfig, scrollProgres
 }
 
 // Real-time camera keyframe updater
+// Apply FOV from selected keyframe to camera in free camera mode
+function FreeCameraFOVSync({
+  enabled,
+  animationConfig,
+  selectedKeyframeIndex,
+  timelineFilter,
+}: {
+  enabled: boolean
+  animationConfig: AnimationConfig
+  selectedKeyframeIndex: number | null
+  timelineFilter: string
+}) {
+  const { camera } = useThree()
+
+  useFrame(() => {
+    if (!enabled || selectedKeyframeIndex === null) return
+    if (!(camera instanceof THREE.PerspectiveCamera)) return
+
+    const keyframe = animationConfig.camera.keyframes[selectedKeyframeIndex]
+    if (!keyframe) return
+
+    // Only apply if keyframe matches current timeline filter
+    if (keyframe.trigger && keyframe.trigger !== timelineFilter) return
+
+    // Apply FOV from keyframe
+    camera.fov = keyframe.fov
+    camera.updateProjectionMatrix()
+  })
+
+  return null
+}
+
 function CameraKeyframeLiveUpdater({
   enabled,
   selectedKeyframeIndex,
@@ -867,6 +999,183 @@ function SkyboxImage({ imageUrl }: { imageUrl: string }) {
   return <primitive attach="background" object={texture} />
 }
 
+// PART 4.5: Gizmo Rendering System - Isolates gizmos from post-processing effects
+
+/**
+ * ConfigureCameraLayers - Ensures camera can see all layers
+ * Required for layer-based rendering separation
+ */
+function ConfigureCameraLayers() {
+  const { camera } = useThree()
+
+  useEffect(() => {
+    // Camera must see both scene objects (layer 0) and gizmos (layer 1)
+    camera.layers.enableAll()
+  }, [camera])
+
+  return null
+}
+
+/**
+ * GizmoOverlay - Renders children on layer 1 without post-processing
+ * Uses second render pass after EffectComposer to ensure gizmos stay sharp
+ */
+export function GizmoOverlay({ children }: { children: React.ReactNode }) {
+  const { gl, scene, camera } = useThree()
+
+  useFrame(({ gl, scene, camera }) => {
+    // Render gizmos AFTER EffectComposer (high priority = runs last)
+    // Layer 1 objects only, without clearing framebuffer
+    camera.layers.set(1)
+    gl.autoClear = false
+    gl.render(scene, camera)
+    gl.autoClear = true
+    camera.layers.enableAll() // Reset for next frame
+  }, 1000) // Priority 1000 = render after EffectComposer
+
+  return <group layers={1}>{children}</group>
+}
+
+/**
+ * AutoDOFFocus - Automatically sets focus distance to nearest 3D object when DOF is enabled
+ */
+function AutoDOFFocus({
+  enabled,
+  onFocusDistanceChange,
+}: {
+  enabled: boolean
+  onFocusDistanceChange: (distance: number) => void
+}) {
+  const { scene, camera } = useThree()
+  const hasAutoFocused = useRef(false)
+
+  useEffect(() => {
+    if (!enabled) {
+      hasAutoFocused.current = false
+      return
+    }
+
+    // Only auto-focus once when DOF is first enabled
+    if (hasAutoFocused.current) return
+    hasAutoFocused.current = true
+
+    // Find all mesh objects in the scene (excluding gizmos on layer 1)
+    const meshes: THREE.Mesh[] = []
+    scene.traverse((obj) => {
+      if (obj instanceof THREE.Mesh && obj.layers) {
+        // Check if object is on layer 0 (scene objects, not gizmos)
+        const testLayer = new THREE.Layers()
+        testLayer.set(0)
+        if (obj.layers.test(testLayer)) {
+          meshes.push(obj)
+        }
+      }
+    })
+
+    if (meshes.length === 0) {
+      console.log('[AutoDOFFocus] No meshes found in scene')
+      return
+    }
+
+    // Calculate distance from camera to each mesh center
+    let closestDistance = Infinity
+    meshes.forEach((mesh) => {
+      const worldPos = new THREE.Vector3()
+      mesh.getWorldPosition(worldPos)
+      const distance = camera.position.distanceTo(worldPos)
+
+      if (distance < closestDistance && distance > 0.1) { // Ignore very close objects
+        closestDistance = distance
+      }
+    })
+
+    if (closestDistance !== Infinity) {
+      console.log('[AutoDOFFocus] Setting focus distance to nearest object:', closestDistance.toFixed(2))
+      onFocusDistanceChange(closestDistance)
+    }
+  }, [enabled, scene, camera, onFocusDistanceChange])
+
+  return null
+}
+
+/**
+ * DOFFocusPlaneGizmo - Visualizes the depth of field focus plane
+ * Shows a semi-transparent grid at the focus distance from the camera
+ */
+export function DOFFocusPlaneGizmo({
+  focusDistance,
+  enabled,
+}: {
+  focusDistance: number
+  enabled: boolean
+}) {
+  const { camera } = useThree()
+  const planeRef = useRef<THREE.Mesh>(null)
+  const lineRef = useRef<THREE.Line>(null)
+
+  useFrame(() => {
+    if (!planeRef.current || !enabled) return
+
+    // Position plane at focusDistance from camera
+    const direction = new THREE.Vector3()
+    camera.getWorldDirection(direction)
+
+    const position = new THREE.Vector3()
+    position.copy(camera.position)
+    position.addScaledVector(direction, focusDistance)
+
+    planeRef.current.position.copy(position)
+    if (lineRef.current) lineRef.current.position.copy(position)
+
+    // Orient plane perpendicular to camera direction
+    planeRef.current.quaternion.copy(camera.quaternion)
+    if (lineRef.current) lineRef.current.quaternion.copy(camera.quaternion)
+  })
+
+  if (!enabled) return null
+
+  // Create cross lines for better visibility
+  const crossPoints = []
+  // Horizontal line
+  crossPoints.push(new THREE.Vector3(-25, 0, 0))
+  crossPoints.push(new THREE.Vector3(25, 0, 0))
+  // Vertical line
+  crossPoints.push(new THREE.Vector3(0, -25, 0))
+  crossPoints.push(new THREE.Vector3(0, 25, 0))
+
+  return (
+    <group layers={1}> {/* Layer 1 = gizmo layer, unaffected by post-processing */}
+      {/* Semi-transparent plane */}
+      <mesh ref={planeRef}>
+        <planeGeometry args={[100, 100, 20, 20]} />
+        <meshBasicMaterial
+          color="#00ff00"
+          transparent
+          opacity={0.05}
+          wireframe
+          side={THREE.DoubleSide}
+          depthTest={false}
+        />
+      </mesh>
+      {/* Bright cross in the center */}
+      <line ref={lineRef}>
+        <bufferGeometry>
+          <bufferAttribute
+            attach="attributes-position"
+            count={4}
+            array={new Float32Array([
+              -25, 0, 0,  25, 0, 0,  // Horizontal
+              0, -25, 0,  0, 25, 0   // Vertical
+            ])}
+            itemSize={3}
+          />
+        </bufferGeometry>
+        <lineBasicMaterial color="#00ff00" linewidth={3} depthTest={false} />
+      </line>
+    </group>
+  )
+}
+
 // PART 5: Post-Processing Manager - All visual effects
 function PostProcessingManager({
   animationConfig,
@@ -875,7 +1184,19 @@ function PostProcessingManager({
   scrollProgress?: number
   timelineFilter?: string
 }) {
+  const { camera } = useThree()
   const pp = animationConfig.postProcessing
+
+  // Filter rendering to layer 0 only (scene objects, not gizmos)
+  // This prevents post-processing effects from affecting gizmos on layer 1
+  useEffect(() => {
+    const originalMask = camera.layers.mask
+    camera.layers.set(0) // Temporarily show only layer 0
+
+    return () => {
+      camera.layers.mask = originalMask // Restore original layer mask
+    }
+  }, [camera])
 
   // Check if any post-processing effect is enabled
   const hasBloom = pp?.bloom?.enabled
@@ -927,12 +1248,18 @@ function PostProcessingManager({
 
   // Add Depth of Field
   if (hasDepthOfField && pp.depthOfField) {
+    const focusDist = pp.depthOfField.focusDistance ?? 10
+    // Normalize focus distance: convert from world units to 0-1 range
+    // Assuming camera near=0.1 and far=1000
+    const normalizedFocusDistance = Math.max(0, Math.min(1, focusDist / 1000))
+
     effects.push(
       <DepthOfField
         key="dof"
-        focusDistance={pp.depthOfField.focusDistance ?? 10}
-        focalLength={0.02}
+        focusDistance={normalizedFocusDistance}
+        focalLength={0.02} // Lower value = more blur contrast between focused/unfocused
         bokehScale={pp.depthOfField.bokehScale ?? 2}
+        height={480}
       />
     )
   }
@@ -1415,6 +1742,22 @@ function ParticleEffects({
   )
 }
 
+// Environment Gizmo - Grid and Axes helpers
+function EnvironmentGizmo() {
+  return (
+    <>
+      {/* Grid Helper - Shows ground plane */}
+      <gridHelper args={[100, 100, '#444444', '#222222']} position={[0, 0, 0]} />
+
+      {/* Axes Helper - Shows XYZ axes */}
+      <axesHelper args={[20]} />
+
+      {/* Additional Grid Lines for depth perception */}
+      <gridHelper args={[100, 20, '#333333', '#111111']} position={[0, 0, 0]} rotation={[Math.PI / 2, 0, 0]} />
+    </>
+  )
+}
+
 function Scene({
   scrollProgress,
   animationConfig,
@@ -1429,11 +1772,14 @@ function Scene({
   onLightRotationChange,
   freeCameraMode,
   showLightGizmos,
+  showEnvironmentGizmo,
+  showDOFFocusPlane = false,
   selectedProductKeyframeIndex,
   selectedCameraKeyframeIndex,
   onUpdateCameraKeyframe,
   cameraRef,
   timelineFilter,
+  onDOFFocusDistanceChange,
 }: {
   scrollProgress: number
   animationConfig: AnimationConfig
@@ -1448,15 +1794,47 @@ function Scene({
   onLightRotationChange: (lightId: string, rotation: { x: number; y: number; z: number }) => void
   freeCameraMode: boolean
   showLightGizmos: boolean
+  showEnvironmentGizmo: boolean
+  showDOFFocusPlane?: boolean
   selectedProductKeyframeIndex?: { [productId: string]: number | null }
   selectedCameraKeyframeIndex?: number | null
   onUpdateCameraKeyframe?: (index: number, position: { x: number; y: number; z: number }, lookAt: { x: number; y: number; z: number }, fov: number) => void
   cameraRef?: React.MutableRefObject<THREE.Camera | null>
   timelineFilter: string
+  onDOFFocusDistanceChange?: (distance: number) => void
 }) {
+  const pp = animationConfig.postProcessing
+
   return (
     <>
+      {/* Environment Gizmo - Grid and Axes */}
+      {showEnvironmentGizmo && <EnvironmentGizmo />}
+
+      {/* DOF Focus Plane Gizmo - Visualizes depth of field focus distance */}
+      {pp?.depthOfField?.enabled && showDOFFocusPlane && (
+        <GizmoOverlay>
+          <DOFFocusPlaneGizmo
+            focusDistance={pp.depthOfField.focusDistance ?? 10}
+            enabled={true}
+          />
+        </GizmoOverlay>
+      )}
+
+      {/* Auto DOF Focus - Automatically sets focus to nearest object */}
+      {pp?.depthOfField?.enabled && onDOFFocusDistanceChange && (
+        <AutoDOFFocus
+          enabled={pp.depthOfField.enabled}
+          onFocusDistanceChange={onDOFFocusDistanceChange}
+        />
+      )}
+
       <FreeCameraController enabled={freeCameraMode} />
+      <FreeCameraFOVSync
+        enabled={freeCameraMode}
+        animationConfig={animationConfig}
+        selectedKeyframeIndex={selectedCameraKeyframeIndex ?? null}
+        timelineFilter={timelineFilter}
+      />
       <CameraController scrollProgress={scrollProgress} animationConfig={animationConfig} freeCameraMode={freeCameraMode} timelineFilter={timelineFilter} />
       {cameraRef && <CameraRefExposer cameraRef={cameraRef} />}
       {onUpdateCameraKeyframe && (
@@ -1622,6 +2000,171 @@ function Scene({
   )
 }
 
+/**
+ * Overlay pour les effets de transition visuelle
+ */
+function TransitionOverlay({
+  transitionState
+}: {
+  transitionState: {
+    fromKeyframe: CameraKeyframe
+    toKeyframe: CameraKeyframe
+    transitionType: CameraTransitionEffect
+    progress: number
+    blurIntensity: number
+  } | null
+}) {
+  // Return null if no transition or type is 'none'
+  if (!transitionState || transitionState.transitionType === 'none') {
+    return null
+  }
+
+  const { transitionType, progress, blurIntensity } = transitionState
+  let overlayStyle: React.CSSProperties = {}
+  let blurAmount = 0
+
+  // Normalize progress for extended transition (0-1.1 → 0-1)
+  // After keyframe (progress > 1), fade out the effect smoothly
+  const normalizedProgress = Math.min(progress, 1)
+  const fadeOutFactor = progress > 1 ? Math.max(0, 1 - (progress - 1) / 0.1) : 1
+
+  switch (transitionType) {
+    case 'fade-to-black': {
+      // Fade to black in first half, fade from black in second half
+      const opacity = normalizedProgress < 0.5
+        ? normalizedProgress * 2  // Fade out (0 → 1)
+        : (1 - normalizedProgress) * 2  // Fade in (1 → 0)
+      overlayStyle = {
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        width: '100vw',
+        height: '100vh',
+        backgroundColor: 'black',
+        opacity: opacity * fadeOutFactor,
+        pointerEvents: 'none',
+        zIndex: 12,
+      }
+      break
+    }
+
+    case 'fade-to-white': {
+      const opacity = normalizedProgress < 0.5
+        ? normalizedProgress * 2
+        : (1 - normalizedProgress) * 2
+      overlayStyle = {
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        width: '100vw',
+        height: '100vh',
+        backgroundColor: 'white',
+        opacity: opacity * fadeOutFactor,
+        pointerEvents: 'none',
+        zIndex: 12,
+      }
+      break
+    }
+
+    case 'cross-dissolve': {
+      // Blur effect during transition - use custom intensity
+      blurAmount = Math.sin(normalizedProgress * Math.PI) * blurIntensity * fadeOutFactor
+      overlayStyle = {
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        width: '100vw',
+        height: '100vh',
+        backdropFilter: `blur(${blurAmount}px)`,
+        pointerEvents: 'none',
+        zIndex: 12,
+      }
+      break
+    }
+
+    case 'blur-transition': {
+      blurAmount = Math.sin(normalizedProgress * Math.PI) * blurIntensity * fadeOutFactor
+      overlayStyle = {
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        width: '100vw',
+        height: '100vh',
+        backdropFilter: `blur(${blurAmount}px)`,
+        pointerEvents: 'none',
+        zIndex: 12,
+      }
+      break
+    }
+
+    case 'cut': {
+      // Black overlay at beginning, then transparent (simulates instant cut)
+      // Camera interpolates smoothly underneath
+      const opacity = (normalizedProgress < 0.5 ? 1 : 0) * fadeOutFactor
+      overlayStyle = {
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        width: '100vw',
+        height: '100vh',
+        backgroundColor: 'black',
+        opacity,
+        pointerEvents: 'none',
+        zIndex: 12,
+      }
+      break
+    }
+  }
+
+  return <div style={overlayStyle} />
+}
+
+/**
+ * Migrate old camera transitions to V2 structure
+ * Converts separate transitions array to transitionToNext field in keyframes
+ */
+function migrateCameraTransitionsToV2(config: AnimationConfig): AnimationConfig {
+  // Skip if already migrated (no transitions array or empty)
+  if (!config.camera.transitions || config.camera.transitions.length === 0) {
+    return config
+  }
+
+  const keyframes = [...config.camera.keyframes]
+  const transitions = config.camera.transitions
+
+  // For each transition, find the corresponding keyframe
+  transitions.forEach(transition => {
+    // Find keyframe closest BEFORE this transition
+    let targetKeyframeIndex = -1
+    let minDistance = Infinity
+
+    keyframes.forEach((kf, index) => {
+      if (kf.progress <= transition.progress &&
+          transition.progress - kf.progress < minDistance) {
+        minDistance = transition.progress - kf.progress
+        targetKeyframeIndex = index
+      }
+    })
+
+    // Attach transition to this keyframe (if not the last one)
+    if (targetKeyframeIndex >= 0 && targetKeyframeIndex < keyframes.length - 1) {
+      keyframes[targetKeyframeIndex] = {
+        ...keyframes[targetKeyframeIndex],
+        transitionToNext: transition.type
+      }
+    }
+  })
+
+  return {
+    ...config,
+    camera: {
+      ...config.camera,
+      keyframes,
+      transitions: []  // Clear old array
+    }
+  }
+}
+
 export function ScrollExperience() {
   const containerRef = useRef<HTMLDivElement>(null)
   const [scrollProgress, setScrollProgress] = useState(0)
@@ -1656,7 +2199,10 @@ export function ScrollExperience() {
       }))
     }
 
-    return config
+    // Migration: Convert old camera transitions to V2 (transitionToNext in keyframes)
+    const migratedConfig = migrateCameraTransitionsToV2(config)
+
+    return migratedConfig
   })
   const [editorScroll, setEditorScroll] = useState(0)
   const [useEditorScroll, setUseEditorScroll] = useState(false)
@@ -1667,12 +2213,16 @@ export function ScrollExperience() {
   const [lightGizmoType, setLightGizmoType] = useState<"translate" | "rotate">("translate")
   const [freeCameraMode, setFreeCameraMode] = useState(false)
   const [showLightGizmos, setShowLightGizmos] = useState(true)
+  const [showEnvironmentGizmo, setShowEnvironmentGizmo] = useState(false)
+  const [showDOFFocusPlane, setShowDOFFocusPlane] = useState(false) // Toggle for DOF focus plane visualization
+  const [sidePanelCollapsed, setSidePanelCollapsed] = useState(true) // FERMÉ par défaut - iOS-style
   const [selectedProductKeyframeIndex, setSelectedProductKeyframeIndex] = useState<{ [productId: string]: number | null }>({})
   const [selectedCameraKeyframeIndex, setSelectedCameraKeyframeIndex] = useState<number | null>(null)
 
   // Simotion - HTML Element Animation States
   const [simotionEnabled, setSimotionEnabled] = useState(false)
   const [selectedHTMLElement, setSelectedHTMLElement] = useState<ScannedElement | null>(null)
+  const [selectedGroupElements, setSelectedGroupElements] = useState<ScannedElement[]>([]) // Group selection for drag
   const [hoveredHTMLElement, setHoveredHTMLElement] = useState<ScannedElement | null>(null)
   const [isGizmoDragging, setIsGizmoDragging] = useState(false)
   const [selectedHTMLKeyframeId, setSelectedHTMLKeyframeId] = useState<{ [elementId: string]: string | null }>({})
@@ -1694,11 +2244,27 @@ export function ScrollExperience() {
   const iframeFrontRef = useRef<HTMLIFrameElement>(null) // Iframe "devant" (z-index: 15)
   const cameraRef = useRef<THREE.Camera | null>(null) // Reference to THREE.js camera
 
-  // Use DOM scanner when Simotion is enabled
-  const { elements: scannedElements, rescan: rescanDOM } = useDOMScanner({
+  // Use DOM scanner when Simotion is enabled - scan both iframes
+  const { elements: scannedElementsBehind, rescan: rescanBehind} = useDOMScanner({
     iframeRef: iframeRef,
     continuous: simotionEnabled,
   })
+
+  const { elements: scannedElementsFront, rescan: rescanFront} = useDOMScanner({
+    iframeRef: iframeFrontRef,
+    continuous: simotionEnabled,
+  })
+
+  // Combine elements from both iframes
+  const scannedElements = useMemo(() => {
+    return [...scannedElementsBehind, ...scannedElementsFront]
+  }, [scannedElementsBehind, scannedElementsFront])
+
+  // Rescan both iframes
+  const rescanDOM = useCallback(() => {
+    rescanBehind()
+    rescanFront()
+  }, [rescanBehind, rescanFront])
 
   // Injected HTML content (fetched via proxy for external sites)
   const [injectedHtml, setInjectedHtml] = useState<string | null>(null)
@@ -2023,7 +2589,6 @@ export function ScrollExperience() {
     }
   }, [injectedHtml, rescanDOM])
 
-  
   useEffect(() => {
     const handleScroll = () => {
       if (!containerRef.current || useEditorScroll) return
@@ -2149,6 +2714,21 @@ export function ScrollExperience() {
     },
     [scrollProgress, selectedProductKeyframeIndex],
   )
+
+  // Handler for auto DOF focus distance
+  const handleDOFFocusDistanceChange = useCallback((distance: number) => {
+    setAnimationConfig((prev) => ({
+      ...prev,
+      postProcessing: {
+        ...prev.postProcessing,
+        depthOfField: {
+          ...prev.postProcessing?.depthOfField,
+          enabled: true,
+          focusDistance: distance,
+        }
+      }
+    }))
+  }, [])
 
   const handleGizmoChange = useCallback(
     (productId: string, type: "position" | "rotation", value: { x: number; y: number; z: number }) => {
@@ -2350,9 +2930,60 @@ export function ScrollExperience() {
     [],
   )
 
+  // Quick Save/Export handlers
+  const handleQuickSave = useCallback(() => {
+    const configJson = JSON.stringify(animationConfig, null, 2)
+    localStorage.setItem('simotion-autosave', configJson)
+    localStorage.setItem('simotion-autosave-timestamp', new Date().toISOString())
+    console.log('✅ Configuration sauvegardée!')
+    // TODO: Toast notification
+  }, [animationConfig])
+
+  const handleQuickExport = useCallback(() => {
+    const configJson = JSON.stringify(animationConfig, null, 2)
+    navigator.clipboard.writeText(configJson)
+    console.log('✅ Configuration copiée dans le clipboard!')
+    // TODO: Toast notification
+  }, [animationConfig])
+
   // Simotion handlers
   const handleHTMLElementSelect = (element: ScannedElement) => {
+    // Check if element is already configured
+    const existingConfig = animationConfig.htmlElements?.find(
+      el => el.selector === element.selector
+    )
+
+    // If not configured, auto-add it
+    if (!existingConfig) {
+      console.log('[HTMLSelection] Auto-adding element:', element.tagName)
+      handleAddHTMLElement(element, element.id || element.tagName)
+    }
+
     setSelectedHTMLElement(element)
+    setSelectedGroupElements([]) // Clear group selection for single select
+  }
+
+  const handleMultipleHTMLElementsSelect = (elements: ScannedElement[]) => {
+    if (elements.length === 0) return
+
+    // Auto-add ALL elements if not configured
+    elements.forEach(element => {
+      const existingConfig = animationConfig.htmlElements?.find(
+        el => el.selector === element.selector
+      )
+      if (!existingConfig) {
+        console.log('[BoxSelection] Auto-adding element:', element.tagName)
+        handleAddHTMLElement(element, element.id || element.tagName)
+      }
+    })
+
+    // Select the first element to open contextual menu
+    const firstElement = elements[0]
+    setSelectedHTMLElement(firstElement)
+
+    // Keep all elements in group for group drag
+    setSelectedGroupElements(elements)
+    console.log('[BoxSelection] Selected group of', elements.length, 'elements')
   }
 
   const handleHTMLElementHover = (element: ScannedElement | null) => {
@@ -2372,6 +3003,8 @@ export function ScrollExperience() {
         opacity: computedStyle.opacity,
         width: computedStyle.width,
         height: computedStyle.height,
+        fontSize: computedStyle.fontSize,
+        fontFamily: computedStyle.fontFamily,
       },
       visible: true,
       inFrontOf3D: false, // Par défaut derrière la 3D
@@ -2417,38 +3050,107 @@ export function ScrollExperience() {
       elementId,
       keyframe,
       keyframeId: keyframe.id,
-      timelineFilter
+      timelineFilter,
+      groupSize: selectedGroupElements.length
     })
+
+    // Get all selectors to update (either group or just the selected element)
+    const selectorsToUpdate = selectedGroupElements.length > 1
+      ? selectedGroupElements.map(el => el.selector)
+      : []
 
     setAnimationConfig(prev => {
       const updatedConfig = {
         ...prev,
         htmlElements: prev.htmlElements.map(el => {
-          if (el.id === elementId) {
-            // Migrate to V2 and find the animation for current timeline mode
-            const migratedEl = migrateHTMLElementToV2(el)
-            const animationIndex = migratedEl.animations.findIndex(a => a.trigger === timelineFilter)
+          // Check if this is the main element or part of the group
+          const isMainElement = el.id === elementId
+          const isInGroup = selectorsToUpdate.includes(el.selector)
 
-            if (animationIndex === -1) {
-              console.warn('[ScrollExperience] No animation found for mode:', timelineFilter)
-              return el
-            }
+          if (!isMainElement && !isInGroup) return el
 
-            // Update the keyframe in the correct animation
-            const updatedAnimations = [...migratedEl.animations]
-            updatedAnimations[animationIndex] = {
-              ...updatedAnimations[animationIndex],
-              keyframes: updatedAnimations[animationIndex].keyframes.map(kf =>
-                kf.id === keyframe.id ? keyframe : kf
-              ).sort((a, b) => a.progress - b.progress)
-            }
+          // Migrate to V2 and find the animation for current timeline mode
+          const migratedEl = migrateHTMLElementToV2(el)
+          const animationIndex = migratedEl.animations.findIndex(a => a.trigger === timelineFilter)
 
-            return {
-              ...migratedEl,
-              animations: updatedAnimations
-            }
+          if (animationIndex === -1) {
+            console.warn('[ScrollExperience] No animation found for mode:', timelineFilter)
+            return el
           }
-          return el
+
+          const currentAnimation = migratedEl.animations[animationIndex]
+
+          // For main element, use the exact keyframe ID
+          // For group elements, find the closest keyframe to current progress
+          let targetKeyframeId: string
+          if (isMainElement) {
+            targetKeyframeId = keyframe.id
+          } else {
+            // Find closest keyframe for group elements
+            const closestKf = currentAnimation.keyframes.reduce((prev, curr) =>
+              Math.abs(curr.progress - currentProgress) < Math.abs(prev.progress - currentProgress)
+                ? curr
+                : prev
+            )
+            targetKeyframeId = closestKf.id
+          }
+
+          // Update the keyframe in the correct animation
+          const updatedAnimations = [...migratedEl.animations]
+          updatedAnimations[animationIndex] = {
+            ...updatedAnimations[animationIndex],
+            keyframes: updatedAnimations[animationIndex].keyframes.map(kf => {
+              if (kf.id === targetKeyframeId) {
+                // For group elements, apply all properties EXCEPT position (which is relative to each element)
+                if (isInGroup && !isMainElement) {
+                  return {
+                    ...kf,
+                    // Basic transform (not position)
+                    opacity: keyframe.opacity,
+                    scale: keyframe.scale,
+                    rotation2D: keyframe.rotation2D,
+                    // Advanced transform
+                    skewX: keyframe.skewX,
+                    skewY: keyframe.skewY,
+                    // CSS Filters
+                    blur: keyframe.blur,
+                    brightness: keyframe.brightness,
+                    contrast: keyframe.contrast,
+                    saturate: keyframe.saturate,
+                    grayscale: keyframe.grayscale,
+                    hueRotate: keyframe.hueRotate,
+                    sepia: keyframe.sepia,
+                    invert: keyframe.invert,
+                    // Colors
+                    backgroundColor: keyframe.backgroundColor,
+                    borderColor: keyframe.borderColor,
+                    textColor: keyframe.textColor,
+                    // Borders
+                    borderWidth: keyframe.borderWidth,
+                    borderRadius: keyframe.borderRadius,
+                    // Box Shadow
+                    boxShadowX: keyframe.boxShadowX,
+                    boxShadowY: keyframe.boxShadowY,
+                    boxShadowBlur: keyframe.boxShadowBlur,
+                    boxShadowSpread: keyframe.boxShadowSpread,
+                    boxShadowColor: keyframe.boxShadowColor,
+                    // Clip Path
+                    clipPath: keyframe.clipPath,
+                    // Typography
+                    fontSize: keyframe.fontSize,
+                    letterSpacing: keyframe.letterSpacing,
+                  }
+                }
+                return keyframe
+              }
+              return kf
+            }).sort((a, b) => a.progress - b.progress)
+          }
+
+          return {
+            ...migratedEl,
+            animations: updatedAnimations
+          }
         })
       }
       console.log('[ScrollExperience] New config:', updatedConfig)
@@ -2620,33 +3322,6 @@ export function ScrollExperience() {
   const handleGizmoTranslate = (deltaX: number, deltaY: number) => {
     if (!selectedElementConfig || !iframeRef.current) return
 
-    // Migrate to V2 and get current animation
-    const migratedConfig = migrateHTMLElementToV2(selectedElementConfig)
-    const currentAnimation = migratedConfig.animations.find(a => a.trigger === timelineFilter)
-    if (!currentAnimation || currentAnimation.keyframes.length === 0) return
-
-    // Get selected keyframe ID (strict check)
-    const selectedKfId = selectedHTMLKeyframeId[selectedElementConfig.id]
-
-    // If NO explicit selection, use fallback (closest to current progress)
-    let targetKeyframe: HTMLElementKeyframe | undefined
-    if (!selectedKfId) {
-      targetKeyframe = currentAnimation.keyframes.reduce((prev, curr) =>
-        Math.abs(curr.progress - currentProgress) < Math.abs(prev.progress - currentProgress)
-          ? curr
-          : prev
-      )
-      // Auto-select for consistency
-      setSelectedHTMLKeyframeId(prev => ({ ...prev, [selectedElementConfig.id]: targetKeyframe!.id }))
-    } else {
-      targetKeyframe = currentAnimation.keyframes.find(kf => kf.id === selectedKfId)
-    }
-
-    if (!targetKeyframe) {
-      console.warn('[Gizmo] Target keyframe not found')
-      return
-    }
-
     // Get VIEWPORT dimensions from iframe
     const viewportWidth = iframeRef.current.clientWidth
     const viewportHeight = iframeRef.current.clientHeight
@@ -2655,30 +3330,54 @@ export function ScrollExperience() {
     const deltaXPercent = (deltaX / viewportWidth) * 100
     const deltaYPercent = (deltaY / viewportHeight) * 100
 
+    // Get all selectors to update (either group or just the selected element)
+    const selectorsToUpdate = selectedGroupElements.length > 0
+      ? selectedGroupElements.map(el => el.selector)
+      : [selectedHTMLElement?.selector].filter(Boolean) as string[]
+
     setAnimationConfig(prev => ({
       ...prev,
       htmlElements: prev.htmlElements.map(el => {
-        if (el.id === selectedElementConfig.id) {
-          const migratedEl = migrateHTMLElementToV2(el)
-          const animationIndex = migratedEl.animations.findIndex(a => a.trigger === timelineFilter)
-          if (animationIndex === -1) return el
+        // Check if this element should be updated (is in group or is selected)
+        if (!selectorsToUpdate.includes(el.selector)) return el
 
-          const updatedAnimations = [...migratedEl.animations]
-          updatedAnimations[animationIndex] = {
-            ...updatedAnimations[animationIndex],
-            keyframes: updatedAnimations[animationIndex].keyframes.map(kf =>
-              kf.id === targetKeyframe!.id
-                ? { ...kf, positionX: kf.positionX + deltaXPercent, positionY: kf.positionY + deltaYPercent }
-                : kf
-            )
-          }
+        const migratedEl = migrateHTMLElementToV2(el)
+        const animationIndex = migratedEl.animations.findIndex(a => a.trigger === timelineFilter)
+        if (animationIndex === -1) return el
 
-          return {
-            ...migratedEl,
-            animations: updatedAnimations
-          }
+        const currentAnimation = migratedEl.animations[animationIndex]
+        if (!currentAnimation || currentAnimation.keyframes.length === 0) return el
+
+        // Get selected keyframe ID or use closest to current progress
+        const selectedKfId = selectedHTMLKeyframeId[el.id]
+        let targetKeyframe: HTMLElementKeyframe | undefined
+
+        if (!selectedKfId) {
+          targetKeyframe = currentAnimation.keyframes.reduce((prev, curr) =>
+            Math.abs(curr.progress - currentProgress) < Math.abs(prev.progress - currentProgress)
+              ? curr
+              : prev
+          )
+        } else {
+          targetKeyframe = currentAnimation.keyframes.find(kf => kf.id === selectedKfId)
         }
-        return el
+
+        if (!targetKeyframe) return el
+
+        const updatedAnimations = [...migratedEl.animations]
+        updatedAnimations[animationIndex] = {
+          ...updatedAnimations[animationIndex],
+          keyframes: updatedAnimations[animationIndex].keyframes.map(kf =>
+            kf.id === targetKeyframe!.id
+              ? { ...kf, positionX: kf.positionX + deltaXPercent, positionY: kf.positionY + deltaYPercent }
+              : kf
+          )
+        }
+
+        return {
+          ...migratedEl,
+          animations: updatedAnimations
+        }
       }),
     }))
   }
@@ -2686,55 +3385,52 @@ export function ScrollExperience() {
   const handleGizmoRotate = (deltaAngle: number) => {
     if (!selectedElementConfig) return
 
-    // Migrate to V2 and get current animation
-    const migratedConfig = migrateHTMLElementToV2(selectedElementConfig)
-    const currentAnimation = migratedConfig.animations.find(a => a.trigger === timelineFilter)
-    if (!currentAnimation || currentAnimation.keyframes.length === 0) return
-
-    // Get selected keyframe ID (strict check)
-    const selectedKfId = selectedHTMLKeyframeId[selectedElementConfig.id]
-
-    // If NO explicit selection, use fallback (closest to current progress)
-    let targetKeyframe: HTMLElementKeyframe | undefined
-    if (!selectedKfId) {
-      targetKeyframe = currentAnimation.keyframes.reduce((prev, curr) =>
-        Math.abs(curr.progress - currentProgress) < Math.abs(prev.progress - currentProgress)
-          ? curr
-          : prev
-      )
-      // Auto-select for consistency
-      setSelectedHTMLKeyframeId(prev => ({ ...prev, [selectedElementConfig.id]: targetKeyframe!.id }))
-    } else {
-      targetKeyframe = currentAnimation.keyframes.find(kf => kf.id === selectedKfId)
-    }
-
-    if (!targetKeyframe) {
-      console.warn('[Gizmo] Target keyframe not found')
-      return
-    }
+    // Get all selectors to update (either group or just the selected element)
+    const selectorsToUpdate = selectedGroupElements.length > 0
+      ? selectedGroupElements.map(el => el.selector)
+      : [selectedHTMLElement?.selector].filter(Boolean) as string[]
 
     setAnimationConfig(prev => ({
       ...prev,
       htmlElements: prev.htmlElements.map(el => {
-        if (el.id === selectedElementConfig.id) {
-          const migratedEl = migrateHTMLElementToV2(el)
-          const animationIndex = migratedEl.animations.findIndex(a => a.trigger === timelineFilter)
-          if (animationIndex === -1) return el
+        // Check if this element should be updated (is in group or is selected)
+        if (!selectorsToUpdate.includes(el.selector)) return el
 
-          const updatedAnimations = [...migratedEl.animations]
-          updatedAnimations[animationIndex] = {
-            ...updatedAnimations[animationIndex],
-            keyframes: updatedAnimations[animationIndex].keyframes.map(kf =>
-              kf.id === targetKeyframe!.id ? { ...kf, rotation2D: kf.rotation2D + deltaAngle } : kf
-            )
-          }
+        const migratedEl = migrateHTMLElementToV2(el)
+        const animationIndex = migratedEl.animations.findIndex(a => a.trigger === timelineFilter)
+        if (animationIndex === -1) return el
 
-          return {
-            ...migratedEl,
-            animations: updatedAnimations
-          }
+        const currentAnimation = migratedEl.animations[animationIndex]
+        if (!currentAnimation || currentAnimation.keyframes.length === 0) return el
+
+        // Get selected keyframe ID or use closest to current progress
+        const selectedKfId = selectedHTMLKeyframeId[el.id]
+        let targetKeyframe: HTMLElementKeyframe | undefined
+
+        if (!selectedKfId) {
+          targetKeyframe = currentAnimation.keyframes.reduce((prev, curr) =>
+            Math.abs(curr.progress - currentProgress) < Math.abs(prev.progress - currentProgress)
+              ? curr
+              : prev
+          )
+        } else {
+          targetKeyframe = currentAnimation.keyframes.find(kf => kf.id === selectedKfId)
         }
-        return el
+
+        if (!targetKeyframe) return el
+
+        const updatedAnimations = [...migratedEl.animations]
+        updatedAnimations[animationIndex] = {
+          ...updatedAnimations[animationIndex],
+          keyframes: updatedAnimations[animationIndex].keyframes.map(kf =>
+            kf.id === targetKeyframe!.id ? { ...kf, rotation2D: kf.rotation2D + deltaAngle } : kf
+          )
+        }
+
+        return {
+          ...migratedEl,
+          animations: updatedAnimations
+        }
       }),
     }))
   }
@@ -2852,7 +3548,6 @@ export function ScrollExperience() {
     const hideScript = `
       <script>
         // Store config globally so it can be updated via postMessage
-        // IMPORTANT: Start with empty array, real config will be sent via postMessage
         window.simotionConfig = [];
         window.simotionMode = '${showFrontElements ? 'front' : 'behind'}';
 
@@ -2866,46 +3561,23 @@ export function ScrollExperience() {
 
           if (isFront) {
             // IFRAME FRONT: Hide everything, show ONLY inFrontOf3D elements
-            console.log('[Simotion Debug] IFRAME FRONT - Hiding everything first');
-
-            // First, hide everything including body
             document.body.style.visibility = 'hidden';
-            let hiddenCount = 0;
             document.querySelectorAll('body *').forEach(el => {
               el.style.visibility = 'hidden';
-              hiddenCount++;
             });
-            console.log('[Simotion Debug] Hidden', hiddenCount, 'elements');
 
-            // Then show ONLY the target elements (no need to show parents!)
-            let shownCount = 0;
+            // Show configured elements with inFrontOf3D=true
             config.forEach(el => {
-              console.log('[Simotion Debug] Checking element:', el.selector, 'inFrontOf3D:', el.inFrontOf3D);
               const element = document.querySelector(el.selector);
               if (element && el.inFrontOf3D) {
-                console.log('[Simotion Debug] Found element to show:', el.selector, element);
-                // Show the element itself
                 element.style.visibility = 'visible';
-                shownCount++;
-
-                // Show all its children (if any)
-                const children = element.querySelectorAll('*');
-                console.log('[Simotion Debug] Showing', children.length, 'children of', el.selector);
-                children.forEach(child => {
+                element.querySelectorAll('*').forEach(child => {
                   child.style.visibility = 'visible';
                 });
-
-                // DO NOT show parents - visibility:visible on child works even if parent is hidden!
-              } else if (element) {
-                console.log('[Simotion Debug] Element found but inFrontOf3D=false:', el.selector);
-              } else {
-                console.log('[Simotion Debug] Element NOT found:', el.selector);
               }
             });
-            console.log('[Simotion Debug] Shown', shownCount, 'elements in FRONT iframe');
           } else {
-            // IFRAME BEHIND: Show everything by default, hide only inFrontOf3D elements
-            // Reset all elements first
+            // IFRAME BEHIND: Show everything, hide inFrontOf3D elements
             document.body.style.visibility = 'visible';
             document.querySelectorAll('*').forEach(el => {
               if (el.style.visibility === 'hidden') {
@@ -2913,7 +3585,7 @@ export function ScrollExperience() {
               }
             });
 
-            // Then hide only inFrontOf3D elements
+            // Hide configured elements with inFrontOf3D=true
             config.forEach(el => {
               const element = document.querySelector(el.selector);
               if (element && el.inFrontOf3D) {
@@ -3019,6 +3691,15 @@ export function ScrollExperience() {
     }
   }, [timelineFilter, scrollProgress, timeProgress, animationProgress])
 
+  // Calculate transition state for visual overlay
+  const transitionState = useMemo(() => {
+    return getTransitionStateV2(
+      animationConfig.camera.keyframes || [],
+      currentProgress,
+      timelineFilter
+    )
+  }, [animationConfig.camera.keyframes, currentProgress, timelineFilter])
+
   return (
     <div ref={containerRef} className="h-[600vh] relative">
       {/* Simotion - HTML Element Renderer (anime dans les 2 iframes) */}
@@ -3038,8 +3719,10 @@ export function ScrollExperience() {
         configuredElements={animationConfig.htmlElements || []}
         onElementSelect={handleHTMLElementSelect}
         onElementHover={handleHTMLElementHover}
+        onMultipleElementsSelect={handleMultipleHTMLElementsSelect}
         enabled={simotionEnabled && !isGizmoDragging}
         selectedElement={selectedHTMLElement}
+        selectedGroupElements={selectedGroupElements}
         iframeRef={iframeRef}
         iframeFrontRef={iframeFrontRef}
       />
@@ -3156,7 +3839,7 @@ export function ScrollExperience() {
             height: '100vh',
             border: 'none',
             zIndex: 15,
-            pointerEvents: 'none', // Always none for front iframe
+            pointerEvents: 'none', // Always none - HTMLElementOverlay uses elementFromPoint to scan through it
             background: 'transparent',
             display: animationConfig.htmlElements?.some(el => el.inFrontOf3D) ? 'block' : 'none',
           }}
@@ -3222,7 +3905,7 @@ export function ScrollExperience() {
         className="fixed inset-0 z-10"
         style={{
           cursor: grabMode ? "grab" : "auto",
-          pointerEvents: 'none',
+          pointerEvents: 'auto',
         }}
       >
         <Canvas
@@ -3243,6 +3926,9 @@ export function ScrollExperience() {
             type: THREE.PCFSoftShadowMap,
           }}
         >
+          {/* Configure camera to see all layers (layer 0 = scene, layer 1 = gizmos) */}
+          <ConfigureCameraLayers />
+
           {/* Transparent background when preview is active, otherwise light gray */}
           {!previewUrl && !injectedHtml && <color attach="background" args={["#fafafa"]} />}
           <Scene
@@ -3259,11 +3945,14 @@ export function ScrollExperience() {
             onLightRotationChange={handleLightRotationChange}
             freeCameraMode={freeCameraMode}
             showLightGizmos={showLightGizmos}
+            showEnvironmentGizmo={showEnvironmentGizmo}
+            showDOFFocusPlane={showDOFFocusPlane}
             selectedProductKeyframeIndex={selectedProductKeyframeIndex}
             selectedCameraKeyframeIndex={selectedCameraKeyframeIndex}
             onUpdateCameraKeyframe={handleUpdateCameraKeyframe}
             cameraRef={cameraRef}
             timelineFilter={timelineFilter}
+            onDOFFocusDistanceChange={handleDOFFocusDistanceChange}
           />
           <PostProcessingManager
             animationConfig={animationConfig}
@@ -3283,7 +3972,14 @@ export function ScrollExperience() {
         </Canvas>
       </div>
 
+      {/* Transition overlay for visual effects (fade to black, cross dissolve, etc.) */}
+      {/* Placed here to affect Canvas 3D and HTML elements but not the editor */}
+      <TransitionOverlay transitionState={transitionState} />
+
       <AnimationEditor
+        layoutMode="side"
+        collapsed={sidePanelCollapsed}
+        onCollapsedChange={setSidePanelCollapsed}
         config={animationConfig}
         onConfigChange={setAnimationConfig}
         currentScroll={animationProgress}  // Use unified progress (animationProgress for all modes)
@@ -3302,6 +3998,10 @@ export function ScrollExperience() {
         onFreeCameraModeChange={setFreeCameraMode}
         showLightGizmos={showLightGizmos}
         onShowLightGizmosChange={setShowLightGizmos}
+        showEnvironmentGizmo={showEnvironmentGizmo}
+        onShowEnvironmentGizmoChange={setShowEnvironmentGizmo}
+        showDOFFocusPlane={showDOFFocusPlane}
+        onShowDOFFocusPlaneChange={setShowDOFFocusPlane}
         selectedProductKeyframeIndex={selectedProductKeyframeIndex}
         selectedCameraKeyframeIndex={selectedCameraKeyframeIndex}
         timelineFilter={timelineFilter}
@@ -3363,6 +4063,50 @@ export function ScrollExperience() {
         simotionEnabled={simotionEnabled}
         onSimotionEnabledChange={setSimotionEnabled}
         onCaptureCameraState={handleCaptureCameraState}
+      />
+
+      {/* Free Camera Mode Warning Banner */}
+      {freeCameraMode && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] pointer-events-none">
+          <div className="bg-orange-500/95 backdrop-blur-sm border border-orange-400/50 rounded-lg px-4 py-2 shadow-xl pointer-events-auto">
+            <div className="flex items-center gap-3">
+              <div className="animate-pulse">
+                <AlertCircle className="h-5 w-5 text-white" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-sm font-semibold text-white">
+                  Mode Caméra Libre Actif
+                </span>
+                <span className="text-xs text-white/90">
+                  L'animation est en pause. Désactivez le mode pour reprendre.
+                </span>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="ml-2 h-7 text-white hover:bg-white/20"
+                onClick={() => setFreeCameraMode(false)}
+              >
+                Désactiver
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Barre de contrôle en bas - glassmorphism orange */}
+      <BottomControlBar
+        currentScroll={animationProgress}
+        onScrollChange={handleEditorScrollChange}
+        isPlaying={isPlaying}
+        onIsPlayingChange={setIsPlaying}
+        timelineFilter={timelineFilter}
+        onTimelineFilterChange={setTimelineFilter}
+        onSave={handleQuickSave}
+        onExport={handleQuickExport}
+        sidePanelOpen={!sidePanelCollapsed}
+        onToggleSidePanel={() => setSidePanelCollapsed(!sidePanelCollapsed)}
+        timelineMaxDuration={animationConfig.settings.animationDuration || 10}
       />
     </div>
   )
