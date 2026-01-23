@@ -36,7 +36,6 @@ import {
   useDOMScanner,
   HTMLElementOverlay,
   ContextualMenu,
-  HTMLElementRenderer,
   HTMLElementGizmo,
 } from "./simotion"
 import { Button } from "@/components/ui/button"
@@ -2240,31 +2239,13 @@ export function ScrollExperience() {
     cached: boolean
     warning?: string
   } | null>(null)
-  const iframeRef = useRef<HTMLIFrameElement>(null) // Iframe "derrière" (z-index: 5)
-  const iframeFrontRef = useRef<HTMLIFrameElement>(null) // Iframe "devant" (z-index: 15)
   const cameraRef = useRef<THREE.Camera | null>(null) // Reference to THREE.js camera
 
-  // Use DOM scanner when Simotion is enabled - scan both iframes
-  const { elements: scannedElementsBehind, rescan: rescanBehind} = useDOMScanner({
-    iframeRef: iframeRef,
+  // Use DOM scanner when Simotion is enabled - scan the main document
+  const { elements: scannedElements, rescan: rescanDOM} = useDOMScanner({
+    iframeRef: null, // Scan main document instead of iframe
     continuous: simotionEnabled,
   })
-
-  const { elements: scannedElementsFront, rescan: rescanFront} = useDOMScanner({
-    iframeRef: iframeFrontRef,
-    continuous: simotionEnabled,
-  })
-
-  // Combine elements from both iframes
-  const scannedElements = useMemo(() => {
-    return [...scannedElementsBehind, ...scannedElementsFront]
-  }, [scannedElementsBehind, scannedElementsFront])
-
-  // Rescan both iframes
-  const rescanDOM = useCallback(() => {
-    rescanBehind()
-    rescanFront()
-  }, [rescanBehind, rescanFront])
 
   // Injected HTML content (fetched via proxy for external sites)
   const [injectedHtml, setInjectedHtml] = useState<string | null>(null)
@@ -2387,51 +2368,7 @@ export function ScrollExperience() {
     isPlaying,  // Re-run when play/pause changes
   ])
 
-  // Sync both iframes scroll with editor scroll
-  useEffect(() => {
-    if ((!iframeRef.current && !iframeFrontRef.current) || (!previewUrl && !injectedHtml)) return
-
-    // Sync function for a single iframe
-    const syncIframe = (iframe: HTMLIFrameElement | null) => {
-      if (!iframe) return
-      const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document
-      if (!iframeDoc || !iframeDoc.documentElement) return
-
-      const iframeMaxScroll = iframeDoc.documentElement.scrollHeight - iframe.clientHeight
-      const targetScrollTop = scrollProgress * iframeMaxScroll
-      iframeDoc.documentElement.scrollTop = targetScrollTop
-      iframeDoc.body.scrollTop = targetScrollTop
-    }
-
-    // Sync both iframes
-    syncIframe(iframeRef.current)
-    syncIframe(iframeFrontRef.current)
-
-    return () => {}
-  }, [scrollProgress, previewUrl, injectedHtml])
-
-  // Send postMessage to iframes when htmlElements config changes
-  useEffect(() => {
-    if (!iframeRef.current && !iframeFrontRef.current) return
-
-    // Notify both iframes to update visibility with new config
-    const message = {
-      type: 'UPDATE_VISIBILITY',
-      config: animationConfig.htmlElements || []
-    }
-
-    console.log('[ScrollExperience] Sending postMessage to iframes:', message)
-    console.log('[ScrollExperience] htmlElements:', animationConfig.htmlElements)
-
-    if (iframeRef.current?.contentWindow) {
-      console.log('[ScrollExperience] Sending to iframe BEHIND')
-      iframeRef.current.contentWindow.postMessage(message, '*')
-    }
-    if (iframeFrontRef.current?.contentWindow) {
-      console.log('[ScrollExperience] Sending to iframe FRONT')
-      iframeFrontRef.current.contentWindow.postMessage(message, '*')
-    }
-  }, [animationConfig.htmlElements])
+  // Note: iframe sync and postMessage removed - direct DOM manipulation used instead
 
   // Load preview URL when backgroundPageUrl changes
   useEffect(() => {
@@ -2522,72 +2459,7 @@ export function ScrollExperience() {
     }
 
     fetchHtml()
-
-    // Rescan DOM after iframe loads
-    const handleIframeLoad = () => {
-      console.log('[Simotion] Iframe loaded, rescanning DOM...')
-
-      // Inject CSS to hide scrollbars in the iframe
-      if (iframeRef.current) {
-        try {
-          const iframeDoc = iframeRef.current.contentDocument || iframeRef.current.contentWindow?.document
-          if (iframeDoc) {
-            const style = iframeDoc.createElement('style')
-            style.textContent = `
-              html, body {
-                scrollbar-width: none !important; /* Firefox */
-                -ms-overflow-style: none !important; /* IE/Edge */
-              }
-              html::-webkit-scrollbar,
-              body::-webkit-scrollbar,
-              *::-webkit-scrollbar {
-                display: none !important;
-              }
-            `
-            iframeDoc.head.appendChild(style)
-          }
-        } catch (error) {
-          console.warn('[Simotion] Could not inject scrollbar styles:', error)
-        }
-      }
-
-      setTimeout(() => {
-        rescanDOM()
-      }, 500)
-    }
-
-    if (iframeRef.current) {
-      iframeRef.current.addEventListener('load', handleIframeLoad)
-      return () => {
-        iframeRef.current?.removeEventListener('load', handleIframeLoad)
-      }
-    }
-  }, [animationConfig.settings?.backgroundPageUrl, rescanDOM])
-
-  // Rescan when srcDoc content is injected
-  useEffect(() => {
-    if (!injectedHtml) return
-
-    console.log('[Simotion] srcDoc content injected, waiting for iframe to be ready...')
-
-    // Wait for iframe to be ready and scan multiple times
-    const scanAttempts = [100, 300, 600, 1000, 2000]
-    const timeouts: NodeJS.Timeout[] = []
-
-    scanAttempts.forEach(delay => {
-      const timeout = setTimeout(() => {
-        if (iframeRef.current?.contentDocument?.body) {
-          console.log('[Simotion] Rescanning srcDoc iframe after', delay, 'ms')
-          rescanDOM()
-        }
-      }, delay)
-      timeouts.push(timeout)
-    })
-
-    return () => {
-      timeouts.forEach(t => clearTimeout(t))
-    }
-  }, [injectedHtml, rescanDOM])
+  }, [animationConfig.settings?.backgroundPageUrl])
 
   useEffect(() => {
     const handleScroll = () => {
@@ -3320,11 +3192,11 @@ export function ScrollExperience() {
 
   // Gizmo handlers for HTML elements
   const handleGizmoTranslate = (deltaX: number, deltaY: number) => {
-    if (!selectedElementConfig || !iframeRef.current) return
+    if (!selectedElementConfig) return
 
-    // Get VIEWPORT dimensions from iframe
-    const viewportWidth = iframeRef.current.clientWidth
-    const viewportHeight = iframeRef.current.clientHeight
+    // Get VIEWPORT dimensions from window
+    const viewportWidth = window.innerWidth
+    const viewportHeight = window.innerHeight
 
     // Convert pixels to vw/vh percentages
     const deltaXPercent = (deltaX / viewportWidth) * 100
@@ -3539,139 +3411,7 @@ export function ScrollExperience() {
     return currentAnimation.keyframes.find(kf => kf.id === selectedHTMLKeyframeId[selectedElementConfig.id]) || null
   }, [selectedElementConfig, selectedHTMLKeyframeId, timelineFilter])
 
-  // Generate iframe srcDoc with selective element visibility
-  // This is a function declaration so it can be called by useMemo below
-  function generateIframeSrcDoc(showFrontElements: boolean) {
-    if (!injectedHtml) return ''
-
-    // Generate script to hide/show elements based on inFrontOf3D
-    const hideScript = `
-      <script>
-        // Store config globally so it can be updated via postMessage
-        window.simotionConfig = [];
-        window.simotionMode = '${showFrontElements ? 'front' : 'behind'}';
-
-        function applyVisibility() {
-          const config = window.simotionConfig;
-          const isFront = window.simotionMode === 'front';
-
-          console.log('[Simotion Debug] applyVisibility called');
-          console.log('[Simotion Debug] Mode:', isFront ? 'FRONT' : 'BEHIND');
-          console.log('[Simotion Debug] Config:', config);
-
-          if (isFront) {
-            // IFRAME FRONT: Hide everything, show ONLY inFrontOf3D elements
-            document.body.style.visibility = 'hidden';
-            document.querySelectorAll('body *').forEach(el => {
-              el.style.visibility = 'hidden';
-            });
-
-            // Show configured elements with inFrontOf3D=true
-            config.forEach(el => {
-              const element = document.querySelector(el.selector);
-              if (element && el.inFrontOf3D) {
-                element.style.visibility = 'visible';
-                element.querySelectorAll('*').forEach(child => {
-                  child.style.visibility = 'visible';
-                });
-              }
-            });
-          } else {
-            // IFRAME BEHIND: Show everything, hide inFrontOf3D elements
-            document.body.style.visibility = 'visible';
-            document.querySelectorAll('*').forEach(el => {
-              if (el.style.visibility === 'hidden') {
-                el.style.visibility = 'visible';
-              }
-            });
-
-            // Hide configured elements with inFrontOf3D=true
-            config.forEach(el => {
-              const element = document.querySelector(el.selector);
-              if (element && el.inFrontOf3D) {
-                element.style.visibility = 'hidden';
-              }
-            });
-          }
-        }
-
-        // Listen for config updates via postMessage (MUST be registered immediately, not in DOMContentLoaded!)
-        console.log('[Simotion Debug] Script loaded - registering message listener');
-        window.addEventListener('message', (event) => {
-          console.log('[Simotion Debug] Received message:', event.data);
-          if (event.data.type === 'UPDATE_VISIBILITY' && event.data.config) {
-            console.log('[Simotion Debug] Updating config via postMessage');
-            window.simotionConfig = event.data.config;
-            applyVisibility();
-          }
-        });
-
-        // Apply on load
-        window.addEventListener('DOMContentLoaded', () => {
-          console.log('[Simotion Debug] DOMContentLoaded - Initial applyVisibility');
-          applyVisibility();
-        });
-      </script>
-    `
-
-    return `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <base href="${animationConfig.settings?.backgroundPageUrl || ''}">
-
-        ${injectedStylesheets || ''}
-        <style>
-          * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            /* Force hide scrollbars on all elements */
-            scrollbar-width: none !important; /* Firefox */
-            -ms-overflow-style: none !important; /* IE/Edge */
-            /* Force z-index low to stay behind 3D Canvas */
-            z-index: 1 !important;
-          }
-          *::-webkit-scrollbar {
-            display: none !important;
-            width: 0 !important;
-            height: 0 !important;
-          }
-          html, body {
-            width: 100%;
-            min-height: 100vh;
-            overflow-y: auto !important; /* Allow vertical scroll */
-            overflow-x: hidden !important; /* Hide horizontal scroll */
-            ${showFrontElements ? 'background: transparent !important;' : ''}
-            /* Force z-index even lower for html/body */
-            z-index: 0 !important;
-          }
-          /* Injected inline styles */
-          ${injectedStyles || ''}
-        </style>
-      </head>
-      <body>
-        ${injectedHtml}
-        ${hideScript}
-      </body>
-      </html>
-    `
-  }
-
-  // Memoize srcDoc to prevent iframe reload on every render
-  // CRITICAL: Only regenerate when injectedHtml/injectedStyles/injectedStylesheets change, NOT when htmlElements change!
-  // We use postMessage to update visibility dynamically, not srcDoc regeneration
-  const srcDocBehind = useMemo(() => {
-    console.log('[ScrollExperience] Regenerating srcDocBehind')
-    return generateIframeSrcDoc(false)
-  }, [injectedHtml, injectedStyles, injectedStylesheets])
-
-  const srcDocFront = useMemo(() => {
-    console.log('[ScrollExperience] Regenerating srcDocFront')
-    return generateIframeSrcDoc(true)
-  }, [injectedHtml, injectedStyles, injectedStylesheets])
+  // Note: iframe srcDoc generation removed - will use direct DOM manipulation in future
 
   // Calculate progress based on active animation mode
   const currentProgress = useMemo(() => {
@@ -3702,17 +3442,6 @@ export function ScrollExperience() {
 
   return (
     <div ref={containerRef} className="h-[600vh] relative">
-      {/* Simotion - HTML Element Renderer (anime dans les 2 iframes) */}
-      <HTMLElementRenderer
-        elements={animationConfig.htmlElements || []}
-        scrollProgress={currentProgress}  // Use mode-specific progress
-        enabled={true}
-        iframeRef={iframeRef}
-        iframeFrontRef={iframeFrontRef}
-        activeAnimationMode={timelineFilter}
-        isEditor={true}
-      />
-
       {/* Simotion - Overlay for element selection */}
       <HTMLElementOverlay
         elements={scannedElements}
@@ -3723,8 +3452,8 @@ export function ScrollExperience() {
         enabled={simotionEnabled && !isGizmoDragging}
         selectedElement={selectedHTMLElement}
         selectedGroupElements={selectedGroupElements}
-        iframeRef={iframeRef}
-        iframeFrontRef={iframeFrontRef}
+        iframeRef={null}
+        iframeFrontRef={null}
       />
 
       {/* Simotion - Contextual Menu */}
@@ -3732,7 +3461,7 @@ export function ScrollExperience() {
         element={selectedHTMLElement}
         config={selectedElementConfig || null}
         currentScrollPosition={currentProgress}  // Use mode-specific progress
-        iframeRef={iframeRef}
+        iframeRef={null}
         selectedKeyframeId={selectedElementConfig ? selectedHTMLKeyframeId[selectedElementConfig.id] : null}
         timelineFilter={timelineFilter}
         onSelectKeyframe={(elementId, keyframeId) => {
@@ -3788,7 +3517,7 @@ export function ScrollExperience() {
       {/* Simotion - 2D Gizmo for HTML elements */}
       <HTMLElementGizmo
         element={selectedHTMLElement}
-        iframeRef={iframeRef}
+        iframeRef={null}
         selectedKeyframe={selectedKeyframe}
         elementConfig={selectedElementConfig}
         onTranslate={handleGizmoTranslate}
@@ -3797,109 +3526,6 @@ export function ScrollExperience() {
         onDragEnd={handleGizmoDragEnd}
         enabled={simotionEnabled && selectedElementConfig !== null}
       />
-
-      {/* Dual iframe system for z-index control */}
-
-      {/* Iframe BEHIND (z-index: 5) - Shows elements with inFrontOf3D=false */}
-      {injectedHtml && (
-        <iframe
-          ref={iframeRef}
-          id="simotion-preview-frame-behind"
-          className="simotion-injected-content"
-          sandbox="allow-scripts allow-same-origin allow-forms"
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            width: '100vw',
-            height: '100vh',
-            border: 'none',
-            zIndex: 5,
-            pointerEvents: 'none', // Always none to allow page scroll
-            background: '#fff',
-          }}
-          srcDoc={srcDocBehind}
-          title="Simotion Preview Behind"
-        />
-      )}
-
-      {/* Iframe FRONT (z-index: 15) - Shows elements with inFrontOf3D=true */}
-      {/* Always render to prevent reload, but hide when no elements are in front */}
-      {injectedHtml && (
-        <iframe
-          ref={iframeFrontRef}
-          id="simotion-preview-frame-front"
-          className="simotion-injected-content"
-          sandbox="allow-scripts allow-same-origin allow-forms"
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            width: '100vw',
-            height: '100vh',
-            border: 'none',
-            zIndex: 15,
-            pointerEvents: 'none', // Always none - HTMLElementOverlay uses elementFromPoint to scan through it
-            background: 'transparent',
-            display: animationConfig.htmlElements?.some(el => el.inFrontOf3D) ? 'block' : 'none',
-          }}
-          srcDoc={srcDocFront}
-          title="Simotion Preview Front"
-        />
-      )}
-      {htmlLoadError && (
-        <div className="fixed top-4 left-4 bg-red-500/90 text-white px-4 py-2 rounded-lg z-50 max-w-md simotion-ui">
-          <p className="font-semibold">Erreur de chargement HTML</p>
-          <p className="text-sm opacity-90">{htmlLoadError}</p>
-        </div>
-      )}
-
-      {/* Compatibility warning */}
-      {siteCompatibility?.warning && (
-        <div className="fixed top-20 left-4 bg-orange-500/90 text-white px-4 py-3 rounded-lg z-50 max-w-md simotion-ui shadow-lg">
-          <div className="flex items-start gap-3">
-            <span className="text-xl">⚠️</span>
-            <div className="flex-1">
-              <p className="font-semibold">Compatibilité partielle</p>
-              <p className="text-sm opacity-90 mt-1">{siteCompatibility.warning}</p>
-              {siteCompatibility.mode === 'fallback' && (
-                <button
-                  className="mt-2 text-xs underline opacity-80 hover:opacity-100 cursor-pointer"
-                  onClick={() => {
-                    const url = animationConfig.settings?.backgroundPageUrl
-                    if (url) {
-                      fetch(`/api/simotion/cache?url=${encodeURIComponent(url)}`, {
-                        method: 'DELETE'
-                      }).then(() => {
-                        window.location.reload()
-                      })
-                    }
-                  }}
-                >
-                  Recharger sans cache
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Compatibility badge (optional info) */}
-      {siteCompatibility && !siteCompatibility.warning && (
-        <div className="fixed top-4 right-4 bg-gray-800/80 text-white px-3 py-2 rounded-lg z-50 text-xs simotion-ui">
-          <div className="flex items-center gap-2">
-            <span className="font-mono">
-              {siteCompatibility.mode === 'hybrid' && '🟢 Hybrid Mode'}
-              {siteCompatibility.mode === 'direct' && '🔵 Direct Mode'}
-              {siteCompatibility.mode === 'fallback' && '🟠 Fallback Mode'}
-            </span>
-            {siteCompatibility.cssCount > 0 && (
-              <span className="opacity-70">({siteCompatibility.cssCount} CSS inlined)</span>
-            )}
-            {siteCompatibility.cached && <span className="opacity-70">📦</span>}
-          </div>
-        </div>
-      )}
 
       <div
         className="fixed inset-0 z-10"
