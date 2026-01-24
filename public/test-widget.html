@@ -3,78 +3,624 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Test Widget Simotion</title>
+    <title>IRIS-T7 | Nouveau Satellite Français</title>
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
         }
 
+        :root {
+            --noir: #0a0a0a;
+            --blanc: #f5f5f5;
+            --gris: #888;
+            --gris-fonce: #1a1a1a;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: linear-gradient(135deg, #1e3a8a 0%, #7c3aed 100%);
-            min-height: 100vh;
+            font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--noir);
+            color: var(--blanc);
+            overflow-x: hidden;
+        }
+
+        /* NAVIGATION */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 1.5rem 4rem;
             display: flex;
+            justify-content: space-between;
             align-items: center;
-            justify-content: center;
-            color: white;
-            padding: 20px;
-        }
-
-        .container {
-            text-align: center;
-            max-width: 800px;
-        }
-
-        h1 {
-            font-size: 3rem;
-            margin-bottom: 1rem;
-            background: linear-gradient(to right, #60a5fa, #a78bfa);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        p {
-            font-size: 1.2rem;
-            margin-bottom: 2rem;
-            opacity: 0.9;
-        }
-
-        .info {
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 12px;
-            padding: 20px;
-            margin-top: 2rem;
+            background: linear-gradient(to bottom, rgba(10,10,10,0.95) 0%, transparent 100%);
             backdrop-filter: blur(10px);
         }
 
-        .info h2 {
-            font-size: 1.5rem;
+        .logo {
+            font-size: 1.2rem;
+            font-weight: 600;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+        }
+
+        .logo span {
+            font-weight: 300;
+            opacity: 0.5;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 3rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--blanc);
+            text-decoration: none;
+            font-size: 0.85rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            opacity: 0.7;
+            transition: opacity 0.3s ease;
+        }
+
+        .nav-links a:hover {
+            opacity: 1;
+        }
+
+        /* HERO */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            padding: 0 2rem;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(255,255,255,0.03) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .orbit-ring {
+            position: absolute;
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 50%;
+            animation: orbit-rotate 60s linear infinite;
+        }
+
+        .orbit-ring:nth-child(1) {
+            width: 400px;
+            height: 400px;
+            animation-duration: 40s;
+        }
+
+        .orbit-ring:nth-child(2) {
+            width: 600px;
+            height: 600px;
+            animation-duration: 60s;
+            animation-direction: reverse;
+        }
+
+        .orbit-ring:nth-child(3) {
+            width: 800px;
+            height: 800px;
+            animation-duration: 80s;
+        }
+
+        @keyframes orbit-rotate {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .hero-content {
+            text-align: center;
+            z-index: 1;
+        }
+
+        .hero-label {
+            font-size: 0.75rem;
+            letter-spacing: 0.5em;
+            text-transform: uppercase;
+            opacity: 0.5;
+            margin-bottom: 2rem;
+        }
+
+        .hero-title {
+            font-size: clamp(4rem, 15vw, 12rem);
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 0.9;
             margin-bottom: 1rem;
         }
 
-        .info code {
-            background: rgba(0, 0, 0, 0.3);
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-family: 'Courier New', monospace;
+        .hero-title span {
+            display: block;
+            font-weight: 300;
+            font-size: 0.4em;
+            letter-spacing: 0.2em;
+            opacity: 0.4;
+            margin-top: 0.5rem;
+        }
+
+        .hero-year {
+            font-size: 1rem;
+            font-weight: 300;
+            letter-spacing: 0.3em;
+            opacity: 0.3;
+            margin-top: 3rem;
+        }
+
+        .scroll-indicator {
+            position: absolute;
+            bottom: 3rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            opacity: 0.4;
+        }
+
+        .scroll-indicator span {
+            font-size: 0.7rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+        }
+
+        .scroll-line {
+            width: 1px;
+            height: 60px;
+            background: linear-gradient(to bottom, var(--blanc), transparent);
+            animation: scroll-pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes scroll-pulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+
+        /* SECTIONS */
+        section {
+            min-height: 100vh;
+            padding: 8rem 4rem;
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .section-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .section-number {
+            font-size: 0.7rem;
+            letter-spacing: 0.5em;
+            opacity: 0.3;
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 600;
+            margin-bottom: 3rem;
+            max-width: 800px;
+            line-height: 1.1;
+        }
+
+        .section-text {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            opacity: 0.7;
+            max-width: 600px;
+            font-weight: 300;
+        }
+
+        /* MISSION SECTION */
+        .mission {
+            background: var(--noir);
+        }
+
+        .mission-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8rem;
+            align-items: center;
+            margin-top: 4rem;
+        }
+
+        .mission-visual {
+            position: relative;
+            height: 500px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .satellite-core {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(135deg, var(--blanc) 0%, var(--gris) 100%);
+            clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
+            position: relative;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .satellite-panel {
+            position: absolute;
+            width: 200px;
+            height: 80px;
+            background: linear-gradient(90deg,
+                rgba(255,255,255,0.1) 0%,
+                rgba(255,255,255,0.3) 50%,
+                rgba(255,255,255,0.1) 100%
+            );
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .satellite-panel.left {
+            right: 100%;
+            top: 50%;
+            transform: translateY(-50%) perspective(500px) rotateY(15deg);
+        }
+
+        .satellite-panel.right {
+            left: 100%;
+            top: 50%;
+            transform: translateY(-50%) perspective(500px) rotateY(-15deg);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .stats-row {
+            display: flex;
+            gap: 4rem;
+            margin-top: 4rem;
+        }
+
+        .stat {
+            border-left: 1px solid rgba(255,255,255,0.2);
+            padding-left: 1.5rem;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            opacity: 0.5;
+        }
+
+        /* TECHNOLOGY SECTION */
+        .technology {
+            background: var(--gris-fonce);
+        }
+
+        .tech-features {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 3rem;
+            margin-top: 4rem;
+        }
+
+        .tech-feature {
+            padding: 2rem 0;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .tech-icon {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 1.5rem;
+            opacity: 0.8;
+        }
+
+        .tech-feature h3 {
+            font-size: 1.2rem;
+            font-weight: 500;
+            margin-bottom: 1rem;
+        }
+
+        .tech-feature p {
+            font-size: 0.95rem;
+            line-height: 1.7;
+            opacity: 0.6;
+            font-weight: 300;
+        }
+
+        /* FOOTER */
+        footer {
+            padding: 4rem;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .footer-left {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .footer-logo {
+            font-size: 1rem;
+            font-weight: 600;
+            letter-spacing: 0.2em;
+        }
+
+        .footer-tagline {
+            font-size: 0.8rem;
+            opacity: 0.4;
+            font-weight: 300;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .footer-links a {
+            color: var(--blanc);
+            text-decoration: none;
+            font-size: 0.8rem;
+            opacity: 0.5;
+            transition: opacity 0.3s ease;
+        }
+
+        .footer-links a:hover {
+            opacity: 1;
+        }
+
+        .footer-right {
+            font-size: 0.75rem;
+            opacity: 0.3;
+        }
+
+        /* STARS BACKGROUND */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: twinkle 3s ease-in-out infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.8; }
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            nav {
+                padding: 1rem 2rem;
+            }
+
+            .nav-links {
+                display: none;
+            }
+
+            section {
+                padding: 6rem 2rem;
+            }
+
+            .mission-grid {
+                grid-template-columns: 1fr;
+                gap: 4rem;
+            }
+
+            .tech-features {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-row {
+                flex-wrap: wrap;
+                gap: 2rem;
+            }
+
+            footer {
+                flex-direction: column;
+                gap: 2rem;
+                text-align: center;
+            }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>🚀 Test Widget Simotion</h1>
-        <p>Cette page teste le système de widget d'animation 3D.</p>
-        <p>Cliquez sur le bouton flottant en bas à droite pour ouvrir l'éditeur.</p>
+    <!-- Stars Background -->
+    <div class="stars" id="stars"></div>
 
-        <div class="info">
-            <h2>Instructions</h2>
-            <p>Le widget devrait charger automatiquement et afficher un bouton "Éditer les Animations" en bas à droite.</p>
-            <p style="margin-top: 1rem;">Project ID: <code>demo-test</code></p>
+    <!-- Navigation -->
+    <nav>
+        <div class="logo">CNES <span>/ IRIS-T7</span></div>
+        <ul class="nav-links">
+            <li><a href="#mission">Mission</a></li>
+            <li><a href="#technology">Technologie</a></li>
+            <li><a href="#contact">Contact</a></li>
+        </ul>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="orbit-ring"></div>
+        <div class="orbit-ring"></div>
+        <div class="orbit-ring"></div>
+
+        <div class="hero-content">
+            <p class="hero-label">Programme Spatial National</p>
+            <h1 class="hero-title">
+                IRIS-T7
+                <span>Nouveau Satellite Francais d'Observation</span>
+            </h1>
+            <p class="hero-year">Lancement prevu 2026</p>
         </div>
-    </div>
+
+        <div class="scroll-indicator">
+            <span>Decouvrir</span>
+            <div class="scroll-line"></div>
+        </div>
+    </section>
+
+    <!-- Mission Section -->
+    <section class="mission" id="mission">
+        <div class="section-content">
+            <p class="section-number">01 / MISSION</p>
+            <h2 class="section-title">Observer la Terre avec une precision inegalee</h2>
+
+            <div class="mission-grid">
+                <div class="mission-left">
+                    <p class="section-text">
+                        IRIS-T7 represente une avancee majeure dans l'observation terrestre.
+                        Equipe de capteurs de nouvelle generation, ce satellite francais permettra
+                        une surveillance environnementale et climatique sans precedent, contribuant
+                        aux efforts mondiaux de preservation de notre planete.
+                    </p>
+
+                    <div class="stats-row">
+                        <div class="stat">
+                            <div class="stat-value">0.3m</div>
+                            <div class="stat-label">Resolution</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">620km</div>
+                            <div class="stat-label">Altitude</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">15ans</div>
+                            <div class="stat-label">Duree Mission</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mission-visual">
+                    <div class="satellite-core">
+                        <div class="satellite-panel left"></div>
+                        <div class="satellite-panel right"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Technology Section -->
+    <section class="technology" id="technology">
+        <div class="section-content">
+            <p class="section-number">02 / TECHNOLOGIE</p>
+            <h2 class="section-title">Innovation spatiale francaise</h2>
+            <p class="section-text">
+                Fruit de la collaboration entre le CNES et l'industrie spatiale europeenne,
+                IRIS-T7 integre les dernieres avancees technologiques.
+            </p>
+
+            <div class="tech-features">
+                <div class="tech-feature">
+                    <svg class="tech-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1">
+                        <circle cx="24" cy="24" r="20"/>
+                        <path d="M24 4v40M4 24h40"/>
+                        <circle cx="24" cy="24" r="8"/>
+                    </svg>
+                    <h3>Optique Haute Resolution</h3>
+                    <p>Systeme optique de 1.5m de diametre offrant une resolution au sol de 30cm, permettant une identification precise des structures terrestres.</p>
+                </div>
+
+                <div class="tech-feature">
+                    <svg class="tech-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1">
+                        <rect x="8" y="16" width="32" height="16" rx="2"/>
+                        <path d="M4 24h4M40 24h4"/>
+                        <path d="M16 8v8M32 8v8M16 32v8M32 32v8"/>
+                    </svg>
+                    <h3>Panneaux Photovoltaiques</h3>
+                    <p>Nouvelle generation de cellules solaires a triple jonction, garantissant une autonomie energetique optimale sur toute la duree de vie.</p>
+                </div>
+
+                <div class="tech-feature">
+                    <svg class="tech-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1">
+                        <path d="M24 4l-4 16h8L20 44l8-20h-8l4-20z"/>
+                    </svg>
+                    <h3>Propulsion Ionique</h3>
+                    <p>Moteur a effet Hall de derniere generation pour les manoeuvres orbitales, reduisant la masse de propergol de 60%.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer id="contact">
+        <div class="footer-left">
+            <div class="footer-logo">IRIS-T7</div>
+            <div class="footer-tagline">Centre National d'Etudes Spatiales</div>
+        </div>
+
+        <div class="footer-links">
+            <a href="#">Presse</a>
+            <a href="#">Partenaires</a>
+            <a href="#">Documentation</a>
+            <a href="#">Carrieres</a>
+        </div>
+
+        <div class="footer-right">
+            © 2026 CNES. Tous droits reserves.
+        </div>
+    </footer>
+
+    <!-- Generate Stars -->
+    <script>
+        const starsContainer = document.getElementById('stars');
+        for (let i = 0; i < 100; i++) {
+            const star = document.createElement('div');
+            star.className = 'star';
+            star.style.left = Math.random() * 100 + '%';
+            star.style.top = Math.random() * 100 + '%';
+            star.style.animationDelay = Math.random() * 3 + 's';
+            star.style.width = Math.random() * 2 + 1 + 'px';
+            star.style.height = star.style.width;
+            starsContainer.appendChild(star);
+        }
+    </script>
 
     <!-- Widget Simotion -->
     <script src="http://localhost:8000/widget/simotion-widget.js" data-project-id="demo-test"></script>

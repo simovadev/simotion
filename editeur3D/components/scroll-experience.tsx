@@ -23,7 +23,6 @@ import {
   migrateHTMLElementToV2,
   type AnimationConfig,
   type CameraKeyframe,
-  type CameraTransition,
   type LightConfig,
   type LightKeyframe,
   type ScannedElement,
@@ -31,11 +30,13 @@ import {
   type HTMLElementKeyframe,
   type AnimationTriggerMode,
   type HTMLElementAnimation,
+  type ScrollStickySection,
 } from "./animation-editor"
 import {
   useDOMScanner,
   HTMLElementOverlay,
   ContextualMenu,
+  HTMLElementRenderer,
   HTMLElementGizmo,
 } from "./simotion"
 import { Button } from "@/components/ui/button"
@@ -248,59 +249,45 @@ function interpolateLightKeyframes(
  * Calculate current transition state V2
  * Returns the active transition and progress within the segment
  */
-function getTransitionStateV2(
-  keyframes: CameraKeyframe[],
-  scrollProgress: number,
-  timelineFilter?: string
+
+/**
+ * Calculate visual progress based on sticky sections
+ * - continousProgress: continues smoothly (used for 3D/HTML animations)
+ * - visualProgress: can be locked in sticky sections (used for iframe scroll position)
+ */
+function calculateVisualProgress(
+  continousProgress: number,
+  stickySections: ScrollStickySection[]
 ): {
-  fromKeyframe: CameraKeyframe
-  toKeyframe: CameraKeyframe
-  transitionType: CameraTransitionEffect
-  progress: number  // 0-1.1 within this segment (extended 10% beyond)
-  blurIntensity: number  // Blur intensity for this transition
-} | null {
-  // Filter by timeline
-  const filtered = keyframes.filter(
-    kf => kf.trigger === timelineFilter || !kf.trigger
+  visualProgress: number
+  continousProgress: number
+  isSticky: boolean
+  activeStickySection: ScrollStickySection | null
+} {
+  // Find active sticky section
+  const activeSection = stickySections.find(
+    section =>
+      section.enabled &&
+      continousProgress >= section.start &&
+      continousProgress <= section.end
   )
 
-  if (filtered.length < 2) return null
-
-  // Find current segment
-  let fromIndex = 0
-  for (let i = 0; i < filtered.length; i++) {
-    if (filtered[i].progress <= scrollProgress) {
-      fromIndex = i
+  if (activeSection) {
+    // Inside sticky section: lock visual progress, animation continues
+    return {
+      visualProgress: activeSection.stickyAt,
+      continousProgress: continousProgress,
+      isSticky: true,
+      activeStickySection: activeSection
     }
   }
 
-  const toIndex = Math.min(fromIndex + 1, filtered.length - 1)
-
-  // No segment if at the end
-  if (fromIndex === toIndex) return null
-
-  const from = filtered[fromIndex]
-  const to = filtered[toIndex]
-
-  // Calculate progress within this segment (0-1)
-  const segmentProgress = (scrollProgress - from.progress) / (to.progress - from.progress)
-
-  // Extend transition 10% beyond the next keyframe to mask damping return
-  // Transition is active from 0 to 1.1 (110% of segment)
-  const transitionExtension = 0.1
-  const extendedProgress = segmentProgress
-
-  // If we're past the extended transition, return null (transition finished)
-  if (extendedProgress > 1 + transitionExtension) {
-    return null
-  }
-
+  // Outside sticky sections: normal behavior
   return {
-    fromKeyframe: from,
-    toKeyframe: to,
-    transitionType: from.transitionToNext || 'none',
-    progress: extendedProgress,
-    blurIntensity: from.transitionBlurIntensity || 20  // Default 20
+    visualProgress: continousProgress,
+    continousProgress: continousProgress,
+    isSticky: false,
+    activeStickySection: null
   }
 }
 
@@ -544,20 +531,9 @@ function CameraController({
       kf => kf.trigger === timelineFilter || !kf.trigger // Include legacy keyframes without trigger
     )
 
-    // Calculate transition state for visual overlay effects only
-    const transitionState = getTransitionStateV2(
-      animationConfig.camera.keyframes,
-      scrollProgress,
-      timelineFilter
-    )
-
-    // Camera always interpolates smoothly - no jumps
+    // Camera always interpolates smoothly
     const target = interpolateCameraKeyframes(filteredKeyframes, scrollProgress)
-
-    // Reduce damping during transitions for more responsive movement
-    // When a transition is active (not 'none'), use much higher damping value for direct movement
-    const isTransitionActive = transitionState && transitionState.transitionType !== 'none'
-    const damping = isTransitionActive ? 0.8 : animationConfig.camera.damping
+    const damping = animationConfig.camera.damping
 
     currentPosition.current.lerp(target.position, damping)
     currentLookAt.current.lerp(target.lookAt, damping)
@@ -998,41 +974,12 @@ function SkyboxImage({ imageUrl }: { imageUrl: string }) {
   return <primitive attach="background" object={texture} />
 }
 
-// PART 4.5: Gizmo Rendering System - Isolates gizmos from post-processing effects
-
 /**
- * ConfigureCameraLayers - Ensures camera can see all layers
- * Required for layer-based rendering separation
- */
-function ConfigureCameraLayers() {
-  const { camera } = useThree()
-
-  useEffect(() => {
-    // Camera must see both scene objects (layer 0) and gizmos (layer 1)
-    camera.layers.enableAll()
-  }, [camera])
-
-  return null
-}
-
-/**
- * GizmoOverlay - Renders children on layer 1 without post-processing
- * Uses second render pass after EffectComposer to ensure gizmos stay sharp
+ * GizmoOverlay - Simple wrapper for gizmos, renders in normal scene
+ * TransformControls from @react-three/drei handles visibility internally
  */
 export function GizmoOverlay({ children }: { children: React.ReactNode }) {
-  const { gl, scene, camera } = useThree()
-
-  useFrame(({ gl, scene, camera }) => {
-    // Render gizmos AFTER EffectComposer (high priority = runs last)
-    // Layer 1 objects only, without clearing framebuffer
-    camera.layers.set(1)
-    gl.autoClear = false
-    gl.render(scene, camera)
-    gl.autoClear = true
-    camera.layers.enableAll() // Reset for next frame
-  }, 1000) // Priority 1000 = render after EffectComposer
-
-  return <group layers={1}>{children}</group>
+  return <group>{children}</group>
 }
 
 /**
@@ -1183,19 +1130,7 @@ function PostProcessingManager({
   scrollProgress?: number
   timelineFilter?: string
 }) {
-  const { camera } = useThree()
   const pp = animationConfig.postProcessing
-
-  // Filter rendering to layer 0 only (scene objects, not gizmos)
-  // This prevents post-processing effects from affecting gizmos on layer 1
-  useEffect(() => {
-    const originalMask = camera.layers.mask
-    camera.layers.set(0) // Temporarily show only layer 0
-
-    return () => {
-      camera.layers.mask = originalMask // Restore original layer mask
-    }
-  }, [camera])
 
   // Check if any post-processing effect is enabled
   const hasBloom = pp?.bloom?.enabled
@@ -1999,171 +1934,6 @@ function Scene({
   )
 }
 
-/**
- * Overlay pour les effets de transition visuelle
- */
-function TransitionOverlay({
-  transitionState
-}: {
-  transitionState: {
-    fromKeyframe: CameraKeyframe
-    toKeyframe: CameraKeyframe
-    transitionType: CameraTransitionEffect
-    progress: number
-    blurIntensity: number
-  } | null
-}) {
-  // Return null if no transition or type is 'none'
-  if (!transitionState || transitionState.transitionType === 'none') {
-    return null
-  }
-
-  const { transitionType, progress, blurIntensity } = transitionState
-  let overlayStyle: React.CSSProperties = {}
-  let blurAmount = 0
-
-  // Normalize progress for extended transition (0-1.1 → 0-1)
-  // After keyframe (progress > 1), fade out the effect smoothly
-  const normalizedProgress = Math.min(progress, 1)
-  const fadeOutFactor = progress > 1 ? Math.max(0, 1 - (progress - 1) / 0.1) : 1
-
-  switch (transitionType) {
-    case 'fade-to-black': {
-      // Fade to black in first half, fade from black in second half
-      const opacity = normalizedProgress < 0.5
-        ? normalizedProgress * 2  // Fade out (0 → 1)
-        : (1 - normalizedProgress) * 2  // Fade in (1 → 0)
-      overlayStyle = {
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        width: '100vw',
-        height: '100vh',
-        backgroundColor: 'black',
-        opacity: opacity * fadeOutFactor,
-        pointerEvents: 'none',
-        zIndex: 12,
-      }
-      break
-    }
-
-    case 'fade-to-white': {
-      const opacity = normalizedProgress < 0.5
-        ? normalizedProgress * 2
-        : (1 - normalizedProgress) * 2
-      overlayStyle = {
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        width: '100vw',
-        height: '100vh',
-        backgroundColor: 'white',
-        opacity: opacity * fadeOutFactor,
-        pointerEvents: 'none',
-        zIndex: 12,
-      }
-      break
-    }
-
-    case 'cross-dissolve': {
-      // Blur effect during transition - use custom intensity
-      blurAmount = Math.sin(normalizedProgress * Math.PI) * blurIntensity * fadeOutFactor
-      overlayStyle = {
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        width: '100vw',
-        height: '100vh',
-        backdropFilter: `blur(${blurAmount}px)`,
-        pointerEvents: 'none',
-        zIndex: 12,
-      }
-      break
-    }
-
-    case 'blur-transition': {
-      blurAmount = Math.sin(normalizedProgress * Math.PI) * blurIntensity * fadeOutFactor
-      overlayStyle = {
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        width: '100vw',
-        height: '100vh',
-        backdropFilter: `blur(${blurAmount}px)`,
-        pointerEvents: 'none',
-        zIndex: 12,
-      }
-      break
-    }
-
-    case 'cut': {
-      // Black overlay at beginning, then transparent (simulates instant cut)
-      // Camera interpolates smoothly underneath
-      const opacity = (normalizedProgress < 0.5 ? 1 : 0) * fadeOutFactor
-      overlayStyle = {
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        width: '100vw',
-        height: '100vh',
-        backgroundColor: 'black',
-        opacity,
-        pointerEvents: 'none',
-        zIndex: 12,
-      }
-      break
-    }
-  }
-
-  return <div style={overlayStyle} />
-}
-
-/**
- * Migrate old camera transitions to V2 structure
- * Converts separate transitions array to transitionToNext field in keyframes
- */
-function migrateCameraTransitionsToV2(config: AnimationConfig): AnimationConfig {
-  // Skip if already migrated (no transitions array or empty)
-  if (!config.camera.transitions || config.camera.transitions.length === 0) {
-    return config
-  }
-
-  const keyframes = [...config.camera.keyframes]
-  const transitions = config.camera.transitions
-
-  // For each transition, find the corresponding keyframe
-  transitions.forEach(transition => {
-    // Find keyframe closest BEFORE this transition
-    let targetKeyframeIndex = -1
-    let minDistance = Infinity
-
-    keyframes.forEach((kf, index) => {
-      if (kf.progress <= transition.progress &&
-          transition.progress - kf.progress < minDistance) {
-        minDistance = transition.progress - kf.progress
-        targetKeyframeIndex = index
-      }
-    })
-
-    // Attach transition to this keyframe (if not the last one)
-    if (targetKeyframeIndex >= 0 && targetKeyframeIndex < keyframes.length - 1) {
-      keyframes[targetKeyframeIndex] = {
-        ...keyframes[targetKeyframeIndex],
-        transitionToNext: transition.type
-      }
-    }
-  })
-
-  return {
-    ...config,
-    camera: {
-      ...config.camera,
-      keyframes,
-      transitions: []  // Clear old array
-    }
-  }
-}
-
 export function ScrollExperience() {
   const containerRef = useRef<HTMLDivElement>(null)
   const [scrollProgress, setScrollProgress] = useState(0)
@@ -2198,10 +1968,12 @@ export function ScrollExperience() {
       }))
     }
 
-    // Migration: Convert old camera transitions to V2 (transitionToNext in keyframes)
-    const migratedConfig = migrateCameraTransitionsToV2(config)
+    // Ensure scrollStickySections array exists
+    if (!config.scrollStickySections) {
+      config.scrollStickySections = []
+    }
 
-    return migratedConfig
+    return config
   })
   const [editorScroll, setEditorScroll] = useState(0)
   const [useEditorScroll, setUseEditorScroll] = useState(false)
@@ -2239,13 +2011,31 @@ export function ScrollExperience() {
     cached: boolean
     warning?: string
   } | null>(null)
+  const iframeRef = useRef<HTMLIFrameElement>(null) // Iframe "derrière" (z-index: 5)
+  const iframeFrontRef = useRef<HTMLIFrameElement>(null) // Iframe "devant" (z-index: 15)
   const cameraRef = useRef<THREE.Camera | null>(null) // Reference to THREE.js camera
 
-  // Use DOM scanner when Simotion is enabled - scan the main document
-  const { elements: scannedElements, rescan: rescanDOM} = useDOMScanner({
-    iframeRef: null, // Scan main document instead of iframe
+  // Use DOM scanner when Simotion is enabled - scan both iframes
+  const { elements: scannedElementsBehind, rescan: rescanBehind} = useDOMScanner({
+    iframeRef: iframeRef,
     continuous: simotionEnabled,
   })
+
+  const { elements: scannedElementsFront, rescan: rescanFront} = useDOMScanner({
+    iframeRef: iframeFrontRef,
+    continuous: simotionEnabled,
+  })
+
+  // Combine elements from both iframes
+  const scannedElements = useMemo(() => {
+    return [...scannedElementsBehind, ...scannedElementsFront]
+  }, [scannedElementsBehind, scannedElementsFront])
+
+  // Rescan both iframes
+  const rescanDOM = useCallback(() => {
+    rescanBehind()
+    rescanFront()
+  }, [rescanBehind, rescanFront])
 
   // Injected HTML content (fetched via proxy for external sites)
   const [injectedHtml, setInjectedHtml] = useState<string | null>(null)
@@ -2368,7 +2158,82 @@ export function ScrollExperience() {
     isPlaying,  // Re-run when play/pause changes
   ])
 
-  // Note: iframe sync and postMessage removed - direct DOM manipulation used instead
+  // Calculate progress based on active animation mode
+  const currentProgress = useMemo(() => {
+    switch (timelineFilter) {
+      case 'scroll':
+        return scrollProgress
+      case 'time':
+      case 'loop':
+        return timeProgress
+      case 'viewport':
+        return 0
+      case 'hover':
+      case 'click':
+        return animationProgress
+      default:
+        return animationProgress
+    }
+  }, [timelineFilter, scrollProgress, timeProgress, animationProgress])
+
+  // Calculate visual and continous progress based on sticky sections
+  const progressState = useMemo(() => {
+    return calculateVisualProgress(
+      currentProgress,
+      animationConfig.scrollStickySections || []
+    )
+  }, [currentProgress, animationConfig.scrollStickySections])
+
+  const visualProgress = progressState.visualProgress
+  const continousProgress = progressState.continousProgress
+  const isSticky = progressState.isSticky
+
+  // Sync both iframes scroll with editor scroll
+  // IMPORTANT: Uses visualProgress (can be locked in sticky sections)
+  useEffect(() => {
+    if ((!iframeRef.current && !iframeFrontRef.current) || (!previewUrl && !injectedHtml)) return
+
+    // Sync function for a single iframe
+    const syncIframe = (iframe: HTMLIFrameElement | null) => {
+      if (!iframe) return
+      const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document
+      if (!iframeDoc || !iframeDoc.documentElement) return
+
+      const iframeMaxScroll = iframeDoc.documentElement.scrollHeight - iframe.clientHeight
+      const targetScrollTop = visualProgress * iframeMaxScroll  // Use visualProgress (locked in sticky sections)
+      iframeDoc.documentElement.scrollTop = targetScrollTop
+      iframeDoc.body.scrollTop = targetScrollTop
+    }
+
+    // Sync both iframes
+    syncIframe(iframeRef.current)
+    syncIframe(iframeFrontRef.current)
+
+    return () => {}
+  }, [visualProgress, previewUrl, injectedHtml])
+
+  // Send postMessage to iframes when htmlElements config changes
+  useEffect(() => {
+    if (!iframeRef.current && !iframeFrontRef.current) return
+
+    // Notify both iframes to update visibility with new config
+    const message = {
+      type: 'UPDATE_VISIBILITY',
+      config: animationConfig.htmlElements || []
+    }
+
+    console.log('[ScrollExperience] Sending postMessage to iframes:', message)
+    console.log('[ScrollExperience] htmlElements:', animationConfig.htmlElements)
+
+    if (iframeRef.current?.contentWindow) {
+      console.log('[ScrollExperience] Sending to iframe BEHIND')
+      iframeRef.current.contentWindow.postMessage(message, '*')
+    }
+    if (iframeFrontRef.current?.contentWindow) {
+      console.log('[ScrollExperience] Sending to iframe FRONT')
+      iframeFrontRef.current.contentWindow.postMessage(message, '*')
+    }
+  }, [animationConfig.htmlElements])
 
   // Load preview URL when backgroundPageUrl changes
   useEffect(() => {
@@ -2459,7 +2324,72 @@ export function ScrollExperience() {
     }
 
     fetchHtml()
-  }, [animationConfig.settings?.backgroundPageUrl])
+
+    // Rescan DOM after iframe loads
+    const handleIframeLoad = () => {
+      console.log('[Simotion] Iframe loaded, rescanning DOM...')
+
+      // Inject CSS to hide scrollbars in the iframe
+      if (iframeRef.current) {
+        try {
+          const iframeDoc = iframeRef.current.contentDocument || iframeRef.current.contentWindow?.document
+          if (iframeDoc) {
+            const style = iframeDoc.createElement('style')
+            style.textContent = `
+              html, body {
+                scrollbar-width: none !important; /* Firefox */
+                -ms-overflow-style: none !important; /* IE/Edge */
+              }
+              html::-webkit-scrollbar,
+              body::-webkit-scrollbar,
+              *::-webkit-scrollbar {
+                display: none !important;
+              }
+            `
+            iframeDoc.head.appendChild(style)
+          }
+        } catch (error) {
+          console.warn('[Simotion] Could not inject scrollbar styles:', error)
+        }
+      }
+
+      setTimeout(() => {
+        rescanDOM()
+      }, 500)
+    }
+
+    if (iframeRef.current) {
+      iframeRef.current.addEventListener('load', handleIframeLoad)
+      return () => {
+        iframeRef.current?.removeEventListener('load', handleIframeLoad)
+      }
+    }
+  }, [animationConfig.settings?.backgroundPageUrl, rescanDOM])
+
+  // Rescan when srcDoc content is injected
+  useEffect(() => {
+    if (!injectedHtml) return
+
+    console.log('[Simotion] srcDoc content injected, waiting for iframe to be ready...')
+
+    // Wait for iframe to be ready and scan multiple times
+    const scanAttempts = [100, 300, 600, 1000, 2000]
+    const timeouts: NodeJS.Timeout[] = []
+
+    scanAttempts.forEach(delay => {
+      const timeout = setTimeout(() => {
+        if (iframeRef.current?.contentDocument?.body) {
+          console.log('[Simotion] Rescanning srcDoc iframe after', delay, 'ms')
+          rescanDOM()
+        }
+      }, delay)
+      timeouts.push(timeout)
+    })
+
+    return () => {
+      timeouts.forEach(t => clearTimeout(t))
+    }
+  }, [injectedHtml, rescanDOM])
 
   useEffect(() => {
     const handleScroll = () => {
@@ -3192,11 +3122,11 @@ export function ScrollExperience() {
 
   // Gizmo handlers for HTML elements
   const handleGizmoTranslate = (deltaX: number, deltaY: number) => {
-    if (!selectedElementConfig) return
+    if (!selectedElementConfig || !iframeRef.current) return
 
-    // Get VIEWPORT dimensions from window
-    const viewportWidth = window.innerWidth
-    const viewportHeight = window.innerHeight
+    // Get VIEWPORT dimensions from iframe
+    const viewportWidth = iframeRef.current.clientWidth
+    const viewportHeight = iframeRef.current.clientHeight
 
     // Convert pixels to vw/vh percentages
     const deltaXPercent = (deltaX / viewportWidth) * 100
@@ -3411,37 +3341,175 @@ export function ScrollExperience() {
     return currentAnimation.keyframes.find(kf => kf.id === selectedHTMLKeyframeId[selectedElementConfig.id]) || null
   }, [selectedElementConfig, selectedHTMLKeyframeId, timelineFilter])
 
-  // Note: iframe srcDoc generation removed - will use direct DOM manipulation in future
+  // Generate iframe srcDoc with selective element visibility
+  // This is a function declaration so it can be called by useMemo below
+  function generateIframeSrcDoc(showFrontElements: boolean) {
+    if (!injectedHtml) return ''
 
-  // Calculate progress based on active animation mode
-  const currentProgress = useMemo(() => {
-    switch (timelineFilter) {
-      case 'scroll':
-        return scrollProgress  // Use scrollProgress for scroll mode
-      case 'time':
-      case 'loop':
-        return timeProgress    // Use timeProgress for time-based modes
-      case 'viewport':
-        return 0 // TODO: Implement viewport progress based on element visibility
-      case 'hover':
-      case 'click':
-        return animationProgress // Use animationProgress for preview in editor
-      default:
-        return animationProgress
-    }
-  }, [timelineFilter, scrollProgress, timeProgress, animationProgress])
+    // Generate script to hide/show elements based on inFrontOf3D
+    const hideScript = `
+      <script>
+        // Store config globally so it can be updated via postMessage
+        window.simotionConfig = [];
+        window.simotionMode = '${showFrontElements ? 'front' : 'behind'}';
 
-  // Calculate transition state for visual overlay
-  const transitionState = useMemo(() => {
-    return getTransitionStateV2(
-      animationConfig.camera.keyframes || [],
-      currentProgress,
-      timelineFilter
-    )
-  }, [animationConfig.camera.keyframes, currentProgress, timelineFilter])
+        function applyVisibility() {
+          const config = window.simotionConfig;
+          const isFront = window.simotionMode === 'front';
+
+          // Tags des containers (leurs backgrounds doivent être DERRIÈRE la 3D)
+          const CONTAINER_TAGS = ['SECTION', 'NAV', 'HEADER', 'FOOTER', 'MAIN', 'ARTICLE', 'ASIDE'];
+
+          console.log('[Simotion Debug] applyVisibility called');
+          console.log('[Simotion Debug] Mode:', isFront ? 'FRONT' : 'BEHIND');
+          console.log('[Simotion Debug] Config:', config);
+
+          if (isFront) {
+            // IFRAME FRONT: Tout visible, mais containers ont background transparent
+            document.body.style.visibility = 'visible';
+            document.body.style.background = 'transparent';
+
+            document.querySelectorAll('body *').forEach(el => {
+              el.style.visibility = 'visible';
+
+              // Les containers: rendre leur background transparent (pas les cacher!)
+              if (CONTAINER_TAGS.includes(el.tagName)) {
+                el.style.background = 'transparent';
+                el.style.backgroundColor = 'transparent';
+                el.style.backgroundImage = 'none';
+                el.style.borderColor = 'transparent';
+                el.style.boxShadow = 'none';
+              }
+            });
+
+            // Config: cacher les éléments avec inFrontOf3D=false
+            config.forEach(cfg => {
+              const element = document.querySelector(cfg.selector);
+              if (element && cfg.inFrontOf3D === false) {
+                element.style.visibility = 'hidden';
+                element.querySelectorAll('*').forEach(child => {
+                  child.style.visibility = 'hidden';
+                });
+              }
+            });
+          } else {
+            // IFRAME BEHIND: Containers visibles avec backgrounds, enfants cachés
+            document.body.style.visibility = 'visible';
+
+            document.querySelectorAll('body *').forEach(el => {
+              if (CONTAINER_TAGS.includes(el.tagName)) {
+                // Container: visible avec son background
+                el.style.visibility = 'visible';
+              } else {
+                // Enfant (h1, p, div, img...): caché (ils sont dans FRONT)
+                el.style.visibility = 'hidden';
+              }
+            });
+
+            // Config: montrer les éléments avec inFrontOf3D=false
+            config.forEach(cfg => {
+              const element = document.querySelector(cfg.selector);
+              if (element && cfg.inFrontOf3D === false) {
+                element.style.visibility = 'visible';
+                element.querySelectorAll('*').forEach(child => {
+                  child.style.visibility = 'visible';
+                });
+              }
+            });
+          }
+        }
+
+        // Listen for config updates via postMessage (MUST be registered immediately, not in DOMContentLoaded!)
+        console.log('[Simotion Debug] Script loaded - registering message listener');
+        window.addEventListener('message', (event) => {
+          console.log('[Simotion Debug] Received message:', event.data);
+          if (event.data.type === 'UPDATE_VISIBILITY' && event.data.config) {
+            console.log('[Simotion Debug] Updating config via postMessage');
+            window.simotionConfig = event.data.config;
+            applyVisibility();
+          }
+        });
+
+        // Apply on load
+        window.addEventListener('DOMContentLoaded', () => {
+          console.log('[Simotion Debug] DOMContentLoaded - Initial applyVisibility');
+          applyVisibility();
+        });
+      </script>
+    `
+
+    return `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <base href="${animationConfig.settings?.backgroundPageUrl || ''}">
+
+        ${injectedStylesheets || ''}
+        <style>
+          * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            /* Force hide scrollbars on all elements */
+            scrollbar-width: none !important; /* Firefox */
+            -ms-overflow-style: none !important; /* IE/Edge */
+            /* Force z-index low to stay behind 3D Canvas */
+            z-index: 1 !important;
+          }
+          *::-webkit-scrollbar {
+            display: none !important;
+            width: 0 !important;
+            height: 0 !important;
+          }
+          html, body {
+            width: 100%;
+            min-height: 100vh;
+            overflow-y: auto !important; /* Allow vertical scroll */
+            overflow-x: hidden !important; /* Hide horizontal scroll */
+            ${showFrontElements ? 'background: transparent !important;' : ''}
+            /* Force z-index even lower for html/body */
+            z-index: 0 !important;
+          }
+          /* Injected inline styles */
+          ${injectedStyles || ''}
+        </style>
+      </head>
+      <body>
+        ${injectedHtml}
+        ${hideScript}
+      </body>
+      </html>
+    `
+  }
+
+  // Memoize srcDoc to prevent iframe reload on every render
+  // CRITICAL: Only regenerate when injectedHtml/injectedStyles/injectedStylesheets change, NOT when htmlElements change!
+  // We use postMessage to update visibility dynamically, not srcDoc regeneration
+  const srcDocBehind = useMemo(() => {
+    console.log('[ScrollExperience] Regenerating srcDocBehind')
+    return generateIframeSrcDoc(false)
+  }, [injectedHtml, injectedStyles, injectedStylesheets])
+
+  const srcDocFront = useMemo(() => {
+    console.log('[ScrollExperience] Regenerating srcDocFront')
+    return generateIframeSrcDoc(true)
+  }, [injectedHtml, injectedStyles, injectedStylesheets])
 
   return (
     <div ref={containerRef} className="h-[600vh] relative">
+      {/* Simotion - HTML Element Renderer (anime dans les 2 iframes) */}
+      <HTMLElementRenderer
+        elements={animationConfig.htmlElements || []}
+        scrollProgress={continousProgress}  // Use animation progress (continues in sticky sections)
+        enabled={true}
+        iframeRef={iframeRef}
+        iframeFrontRef={iframeFrontRef}
+        activeAnimationMode={timelineFilter}
+        isEditor={true}
+      />
+
       {/* Simotion - Overlay for element selection */}
       <HTMLElementOverlay
         elements={scannedElements}
@@ -3452,8 +3520,8 @@ export function ScrollExperience() {
         enabled={simotionEnabled && !isGizmoDragging}
         selectedElement={selectedHTMLElement}
         selectedGroupElements={selectedGroupElements}
-        iframeRef={null}
-        iframeFrontRef={null}
+        iframeRef={iframeRef}
+        iframeFrontRef={iframeFrontRef}
       />
 
       {/* Simotion - Contextual Menu */}
@@ -3461,7 +3529,7 @@ export function ScrollExperience() {
         element={selectedHTMLElement}
         config={selectedElementConfig || null}
         currentScrollPosition={currentProgress}  // Use mode-specific progress
-        iframeRef={null}
+        iframeRef={iframeRef}
         selectedKeyframeId={selectedElementConfig ? selectedHTMLKeyframeId[selectedElementConfig.id] : null}
         timelineFilter={timelineFilter}
         onSelectKeyframe={(elementId, keyframeId) => {
@@ -3517,7 +3585,7 @@ export function ScrollExperience() {
       {/* Simotion - 2D Gizmo for HTML elements */}
       <HTMLElementGizmo
         element={selectedHTMLElement}
-        iframeRef={null}
+        iframeRef={iframeRef}
         selectedKeyframe={selectedKeyframe}
         elementConfig={selectedElementConfig}
         onTranslate={handleGizmoTranslate}
@@ -3527,18 +3595,106 @@ export function ScrollExperience() {
         enabled={simotionEnabled && selectedElementConfig !== null}
       />
 
-      {/* Direct HTML content container (replaces iframe) */}
+      {/* Dual iframe system for z-index control */}
+
+      {/* Iframe BEHIND (z-index: 5) - Shows elements with inFrontOf3D=false */}
       {injectedHtml && (
-        <div
-          className="fixed inset-0 z-5"
+        <iframe
+          ref={iframeRef}
+          id="simotion-preview-frame-behind"
+          className="simotion-injected-content"
+          sandbox="allow-scripts allow-same-origin allow-forms"
           style={{
-            pointerEvents: 'none',
-            overflow: 'hidden',
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            border: 'none',
+            zIndex: 5,
+            pointerEvents: 'none', // Always none to allow page scroll
+            background: '#fff',
           }}
-        >
-          <style dangerouslySetInnerHTML={{ __html: injectedStyles || '' }} />
-          <div dangerouslySetInnerHTML={{ __html: injectedStylesheets || '' }} />
-          <div dangerouslySetInnerHTML={{ __html: injectedHtml }} />
+          srcDoc={srcDocBehind}
+          title="Simotion Preview Behind"
+        />
+      )}
+
+      {/* Iframe FRONT (z-index: 15) - Shows elements with inFrontOf3D=true */}
+      {/* Always render to prevent reload, but hide when no elements are in front */}
+      {injectedHtml && (
+        <iframe
+          ref={iframeFrontRef}
+          id="simotion-preview-frame-front"
+          className="simotion-injected-content"
+          sandbox="allow-scripts allow-same-origin allow-forms"
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            border: 'none',
+            zIndex: 15,
+            pointerEvents: 'none', // Always none - HTMLElementOverlay uses elementFromPoint to scan through it
+            background: 'transparent',
+            display: 'block', // Toujours visible - auto-détection des enfants dans applyVisibility()
+          }}
+          srcDoc={srcDocFront}
+          title="Simotion Preview Front"
+        />
+      )}
+      {htmlLoadError && (
+        <div className="fixed top-4 left-4 bg-red-500/90 text-white px-4 py-2 rounded-lg z-50 max-w-md simotion-ui">
+          <p className="font-semibold">Erreur de chargement HTML</p>
+          <p className="text-sm opacity-90">{htmlLoadError}</p>
+        </div>
+      )}
+
+      {/* Compatibility warning */}
+      {siteCompatibility?.warning && (
+        <div className="fixed top-20 left-4 bg-orange-500/90 text-white px-4 py-3 rounded-lg z-50 max-w-md simotion-ui shadow-lg">
+          <div className="flex items-start gap-3">
+            <span className="text-xl">⚠️</span>
+            <div className="flex-1">
+              <p className="font-semibold">Compatibilité partielle</p>
+              <p className="text-sm opacity-90 mt-1">{siteCompatibility.warning}</p>
+              {siteCompatibility.mode === 'fallback' && (
+                <button
+                  className="mt-2 text-xs underline opacity-80 hover:opacity-100 cursor-pointer"
+                  onClick={() => {
+                    const url = animationConfig.settings?.backgroundPageUrl
+                    if (url) {
+                      fetch(`/api/simotion/cache?url=${encodeURIComponent(url)}`, {
+                        method: 'DELETE'
+                      }).then(() => {
+                        window.location.reload()
+                      })
+                    }
+                  }}
+                >
+                  Recharger sans cache
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Compatibility badge (optional info) */}
+      {siteCompatibility && !siteCompatibility.warning && (
+        <div className="fixed top-4 right-4 bg-gray-800/80 text-white px-3 py-2 rounded-lg z-50 text-xs simotion-ui">
+          <div className="flex items-center gap-2">
+            <span className="font-mono">
+              {siteCompatibility.mode === 'hybrid' && '🟢 Hybrid Mode'}
+              {siteCompatibility.mode === 'direct' && '🔵 Direct Mode'}
+              {siteCompatibility.mode === 'fallback' && '🟠 Fallback Mode'}
+            </span>
+            {siteCompatibility.cssCount > 0 && (
+              <span className="opacity-70">({siteCompatibility.cssCount} CSS inlined)</span>
+            )}
+            {siteCompatibility.cached && <span className="opacity-70">📦</span>}
+          </div>
         </div>
       )}
 
@@ -3567,13 +3723,10 @@ export function ScrollExperience() {
             type: THREE.PCFSoftShadowMap,
           }}
         >
-          {/* Configure camera to see all layers (layer 0 = scene, layer 1 = gizmos) */}
-          <ConfigureCameraLayers />
-
           {/* Transparent background when preview is active, otherwise light gray */}
           {!previewUrl && !injectedHtml && <color attach="background" args={["#fafafa"]} />}
           <Scene
-            scrollProgress={animationProgress}  // Use unified progress (supports all timeline modes)
+            scrollProgress={continousProgress}  // Use animation progress (continues in sticky sections)
             animationConfig={animationConfig}
             grabMode={grabMode}
             onPositionChange={handleGrabPositionChange}
@@ -3597,25 +3750,44 @@ export function ScrollExperience() {
           />
           <PostProcessingManager
             animationConfig={animationConfig}
-            scrollProgress={animationProgress}
+            scrollProgress={continousProgress}
             timelineFilter={timelineFilter}
           />
           <GodRaysEffect
             animationConfig={animationConfig}
-            scrollProgress={animationProgress}
+            scrollProgress={continousProgress}
             timelineFilter={timelineFilter}
           />
           <ParticleEffects
             animationConfig={animationConfig}
-            scrollProgress={animationProgress}
+            scrollProgress={continousProgress}
             timelineFilter={timelineFilter}
           />
         </Canvas>
       </div>
 
-      {/* Transition overlay for visual effects (fade to black, cross dissolve, etc.) */}
-      {/* Placed here to affect Canvas 3D and HTML elements but not the editor */}
-      <TransitionOverlay transitionState={transitionState} />
+      {/* Sticky Section Indicator - shows when visual scroll is locked */}
+      {isSticky && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] pointer-events-none">
+          <div className="bg-amber-500/95 backdrop-blur-sm border border-amber-400/50 rounded-lg px-4 py-2 shadow-xl">
+            <div className="flex items-center gap-2">
+              <div className="animate-pulse">
+                <span className="text-xl">📌</span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-sm font-semibold text-white">
+                  Section Sticky Active
+                </span>
+                <span className="text-xs text-white/90">
+                  Scroll visuel bloqué · Animations continuent
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Transition effects now applied directly to 3D elements via DynamicProductsScene */}
 
       <AnimationEditor
         layoutMode="side"

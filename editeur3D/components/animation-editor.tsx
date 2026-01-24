@@ -39,6 +39,7 @@ import {
   GripVertical,
   Zap,
   Info,
+  Plus,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { SettingsPanel } from "./settings-panel"
@@ -82,16 +83,6 @@ export const TRIGGER_MODE_LABELS: Record<AnimationTriggerMode, string> = {
   loop: "Boucle (Loop)"
 }
 
-export type CameraTransitionEffect = 'none' | 'cut' | 'fade-to-black' | 'cross-dissolve' | 'fade-to-white' | 'blur-transition'
-
-export interface CameraTransition {
-  id: string
-  progress: number                        // Position on timeline (e.g., 15%)
-  type: CameraTransitionEffect            // Visual effect type
-  duration: number                        // Duration in % (e.g., 2% = transition over 2% of timeline)
-  trigger?: AnimationTriggerMode          // Which timeline mode this transition belongs to
-}
-
 export interface CameraKeyframe {
   id: string
   progress: number
@@ -104,9 +95,6 @@ export interface CameraKeyframe {
   focusDistance?: number                  // Distance to focus point (in meters)
   aperture?: number                       // Aperture size (controls blur intensity, 0.0001-0.1)
   maxBlur?: number                        // Maximum blur amount (0-0.01)
-  // Transition to next keyframe
-  transitionToNext?: CameraTransitionEffect  // Transition effect to apply when moving to the next keyframe
-  transitionBlurIntensity?: number           // Blur intensity for transitions (1-100, default 20)
 }
 
 export interface ProductKeyframe {
@@ -117,6 +105,17 @@ export interface ProductKeyframe {
   scale: number
   opacity: number
   trigger?: AnimationTriggerMode          // Which timeline mode this keyframe belongs to
+}
+
+// Scroll Sticky Section - blocks visual scrolling while animations continue
+export interface ScrollStickySection {
+  id: string
+  selector: string          // CSS selector: "section.hero", ".product-showcase", etc.
+  start: number            // Start of sticky range (0-1, e.g., 0.2 = 20%)
+  end: number              // End of sticky range (0-1, e.g., 0.8 = 80%)
+  stickyAt: number         // Visual position to lock at (0-1, e.g., 0.2 = stay at 20%)
+  enabled: boolean         // Enable/disable this sticky section
+  name?: string            // Optional display name
 }
 
 export interface ProductConfig {
@@ -309,6 +308,7 @@ export interface AnimationConfig {
   }
   lights: LightConfig[]
   htmlElements: HTMLElementConfig[] // Simotion - animated HTML elements
+  scrollStickySections: ScrollStickySection[] // Scroll sections that block visual scrolling
   postProcessing?: PostProcessingConfig // Graphics effects - Post-processing
   particles?: ParticleConfig // Graphics effects - Particles
   globalDamping: number
@@ -369,6 +369,7 @@ export const defaultConfig: AnimationConfig = {
   ],
 
   htmlElements: [], // Simotion - no HTML elements by default
+  scrollStickySections: [], // No sticky sections by default
   postProcessing: {}, // No post-processing effects by default
   particles: {}, // No particle effects by default
   globalDamping: 0.04,
@@ -530,23 +531,6 @@ function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate, isSel
           <div className={`w-2 h-2 rounded-full ${isSelected ? 'bg-white/[0.15] animate-pulse' : 'bg-primary'}`} />
           <span className="text-sm font-medium">@ {(keyframe.progress * 100).toFixed(0)}%</span>
           {isSelected && <span className="text-xs bg-white/[0.15] text-white px-2 py-0.5 rounded-full">Sélectionné</span>}
-          {/* Transition badge */}
-          {type === 'camera' && (keyframe as CameraKeyframe).transitionToNext && (
-            <Badge variant="outline" className="h-5 text-[10px] bg-amber-500/20 border-amber-500/40">
-              <Zap className="h-2.5 w-2.5 mr-1" />
-              {(() => {
-                const transitionLabels: Record<CameraTransitionEffect, string> = {
-                  'none': 'Aucune',
-                  'cut': 'Cut',
-                  'fade-to-black': 'Fade noir',
-                  'fade-to-white': 'Fade blanc',
-                  'cross-dissolve': 'Dissolve',
-                  'blur-transition': 'Blur',
-                }
-                return transitionLabels[(keyframe as CameraKeyframe).transitionToNext!]
-              })()}
-            </Badge>
-          )}
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -618,81 +602,6 @@ function KeyframeEditor({ keyframe, type, onUpdate, onDelete, onDuplicate, isSel
                   <span className="text-xs text-white/70">°</span>
                 </div>
               </div>
-
-              {/* Transition to next keyframe selector */}
-              {!isLastKeyframe && (() => {
-                const cameraKf = keyframe as CameraKeyframe
-                const showTransitionSelector = true
-
-                const transitionLabels: Record<CameraTransitionEffect, string> = {
-                  'none': 'Aucune (interpolation fluide)',
-                  'cut': 'Cut (instantané)',
-                  'fade-to-black': 'Fade au noir',
-                  'fade-to-white': 'Fade au blanc',
-                  'cross-dissolve': 'Fondu enchaîné avec flou',
-                  'blur-transition': 'Transition floue intense',
-                }
-
-                return (
-                  <div className="space-y-2 pt-3 border-t border-white/10">
-                    <Label className="text-xs text-amber-300/90 flex items-center gap-2">
-                      <Zap className="h-3 w-3" />
-                      Transition vers la keyframe suivante
-                    </Label>
-                    <select
-                      value={cameraKf.transitionToNext || 'none'}
-                      onChange={(e) => {
-                        const value = e.target.value as CameraTransitionEffect
-                        onUpdate({
-                          ...keyframe,
-                          transitionToNext: value === 'none' ? undefined : value
-                        } as CameraKeyframe)
-                      }}
-                      className="w-full h-8 text-xs bg-amber-500/10 border border-amber-500/30 rounded-md px-2 text-white hover:bg-amber-500/20 transition-colors"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {Object.entries(transitionLabels).map(([value, label]) => (
-                        <option key={value} value={value}>{label}</option>
-                      ))}
-                    </select>
-
-                    {cameraKf.transitionToNext && (
-                      <>
-                        <p className="text-[10px] text-amber-300/70 flex items-center gap-1">
-                          <Info className="h-3 w-3" />
-                          Effet appliqué durant tout le mouvement vers la prochaine keyframe
-                        </p>
-
-                        {/* Blur intensity control for blur-based transitions */}
-                        {(cameraKf.transitionToNext === 'cross-dissolve' || cameraKf.transitionToNext === 'blur-transition') && (
-                          <div className="space-y-2 pt-2">
-                            <Label className="text-[10px] text-amber-300/70">Intensité du flou</Label>
-                            <div className="flex items-center gap-3">
-                              <Input
-                                type="number"
-                                step={1}
-                                min={1}
-                                max={100}
-                                value={cameraKf.transitionBlurIntensity || 20}
-                                onChange={(e) => {
-                                  onUpdate({
-                                    ...keyframe,
-                                    transitionBlurIntensity: Number.parseFloat(e.target.value) || 20
-                                  } as CameraKeyframe)
-                                }}
-                                className="h-7 text-xs flex-1"
-                                onClick={(e) => e.stopPropagation()}
-                              />
-                              <span className="text-xs text-amber-300/70">px</span>
-                            </div>
-                            <p className="text-[9px] text-amber-300/60">1-100, défaut: 20px</p>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                )
-              })()}
 
               {/* Depth of Field */}
             </>
@@ -3054,6 +2963,169 @@ ${injectedHtml}
               </span>
             </div>
 
+            {/* Scroll Behavior - Sticky Sections */}
+            <div className="space-y-3 p-3 backdrop-blur-md bg-amber-500/5 rounded-lg border border-amber-500/20">
+              <div className="flex items-center justify-between">
+                <Label className="text-sm font-semibold flex items-center gap-2">
+                  <span className="text-amber-400">📌</span> Scroll Behavior
+                </Label>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={() => {
+                    const newSection: ScrollStickySection = {
+                      id: `sticky-${Date.now()}`,
+                      selector: "section",
+                      start: 0.2,
+                      end: 0.8,
+                      stickyAt: 0.2,
+                      enabled: true,
+                      name: "Sticky Section"
+                    }
+                    onConfigChange({
+                      ...config,
+                      scrollStickySections: [...(config?.scrollStickySections || []), newSection]
+                    })
+                  }}
+                >
+                  <Plus className="h-3 w-3 mr-1" />
+                  Add Sticky Section
+                </Button>
+              </div>
+
+              <div className="text-xs text-white/70 space-y-1">
+                <p>Les sections sticky bloquent le scroll visuel pendant que les animations continuent.</p>
+                <p className="text-amber-400/80">Exemple: Bloquer de 20% à 80% pour présenter un produit.</p>
+              </div>
+
+              {/* List of sticky sections */}
+              {config.scrollStickySections?.length > 0 ? (
+                <div className="space-y-2">
+                  {(config?.scrollStickySections || []).map((section, index) => (
+                    <div
+                      key={section.id}
+                      className={`p-3 rounded-lg border transition-all ${
+                        section.enabled
+                          ? 'bg-amber-500/10 border-amber-500/30'
+                          : 'bg-white/5 border-white/10 opacity-50'
+                      }`}
+                    >
+                      <div className="space-y-3">
+                        {/* Header with checkbox and delete */}
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2 flex-1">
+                            <input
+                              type="checkbox"
+                              checked={section.enabled}
+                              onChange={(e) => {
+                                const updated = [...(config?.scrollStickySections || [])]
+                                updated[index] = { ...section, enabled: e.target.checked }
+                                onConfigChange({
+                                  ...config,
+                                  scrollStickySections: updated
+                                })
+                              }}
+                              className="w-4 h-4"
+                            />
+                            <Input
+                              value={section.name || ''}
+                              onChange={(e) => {
+                                const updated = [...(config?.scrollStickySections || [])]
+                                updated[index] = { ...section, name: e.target.value }
+                                onConfigChange({
+                                  ...config,
+                                  scrollStickySections: updated
+                                })
+                              }}
+                              placeholder={section.selector}
+                              className="h-7 text-sm font-medium bg-transparent border-0 px-1 focus-visible:ring-1"
+                            />
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6 text-red-400 hover:text-red-300"
+                            onClick={() => {
+                              const updated = (config?.scrollStickySections || []).filter((_, i) => i !== index)
+                              onConfigChange({
+                                ...config,
+                                scrollStickySections: updated
+                              })
+                            }}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+
+                        {/* Selector - Read only */}
+                        <div className="text-xs text-white/70">
+                          Selector: <span className="text-amber-300 font-mono">{section.selector}</span>
+                        </div>
+
+                        {/* Range: Start → End */}
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <Label className="text-[10px] text-white/50">Range</Label>
+                            <span className="text-[10px] text-amber-300">
+                              {(section.start * 100).toFixed(0)}% → {(section.end * 100).toFixed(0)}%
+                            </span>
+                          </div>
+
+                          <div className="space-y-1">
+                            <Label className="text-[10px] text-white/40">Start</Label>
+                            <Slider
+                              value={[section.start * 100]}
+                              onValueChange={(value) => {
+                                const updated = [...(config?.scrollStickySections || [])]
+                                updated[index] = {
+                                  ...section,
+                                  start: value[0] / 100,
+                                  stickyAt: value[0] / 100  // Auto-sync stickyAt with start
+                                }
+                                onConfigChange({
+                                  ...config,
+                                  scrollStickySections: updated
+                                })
+                              }}
+                              min={0}
+                              max={100}
+                              step={1}
+                              className="w-full"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <Label className="text-[10px] text-white/40">End</Label>
+                            <Slider
+                              value={[section.end * 100]}
+                              onValueChange={(value) => {
+                                const updated = [...(config?.scrollStickySections || [])]
+                                updated[index] = { ...section, end: value[0] / 100 }
+                                onConfigChange({
+                                  ...config,
+                                  scrollStickySections: updated
+                                })
+                              }}
+                              min={0}
+                              max={100}
+                              step={1}
+                              className="w-full"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-4 text-white/50 text-xs">
+                  Aucune section sticky configurée.
+                  <br />
+                  Cliquez sur "+ Add Sticky Section" pour commencer.
+                </div>
+              )}
+            </div>
 
             {/* Scanner Mode Toggle */}
             <div className="flex items-center justify-between p-3 backdrop-blur-md bg-white/[0.03] dark:bg-white/[0.05] rounded-lg border border-white/20">

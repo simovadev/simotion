@@ -332,14 +332,15 @@ function ProductModel({ url, config, visible, damping, groupRef, activeGizmoType
     if (clonedSceneRef.current) {
       clonedSceneRef.current.traverse((child) => {
         if (child instanceof THREE.Mesh && child.material) {
+          const applyOpacity = (mat: THREE.Material) => {
+            mat.transparent = true
+            mat.opacity = THREE.MathUtils.lerp(mat.opacity || 1, targetOpacity, damping)
+          }
+
           if (Array.isArray(child.material)) {
-            child.material.forEach((mat) => {
-              mat.transparent = true
-              mat.opacity = THREE.MathUtils.lerp(mat.opacity || 1, targetOpacity, damping)
-            })
+            child.material.forEach(applyOpacity)
           } else {
-            child.material.transparent = true
-            child.material.opacity = THREE.MathUtils.lerp(child.material.opacity || 1, targetOpacity, damping)
+            applyOpacity(child.material)
           }
         }
       })
