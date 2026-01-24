@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState, useEffect, useCallback, useMemo } from "react"
+import { useRef, useState, useEffect, useLayoutEffect, useCallback, useMemo } from "react"
 import { Canvas, useFrame, useThree, useLoader } from "@react-three/fiber"
 import { Environment, ContactShadows, TransformControls, Html, Sparkles, Stars } from "@react-three/drei"
 import {
@@ -1939,6 +1939,10 @@ export function ScrollExperience() {
   const [scrollProgress, setScrollProgress] = useState(0)
   const [timeProgress, setTimeProgress] = useState(0) // For time-based animations
   const [animationProgress, setAnimationProgress] = useState(0) // Unified progress (scroll or time)
+
+  // HIGH-FREQUENCY progress ref - updated at 60fps without triggering React re-renders
+  // Components can read this in useFrame for smooth animations
+  const progressRef = useRef(0)
   const [animationConfig, setAnimationConfig] = useState<AnimationConfig>(() => {
     // Ensure all lights have keyframes on initial load
     const config = { ...defaultConfig }
@@ -2085,7 +2089,70 @@ export function ScrollExperience() {
     return () => clearTimeout(timeout)
   }, [])
 
+  // Ref to store last synced progress to avoid redundant syncs
+  const lastSyncedProgressRef = useRef<number>(-1)
+
+  // Debug: track iframe sync performance
+  const iframeSyncStats = useRef({
+    count: 0,
+    totalTime: 0,
+    lastLog: Date.now(),
+    backTimes: [] as number[],
+    frontTimes: [] as number[],
+  })
+
+  // Function to sync iframe scroll - can be called directly without re-render
+  const syncIframeScroll = useCallback((progress: number) => {
+    // Skip if progress hasn't changed significantly (threshold: 0.0001 = 0.01%)
+    // Reduced threshold for smoother animation
+    if (Math.abs(progress - lastSyncedProgressRef.current) < 0.0001) return
+    lastSyncedProgressRef.current = progress
+
+    const syncStart = performance.now()
+
+    const syncIframe = (iframe: HTMLIFrameElement | null, name: string): number => {
+      if (!iframe) return 0
+      const t0 = performance.now()
+      const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document
+      if (!iframeDoc || !iframeDoc.documentElement) return 0
+
+      const iframeMaxScroll = iframeDoc.documentElement.scrollHeight - iframe.clientHeight
+      const targetScrollTop = progress * iframeMaxScroll
+      iframeDoc.documentElement.scrollTop = targetScrollTop
+      iframeDoc.body.scrollTop = targetScrollTop
+      return performance.now() - t0
+    }
+
+    const backTime = syncIframe(iframeRef.current, 'BACK')
+    const frontTime = syncIframe(iframeFrontRef.current, 'FRONT')
+
+    // Track stats
+    const stats = iframeSyncStats.current
+    stats.count++
+    stats.totalTime += performance.now() - syncStart
+    stats.backTimes.push(backTime)
+    stats.frontTimes.push(frontTime)
+
+    // Log every second
+    const now = Date.now()
+    if (now - stats.lastLog >= 1000) {
+      const avgBack = stats.backTimes.length > 0
+        ? (stats.backTimes.reduce((a,b) => a+b, 0) / stats.backTimes.length).toFixed(2)
+        : '0'
+      const avgFront = stats.frontTimes.length > 0
+        ? (stats.frontTimes.reduce((a,b) => a+b, 0) / stats.frontTimes.length).toFixed(2)
+        : '0'
+      console.log(`[FPS DEBUG] Iframe sync: ${stats.count}/sec | Back: ${avgBack}ms | Front: ${avgFront}ms | Total: ${(stats.totalTime).toFixed(1)}ms`)
+      stats.count = 0
+      stats.totalTime = 0
+      stats.backTimes = []
+      stats.frontTimes = []
+      stats.lastLog = now
+    }
+  }, [])
+
   // Animation trigger system - Manage different animation modes
+  // OPTIMIZED: Sync iframes at 60fps directly, update React state less frequently
   useEffect(() => {
     // Use timelineFilter instead of settings for editor mode
     const triggerMode = timelineFilter
@@ -2093,9 +2160,80 @@ export function ScrollExperience() {
     const loop = animationConfig.settings?.animationLoop || false
 
     if (triggerMode === 'scroll') {
-      // Scroll mode: use scroll position
-      setAnimationProgress(scrollProgress)
-      pausedTimeRef.current = 0 // Reset paused time when switching to scroll
+      // Scroll mode: use scroll position OR play animation if isPlaying
+      if (!isPlaying) {
+        setAnimationProgress(scrollProgress)
+        return
+      }
+
+      // SCROLL MODE WITH PLAY: Animate from current position to end
+      const startProgress = scrollProgress
+      const startTime = Date.now()
+      let animationId: number
+      let lastStateUpdate = 0
+
+      // FPS Debug for scroll mode play
+      let frameCount = 0
+      let lastFpsLog = Date.now()
+      let syncTimes: number[] = []
+
+      const animateScroll = () => {
+        const now = Date.now()
+        const elapsed = (now - startTime) / 1000
+        // Animate remaining scroll over duration seconds
+        const remainingProgress = 1 - startProgress
+        let progress = startProgress + (elapsed / duration) * remainingProgress
+
+        if (progress >= 1) {
+          progress = 1
+          // Finished
+          syncIframeScroll(progress)
+          setScrollProgress(1)
+          setAnimationProgress(1)
+          setIsPlaying(false)
+          return
+        }
+
+        // Calculate visual progress (accounting for sticky sections)
+        const progressState = calculateVisualProgress(
+          progress,
+          animationConfig.scrollStickySections || []
+        )
+
+        // Sync iframes at 60fps
+        const syncStart = performance.now()
+        syncIframeScroll(progressState.visualProgress)
+        syncTimes.push(performance.now() - syncStart)
+
+        // FPS logging
+        frameCount++
+        if (now - lastFpsLog >= 1000) {
+          console.log(`[FPS DEBUG] Scroll play loop: ${frameCount} fps | Syncs: ${syncTimes.length} | Progress: ${(progress * 100).toFixed(1)}%`)
+          frameCount = 0
+          lastFpsLog = now
+          syncTimes = []
+        }
+
+        // Update ref for 3D animations
+        progressRef.current = progress
+
+        // Update React state at 60fps for smooth timeline
+        if (now - lastStateUpdate > 16) {
+          lastStateUpdate = now
+          setScrollProgress(progress)
+          setAnimationProgress(progress)
+        }
+
+        animationId = requestAnimationFrame(animateScroll)
+      }
+
+      animationId = requestAnimationFrame(animateScroll)
+
+      return () => {
+        if (animationId) {
+          cancelAnimationFrame(animationId)
+        }
+      }
     } else if (triggerMode === 'time' || triggerMode === 'loop') {
       // Time-based mode: animate based on elapsed time
 
@@ -2115,9 +2253,16 @@ export function ScrollExperience() {
       const startTime = Date.now() - (pausedTimeRef.current * 1000)
       let animationId: number
       let lastElapsed = pausedTimeRef.current
+      let lastStateUpdate = 0 // Track last state update time
+
+      // FPS Debug
+      let frameCount = 0
+      let lastFpsLog = Date.now()
+      let syncTimes: number[] = []
 
       const animate = () => {
-        const elapsed = (Date.now() - startTime) / 1000 // seconds
+        const now = Date.now()
+        const elapsed = (now - startTime) / 1000 // seconds
         lastElapsed = elapsed
         let progress = Math.min(elapsed / duration, 1)
 
@@ -2126,14 +2271,40 @@ export function ScrollExperience() {
           progress = (elapsed % duration) / duration
         }
 
-        setTimeProgress(progress)
-        setAnimationProgress(progress)
+        // Calculate visual progress (accounting for sticky sections)
+        const progressState = calculateVisualProgress(
+          progress,
+          animationConfig.scrollStickySections || []
+        )
+
+        // TIME/LOOP MODE: NO iframe scroll sync - only update progress for 3D/HTML animations
+        // The page stays at its current scroll position, only the animation progress changes
+
+        // FPS logging every second
+        frameCount++
+        if (now - lastFpsLog >= 1000) {
+          console.log(`[FPS DEBUG] Time/Loop animation: ${frameCount} fps | Progress: ${(progress * 100).toFixed(1)}%`)
+          frameCount = 0
+          lastFpsLog = now
+        }
+
+        // Update ref at 60fps for smooth 3D animations (no re-render)
+        progressRef.current = progress
+
+        // Update React state at 60fps for smooth timeline
+        if (now - lastStateUpdate > 16) {
+          lastStateUpdate = now
+          setTimeProgress(progress)
+          setAnimationProgress(progress)
+        }
 
         // Continue animation if not at the end or if looping
         if (progress < 1 || triggerMode === 'loop' || loop) {
           animationId = requestAnimationFrame(animate)
         } else {
-          // Animation finished, stop playing
+          // Animation finished, stop playing - final state update
+          setTimeProgress(progress)
+          setAnimationProgress(progress)
           pausedTimeRef.current = lastElapsed
           setIsPlaying(false)
         }
@@ -2155,7 +2326,9 @@ export function ScrollExperience() {
     timelineFilter,  // Use timelineFilter instead of settings
     animationConfig.settings?.animationDuration,
     animationConfig.settings?.animationLoop,
+    animationConfig.scrollStickySections,  // For visual progress calculation
     isPlaying,  // Re-run when play/pause changes
+    syncIframeScroll,  // Add the sync function
   ])
 
   // Calculate progress based on active animation mode
@@ -2188,29 +2361,14 @@ export function ScrollExperience() {
   const continousProgress = progressState.continousProgress
   const isSticky = progressState.isSticky
 
-  // Sync both iframes scroll with editor scroll
-  // IMPORTANT: Uses visualProgress (can be locked in sticky sections)
-  useEffect(() => {
+  // Sync iframes when visualProgress changes (ONLY in scroll mode, for non-playing states)
+  useLayoutEffect(() => {
     if ((!iframeRef.current && !iframeFrontRef.current) || (!previewUrl && !injectedHtml)) return
+    if (isPlaying) return // Skip - animation loop handles sync directly
+    if (timelineFilter !== 'scroll') return // Only sync iframes in scroll mode
 
-    // Sync function for a single iframe
-    const syncIframe = (iframe: HTMLIFrameElement | null) => {
-      if (!iframe) return
-      const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document
-      if (!iframeDoc || !iframeDoc.documentElement) return
-
-      const iframeMaxScroll = iframeDoc.documentElement.scrollHeight - iframe.clientHeight
-      const targetScrollTop = visualProgress * iframeMaxScroll  // Use visualProgress (locked in sticky sections)
-      iframeDoc.documentElement.scrollTop = targetScrollTop
-      iframeDoc.body.scrollTop = targetScrollTop
-    }
-
-    // Sync both iframes
-    syncIframe(iframeRef.current)
-    syncIframe(iframeFrontRef.current)
-
-    return () => {}
-  }, [visualProgress, previewUrl, injectedHtml])
+    syncIframeScroll(visualProgress)
+  }, [visualProgress, previewUrl, injectedHtml, isPlaying, syncIframeScroll, timelineFilter])
 
   // Send postMessage to iframes when htmlElements config changes
   useEffect(() => {
@@ -2366,29 +2524,21 @@ export function ScrollExperience() {
     }
   }, [animationConfig.settings?.backgroundPageUrl, rescanDOM])
 
-  // Rescan when srcDoc content is injected
+  // Rescan when srcDoc content is injected - single scan after iframe is ready
   useEffect(() => {
     if (!injectedHtml) return
 
     console.log('[Simotion] srcDoc content injected, waiting for iframe to be ready...')
 
-    // Wait for iframe to be ready and scan multiple times
-    const scanAttempts = [100, 300, 600, 1000, 2000]
-    const timeouts: NodeJS.Timeout[] = []
+    // Single scan after a short delay for iframe to load
+    const timeout = setTimeout(() => {
+      if (iframeRef.current?.contentDocument?.body) {
+        console.log('[Simotion] Scanning iframe DOM')
+        rescanDOM()
+      }
+    }, 200)
 
-    scanAttempts.forEach(delay => {
-      const timeout = setTimeout(() => {
-        if (iframeRef.current?.contentDocument?.body) {
-          console.log('[Simotion] Rescanning srcDoc iframe after', delay, 'ms')
-          rescanDOM()
-        }
-      }, delay)
-      timeouts.push(timeout)
-    })
-
-    return () => {
-      timeouts.forEach(t => clearTimeout(t))
-    }
+    return () => clearTimeout(timeout)
   }, [injectedHtml, rescanDOM])
 
   useEffect(() => {
@@ -2404,9 +2554,29 @@ export function ScrollExperience() {
     return () => window.removeEventListener("scroll", handleScroll)
   }, [useEditorScroll])
 
+  // Throttle ref for editor scroll changes
+  const lastEditorScrollUpdate = useRef(0)
+
   const handleEditorScrollChange = (value: number) => {
-    setEditorScroll(value)
     setUseEditorScroll(true)
+
+    // Update ref immediately (no re-render) - used by 3D components
+    progressRef.current = value
+
+    // Only sync iframe scroll in SCROLL mode - other modes don't scroll the page
+    if (timelineFilter === 'scroll') {
+      const progressState = calculateVisualProgress(value, animationConfig.scrollStickySections || [])
+      syncIframeScroll(progressState.visualProgress)
+    }
+
+    // Throttle React state updates to 60fps (16ms) for smooth timeline
+    const now = Date.now()
+    if (now - lastEditorScrollUpdate.current < 16) {
+      return // Skip React state update, ref already updated
+    }
+    lastEditorScrollUpdate.current = now
+
+    setEditorScroll(value)
 
     if (timelineFilter === 'scroll') {
       // Scroll mode: update scroll position
@@ -3365,54 +3535,77 @@ export function ScrollExperience() {
           console.log('[Simotion Debug] Config:', config);
 
           if (isFront) {
-            // IFRAME FRONT: Tout visible, mais containers ont background transparent
-            document.body.style.visibility = 'visible';
-            document.body.style.background = 'transparent';
+            // IFRAME FRONT: Tout visible, mais TOUS les backgrounds sont transparents
+            // Les backgrounds seront visibles dans l'iframe BEHIND
+            // Using setProperty with 'important' to override any CSS !important rules
+            document.body.style.setProperty('visibility', 'visible', 'important');
+            document.body.style.setProperty('background', 'transparent', 'important');
+            document.body.style.setProperty('background-color', 'transparent', 'important');
+            document.documentElement.style.setProperty('background', 'transparent', 'important');
+            document.documentElement.style.setProperty('background-color', 'transparent', 'important');
 
             document.querySelectorAll('body *').forEach(el => {
-              el.style.visibility = 'visible';
+              el.style.setProperty('visibility', 'visible', 'important');
 
-              // Les containers: rendre leur background transparent (pas les cacher!)
-              if (CONTAINER_TAGS.includes(el.tagName)) {
-                el.style.background = 'transparent';
-                el.style.backgroundColor = 'transparent';
-                el.style.backgroundImage = 'none';
-                el.style.borderColor = 'transparent';
-                el.style.boxShadow = 'none';
-              }
+              // TOUS les éléments: rendre leur background transparent
+              // Seul le texte et les images seront visibles dans FRONT
+              // Les backgrounds seront visibles dans BEHIND
+              el.style.setProperty('background', 'transparent', 'important');
+              el.style.setProperty('background-color', 'transparent', 'important');
+              el.style.setProperty('background-image', 'none', 'important');
             });
 
             // Config: cacher les éléments avec inFrontOf3D=false
             config.forEach(cfg => {
               const element = document.querySelector(cfg.selector);
               if (element && cfg.inFrontOf3D === false) {
-                element.style.visibility = 'hidden';
+                element.style.setProperty('visibility', 'hidden', 'important');
                 element.querySelectorAll('*').forEach(child => {
-                  child.style.visibility = 'hidden';
+                  child.style.setProperty('visibility', 'hidden', 'important');
                 });
               }
             });
           } else {
-            // IFRAME BEHIND: Containers visibles avec backgrounds, enfants cachés
+            // IFRAME BEHIND: Garde TOUS les backgrounds, cache seulement le contenu (texte, images)
             document.body.style.visibility = 'visible';
 
+            // Tags de contenu qui doivent être cachés (pas les containers avec backgrounds)
+            const CONTENT_TAGS = ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'P', 'SPAN', 'A', 'LI', 'TD', 'TH', 'LABEL', 'BUTTON'];
+            const MEDIA_TAGS = ['IMG', 'VIDEO', 'SVG', 'CANVAS', 'IFRAME'];
+
             document.querySelectorAll('body *').forEach(el => {
-              if (CONTAINER_TAGS.includes(el.tagName)) {
-                // Container: visible avec son background
-                el.style.visibility = 'visible';
-              } else {
-                // Enfant (h1, p, div, img...): caché (ils sont dans FRONT)
-                el.style.visibility = 'hidden';
+              // Tous les éléments restent visibles (pour garder leurs backgrounds)
+              el.style.visibility = 'visible';
+
+              // Cacher le texte des éléments de contenu
+              if (CONTENT_TAGS.includes(el.tagName)) {
+                el.style.color = 'transparent';
+                el.style.textShadow = 'none';
+                el.style.webkitTextStroke = '0';
+              }
+
+              // Cacher les médias
+              if (MEDIA_TAGS.includes(el.tagName)) {
+                el.style.opacity = '0';
+              }
+
+              // Cacher les bordures visibles sur les éléments de contenu
+              if (CONTENT_TAGS.includes(el.tagName) || el.tagName === 'DIV') {
+                el.style.borderColor = 'transparent';
               }
             });
 
-            // Config: montrer les éléments avec inFrontOf3D=false
+            // Config: montrer les éléments avec inFrontOf3D=false (derrière la 3D)
             config.forEach(cfg => {
               const element = document.querySelector(cfg.selector);
               if (element && cfg.inFrontOf3D === false) {
-                element.style.visibility = 'visible';
+                element.style.color = '';
+                element.style.opacity = '';
+                element.style.textShadow = '';
                 element.querySelectorAll('*').forEach(child => {
-                  child.style.visibility = 'visible';
+                  child.style.color = '';
+                  child.style.opacity = '';
+                  child.style.textShadow = '';
                 });
               }
             });
@@ -3471,6 +3664,12 @@ export function ScrollExperience() {
             ${showFrontElements ? 'background: transparent !important;' : ''}
             /* Force z-index even lower for html/body */
             z-index: 0 !important;
+            /* CRITICAL: Disable smooth scroll for instant sync with timeline */
+            scroll-behavior: auto !important;
+          }
+          /* Override any scroll-behavior on html specifically */
+          html {
+            scroll-behavior: auto !important;
           }
           /* Injected inline styles */
           ${injectedStyles || ''}
@@ -3621,7 +3820,6 @@ export function ScrollExperience() {
       )}
 
       {/* Iframe FRONT (z-index: 15) - Shows elements with inFrontOf3D=true */}
-      {/* Always render to prevent reload, but hide when no elements are in front */}
       {injectedHtml && (
         <iframe
           ref={iframeFrontRef}
@@ -3636,9 +3834,8 @@ export function ScrollExperience() {
             height: '100vh',
             border: 'none',
             zIndex: 15,
-            pointerEvents: 'none', // Always none - HTMLElementOverlay uses elementFromPoint to scan through it
+            pointerEvents: 'none',
             background: 'transparent',
-            display: 'block', // Toujours visible - auto-détection des enfants dans applyVisibility()
           }}
           srcDoc={srcDocFront}
           title="Simotion Preview Front"
@@ -3703,6 +3900,7 @@ export function ScrollExperience() {
         style={{
           cursor: grabMode ? "grab" : "auto",
           pointerEvents: 'auto',
+          background: 'transparent',
         }}
       >
         <Canvas

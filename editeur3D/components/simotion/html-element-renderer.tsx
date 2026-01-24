@@ -436,8 +436,15 @@ export function HTMLElementRenderer({
     return element
   }, [iframeFrontRef])
 
+  // FPS Debug for HTMLElementRenderer
+  const renderCountRef = useRef(0)
+  const lastRenderLogRef = useRef(Date.now())
+  const renderTimesRef = useRef<number[]>([])
+
   // Apply styles on scroll progress change (for scroll/time/viewport/loop modes)
   useEffect(() => {
+    const startTime = performance.now()
+
     if (!enabled) {
       // Reset all elements to original styles in BOTH iframes
       elements.forEach(config => {
@@ -478,6 +485,22 @@ export function HTMLElementRenderer({
         applyStylesToElement(frontElement, finalStyles)
       }
     })
+
+    // FPS Debug logging
+    const endTime = performance.now()
+    renderTimesRef.current.push(endTime - startTime)
+    renderCountRef.current++
+
+    const now = Date.now()
+    if (now - lastRenderLogRef.current >= 1000) {
+      const avgTime = renderTimesRef.current.length > 0
+        ? (renderTimesRef.current.reduce((a, b) => a + b, 0) / renderTimesRef.current.length).toFixed(2)
+        : '0'
+      console.log(`[FPS DEBUG] HTMLElementRenderer: ${renderCountRef.current} renders/sec | Avg time: ${avgTime}ms | Elements: ${elements.length}`)
+      renderCountRef.current = 0
+      lastRenderLogRef.current = now
+      renderTimesRef.current = []
+    }
   }, [elements, scrollProgress, enabled, getBackElement, getFrontElement, activeAnimationMode])
 
   // Handle hover and click animations with event listeners (VIEWER MODE ONLY)
